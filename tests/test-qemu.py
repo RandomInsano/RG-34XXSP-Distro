@@ -26,7 +26,7 @@ def check(name, ok, detail=""):
     global bad; bad += not ok
     print(("PASS " if ok else "FAIL ") + name + ("" if ok else "\n" + detail[-1500:]))
 try:
-    ok = until(rb"boot complete", 40); check("boots to userland", bool(ok), log.decode(errors="replace"))
+    ok = until(rb"boot complete", 80); check("boots to userland", bool(ok), log.decode(errors="replace"))
     if ok:
         time.sleep(1)
         for name, cmd in [
@@ -51,11 +51,21 @@ try:
             ("acpid running (power key)", "pidof acpid"),
             ("status page", "pidof rg-status || ps | grep -v grep | grep rg-status"),
             ("no network listeners", "! netstat -ltun | grep -E '^(tcp|udp)'"),
+            ('games drive made and mounted', "grep ' /games vfat rw' /proc/mounts && [ -d /games/roms/n64 ] && [ -d /games/saves/n64 ] && [ ! -e /etc/rg-games-new ] && [ ! -e /etc/rg-games-tried ]"),
+            ('games drive fills the card', '[ $(cat /sys/class/block/vda3/start) = 4194304 ] && [ $(cat /sys/class/block/vda3/size) = 4194304 ]'),
+            ('simulated USB cable', "kill $(cat /run/rg-games.pid); mkdir -p /sys/kernel/config/usb_gadget/rg34xxsp/functions/mass_storage.0 /tmp/udc/x /tmp/power/usb; echo 1 > /sys/kernel/config/usb_gadget/rg34xxsp/functions/mass_storage.0/lun.0/removable; echo 'not attached' > /tmp/udc/x/state; echo 0 > /tmp/power/usb/online; RG_UDC=/tmp/udc RG_POWER=/tmp/power rg-games watch >/dev/null 2>&1 & sleep 3; [ $(rg-games state) = handheld ]"),
+            ('games drive stays while a game runs', 'echo save > /games/saves/n64/a; sleep 8 < /games/saves/n64 & echo 1 > /tmp/power/usb/online; echo configured > /tmp/udc/x/state; sleep 4; [ $(rg-games state) = handheld ]'),
+            ('then the computer gets it', 'for i in 1 2 3 4 5 6 7 8; do [ $(rg-games state) = computer ] && break; sleep 1; done; [ $(rg-games state) = computer ] && grep /dev/vda3 /sys/kernel/config/usb_gadget/rg34xxsp/functions/mass_storage.0/lun.0/file && ! mountpoint -q /games'),
+            ('nothing saved under the drive', '! touch /games/x'),
+            ('no sleep while the computer has it', "rg-suspend && ! dmesg | grep 'suspend entry'"),
+            ('a sleeping computer keeps it', 'echo suspended > /tmp/udc/x/state; sleep 3; [ $(rg-games state) = computer ]'),
+            ('eject gives it back', 'echo > /sys/kernel/config/usb_gadget/rg34xxsp/functions/mass_storage.0/lun.0/file; for i in 1 2 3 4 5 6; do [ $(rg-games state) = handheld ] && break; sleep 1; done; [ $(rg-games state) = handheld ] && sleep 3 && [ $(rg-games state) = handheld ] && grep save /games/saves/n64/a'),
+            ('plugging in again shares it, unplugging returns it', "echo 'not attached' > /tmp/udc/x/state; sleep 3; echo configured > /tmp/udc/x/state; for i in 1 2 3 4 5 6; do [ $(rg-games state) = computer ] && break; sleep 1; done; [ $(rg-games state) = computer ] && echo 0 > /tmp/power/usb/online; for i in 1 2 3 4 5 6; do [ $(rg-games state) = handheld ] && break; sleep 1; done; [ $(rg-games state) = handheld ]"),
             ("root login by password locked", "grep '^root:!' /etc/shadow"),
             ("missing hardware is handled", "! rgctl lid && ! rgctl rumble 10 && ! rg-brightness get"),
             ("no kernel oops", "! dmesg | grep -E 'Oops|BUG:|Call trace|WARNING:'"),
         ]:
-            rc, out = run(cmd); check(name, rc == 0, out)
+            rc, out = run(cmd, 25); check(name, rc == 0, out)
         # press the virtual power button through QEMU's monitor (Ctrl-A c)
         p.stdin.write(b"\x01csystem_powerdown\n\x01c"); p.stdin.flush()
         check("power key shuts down cleanly", bool(until(rb"Power down|reboot: ", 15)), log.decode(errors="replace"))

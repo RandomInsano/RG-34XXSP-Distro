@@ -25,10 +25,12 @@ while :; do
   wifi      $(wifi)
   bluetooth $(yes_no /sys/class/bluetooth/hci0)
   gamepad   $(yes_no /dev/input/js0)
+  games     $(rg-games state)
   lid       $(rgctl lid 2>/dev/null || echo missing)
 
   power key: shut down     lid: sleep
-  shell: USB-C serial      wifi: rg-wifi
+  shell: USB-C, $([ -s /root/.ssh/authorized_keys ] && echo "ssh root@10.34.34.1" || echo serial)
+  wifi: rg-wifi
 END
 	printf '\033[J'
 	sleep 2

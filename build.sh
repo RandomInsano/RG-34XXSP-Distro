@@ -11,7 +11,7 @@ DL=$WORK/dl SRC=$WORK/src OUT=$WORK/out
 CROSS=${CROSS:-aarch64-linux-gnu-}
 JOBS=${JOBS:-$(nproc)}
 DISK_ID=34885350      # the root PARTUUID in extlinux.conf is derived from this
-BOOT_MB=128 ROOT_MB=512
+BOOT_MB=128 ROOT_MB=512   # both must end below 2 GiB, where the games drive starts (rg-games)
 export KBUILD_BUILD_USER=build KBUILD_BUILD_HOST=rg34xxsp
 mkdir -p "$DL" "$SRC" "$OUT"
 

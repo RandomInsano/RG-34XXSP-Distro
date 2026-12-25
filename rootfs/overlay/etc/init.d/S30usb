@@ -1,11 +1,15 @@
 #!/bin/sh
-# USB-C to a computer: a network link (CDC-NCM) for SSH, plus a serial console as fallback.
+# USB-C to a computer: the games drive (see rg-games), plus a network link (CDC-NCM) for SSH.
+# The controller has 4 IN endpoints. The drive needs 1, the network 2 and a serial port 2, so all
+# three do not fit: without an SSH key there is a serial console in place of the network.
 G=/sys/kernel/config/usb_gadget/rg34xxsp
 IP=10.34.34.1
 [ "$1" = start ] || exit 0
 UDC=$(ls /sys/class/udc 2>/dev/null | head -n 1)
 [ -n "$UDC" ] && [ -d /sys/kernel/config/usb_gadget ] || exit 0
-mkdir -p "$G/strings/0x409" "$G/configs/c.1/strings/0x409" "$G/functions/ncm.usb0" "$G/functions/acm.usb0"
+mkdir -p "$G/strings/0x409" "$G/configs/c.1/strings/0x409" "$G/functions/mass_storage.0"
+if [ -s /root/.ssh/authorized_keys ]; then link=ncm.usb0 name="SSH"; else link=acm.usb0 name="Serial"; fi
+mkdir -p "$G/functions/$link"
 echo 0x1d6b > "$G/idVendor"
 echo 0x0104 > "$G/idProduct"
 # Two functions on one device need the "interface association" class.
@@ -15,12 +19,19 @@ echo 0x01 > "$G/bDeviceProtocol"
 echo rg34xxsp > "$G/strings/0x409/serialnumber"
 echo rg34xxsp-linux > "$G/strings/0x409/manufacturer"
 echo "RG34XX SP" > "$G/strings/0x409/product"
-echo "SSH and serial" > "$G/configs/c.1/strings/0x409/configuration"
-echo 02:34:58:50:00:01 > "$G/functions/ncm.usb0/dev_addr"
-echo 02:34:58:50:00:02 > "$G/functions/ncm.usb0/host_addr"
-ln -sf "$G/functions/ncm.usb0" "$G/configs/c.1/"
-ln -sf "$G/functions/acm.usb0" "$G/configs/c.1/"
-echo "$UDC" > "$G/UDC"
+echo "$name and games drive" > "$G/configs/c.1/strings/0x409/configuration"
+if [ $link = ncm.usb0 ]; then
+	echo 02:34:58:50:00:01 > "$G/functions/ncm.usb0/dev_addr"
+	echo 02:34:58:50:00:02 > "$G/functions/ncm.usb0/host_addr"
+fi
+# A card reader without a card, until rg-games puts the drive in
+echo 1 > "$G/functions/mass_storage.0/lun.0/removable"
+echo "RG34XX SP Games" > "$G/functions/mass_storage.0/lun.0/inquiry_string"
+ln -sf "$G/functions/$link" "$G/configs/c.1/"
+ln -sf "$G/functions/mass_storage.0" "$G/configs/c.1/"
+# Never lose the way in because of the drive. Without this folder rg-games keeps it on the handheld.
+echo "$UDC" > "$G/UDC" || { rm "$G/configs/c.1/mass_storage.0"; rmdir "$G/functions/mass_storage.0"; echo "$UDC" > "$G/UDC"; }
+[ $link = ncm.usb0 ] || exit 0
 # init runs the serial shell: see rg-console in /etc/inittab.
 ip addr add $IP/24 dev usb0
 ip link set usb0 up
