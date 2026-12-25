@@ -38,6 +38,18 @@ pub const ARCHIVE_MAX_MEMORY: usize = 512 * 1024 * 1024;
 /// How many folders deep below a console's folder games are looked for.
 pub const GAME_FOLDER_MAX_DEPTH: usize = 3;
 
+/// The largest picture that is downloaded, in bytes.
+pub const COVER_FILE_MAX_SIZE: u64 = 8 * 1024 * 1024;
+
+/// The largest list of pictures that is downloaded, in bytes.
+pub const COVER_LIST_MAX_SIZE: u64 = 16 * 1024 * 1024;
+
+/// The longest name of a picture to download, in bytes.
+pub const COVER_NAME_MAX_LENGTH: usize = 250;
+
+/// The most memory for the program that decodes a downloaded picture, in bytes.
+pub const COVER_MAX_MEMORY: u64 = 512 * 1024 * 1024;
+
 /// The widest or highest picture that is read from a file, in pixels.
 pub const PICTURE_MAX_SIDE: u32 = 4096;
 

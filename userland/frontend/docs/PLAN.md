@@ -32,7 +32,7 @@ the handheld, see step 2.
 | 7z | `sevenz-rust2` 0.30 | Apache-2.0 | works. Needs Rust 1.93 |
 | RAR | `rar-reader` 0.1 | BSD-2-Clause | works. No dependencies, no `unsafe`, no build script. Its test archives: all 61 files that `bsdtar` also unpacked are identical. Archives in several parts differ, and we have not found out which of the two is wrong |
 | Other system calls | `rustix` 1.1 | includes MIT | works |
-| Downloads | open until step 8 | | `ureq` 3.6 as it comes is out: it brings `aws-lc-sys`, a large C library with a 2,300-line build script, and a licence that is not on our list |
+| Downloads | the distribution's `wget` | | Works with no new library, but checks no certificates, as in the C version. `ureq` 3.6 as it comes is out: it brings `aws-lc-sys`, a large C library with a 2,300-line build script, and a licence that is not on our list |
 
 `rars` was dropped unbuilt: 49 crates, one of them unmaintained, where `rar-reader` has none.
 
@@ -75,7 +75,8 @@ Each step is one or more commits that pass `ci/check-all.sh`.
    of one processor and 23 MB of memory. Told to stop, it saved and ended within 0.13 s. The menus took no measurable
    time in three idle seconds, and 16 MB.
    *Done when* all of `test.py` passes, also on GitHub, and each emulator has run a game on the handheld.
-8. **Box art.** Downloads on another thread. Pictures are decoded in a separate program without root rights, as before.
+8. **Box art.** Built. From a Mac, real pictures came for 6 of 8 well-known games; the handheld's own Wi-Fi was not tried.
+   Downloads on another thread. Pictures are decoded in a separate program without root rights, as before.
    *Done when* covers appear, and a damaged or oversized picture does no harm.
 9. **System screens.** From the same design: Wi-Fi networks and passwords, date and time, time zone, brightness, and the
    volume and brightness shown over a game. They need
@@ -89,6 +90,6 @@ at hand.
 1. **RAR.** `rar-reader` is a port of the C code the earlier version used (`libarchive`), with the same gaps:
    encrypted archives, RAR 2 and older, and solid RAR 4 archives beyond their first file. *Recommended:* use it. It
    is a first release, so a fuzz target of ours covers it.
-2. **Box art certificates.** The C version did not check who sent the pictures. Checking a certificate needs the right
-   date. Keeping the clock right is the distribution's job, so the menus rely on it and never set it. *Recommended:*
-   check certificates, and when that fails because of the date, show no cover and say that the clock is wrong.
+2. **Box art certificates.** The handheld's `wget` does not check who sent the pictures, as before. A forged picture
+   can at worst look wrong, as a program without rights decodes it. Checking needs a library that compiles C code
+   (`ring`), or a `wget` or `curl` with certificates in the distribution. *Recommended:* leave it.

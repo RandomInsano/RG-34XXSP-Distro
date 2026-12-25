@@ -16,6 +16,10 @@ pub struct Setup {
     pub root: PathBuf,
     /// The program that keeps unpacked games within their limit. `RG_CACHE`.
     pub storage_tool: PathBuf,
+    /// The program that fetches a web address, used like `wget`. `RG_WGET`.
+    pub fetch_tool: PathBuf,
+    /// When box art may be fetched.
+    pub fetching: Fetching,
     /// A folder for screenshots. With it, commands on standard input take the place of screen and buttons.
     /// `RG_SHOTS`.
     pub shots: Option<PathBuf>,
@@ -23,6 +27,17 @@ pub struct Setup {
     pub battery: Option<u8>,
     /// The time in seconds since 1970, in place of the clock's. `RG_NOW`.
     pub fixed_time: Option<u64>,
+}
+
+/// When box art may be fetched.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Fetching {
+    /// Never: this is a test without it.
+    Never,
+    /// When there is a network.
+    WithNetwork,
+    /// Always: there is a stand-in for the network.
+    Always,
 }
 
 fn number<T: std::str::FromStr>(name: &str) -> Option<T> {
@@ -38,10 +53,17 @@ impl Setup {
     #[must_use]
     pub fn from_environment() -> Self {
         let games = env::var_os("RG_GAMES").map(OsString::into);
+        let fetching = match (env::var_os("RG_WGET"), env::var_os("RG_SHOTS")) {
+            (Some(_), _) => Fetching::Always,
+            (None, Some(_)) => Fetching::Never,
+            (None, None) => Fetching::WithNetwork,
+        };
         Self {
             drive: games.map_or_else(Drive::on_card, Drive::in_folder),
             root: path("RG_ROOT", "/opt/frontend"),
             storage_tool: path("RG_CACHE", "rg-cache"),
+            fetch_tool: path("RG_WGET", "wget"),
+            fetching,
             shots: env::var_os("RG_SHOTS").map(PathBuf::from),
             battery: number("RG_BATTERY"),
             fixed_time: number("RG_NOW"),

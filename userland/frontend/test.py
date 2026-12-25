@@ -2,7 +2,7 @@
 """Presses the buttons of the built menus, without a screen, and checks what that did to the games drive.
    test.py [KEEP-DIR]     runs on this computer: macOS or Linux, with cargo, 7z (or 7zz) and sh
 Every game is made up here. Screenshots are kept in KEEP-DIR/shots and compared with approved-screens."""
-import glob, os, random, re, shutil, signal, struct, subprocess, sys, tempfile, time, zipfile, zlib
+import glob, json, os, random, re, shutil, signal, struct, subprocess, sys, tempfile, time, zipfile, zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOP = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else tempfile.mkdtemp()
@@ -45,12 +45,12 @@ def seven(path, files):
         subprocess.run([tool, "a", "-mx1", path, "."], cwd=folder, check=True, stdout=subprocess.DEVNULL)
 
 
-def picture(color):
+def picture(color, width=128):
     """A PNG file with stripes."""
     def chunk(kind, content):
         return struct.pack(">I", len(content)) + kind + content + struct.pack(">I", zlib.crc32(kind + content))
-    rows = b"".join(b"\0" + bytes(v // (1 + y // 16 % 2) for v in color) * 128 for y in range(128))
-    size = struct.pack(">IIBBBBB", 128, 128, 8, 2, 0, 0, 0)
+    rows = b"".join(b"\0" + bytes(v // (1 + y // 16 % 2) for v in color) * width for y in range(128))
+    size = struct.pack(">IIBBBBB", width, 128, 8, 2, 0, 0, 0)
     return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", size) + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b"")
 
 
@@ -109,11 +109,31 @@ def build():
         shutil.copy(library, f"{ROOT}/cores/{emulator}.so")
 
 
-def start(script, battery=72):
+def make_downloads():
+    """wget with a pretend internet: a folder of files, named by the end of their address."""
+    web = TOP + "/web/"
+    names = ["Alpha Quest (Europe).png", "Alpha Quest (USA).png", "Copper Mine (USA).png", "Dune Racer (USA).png",
+             "Frog Hop, The (USA).png", "Harbor (USA).png"]
+    write(web + "master:Named_Boxarts", json.dumps({"tree": [{"path": name, "mode": "100644"} for name in names]}).encode())
+    write(web + "Alpha%20Quest%20%28USA%29.png", picture((250, 220, 40), 90))
+    write(web + "Copper%20Mine%20%28USA%29.png", b"Alpha Quest (USA).png")
+    write(web + "Dune%20Racer%20%28USA%29.png", picture((250, 220, 40))[:300])
+    # So wide and high that decoding it would take 14 GB
+    write(web + "Harbor%20%28USA%29.png", picture((1, 2, 3)).replace(struct.pack(">II", 128, 128), struct.pack(">II", 60000, 60000)))
+    script = f"""#!/bin/sh
+for address; do :; done
+echo "$address" >> '{TOP}/asked'
+exec cat '{web}'"${{address##*/}}" 2>/dev/null
+"""
+    write(TOP + "/wget", script.encode())
+    os.chmod(TOP + "/wget", 0o755)
+
+
+def start(script, battery=72, **more):
     """Buttons by their names; other commands as `wait=500` or `hold=UP=500`."""
     commands = [word.replace("=", " ") if "=" in word or word == "settle" else f"key {word}" for word in script.split()]
     environment = dict(os.environ, RG_GAMES=GAMES, RG_ROOT=ROOT, RG_SHOTS=SHOTS, RG_CACHE=TOP + "/rg-cache",
-                       RG_BATTERY=str(battery), RG_NOW=str(NOW), TZ="UTC")
+                       RG_BATTERY=str(battery), RG_NOW=str(NOW), TZ="UTC", **more)
     process = subprocess.Popen([ROOT + "/frontend"], stdin=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=environment)
     process.stdin.write("\n".join(commands) + "\n")
     process.stdin.flush()
@@ -138,8 +158,8 @@ def shot(process, name):
         time.sleep(0.01)
 
 
-def run(script, battery=72, expected=""):
-    return end(start(script, battery), expected)
+def run(script, battery=72, expected="", **more):
+    return end(start(script, battery, **more), expected)
 
 
 def read(path, mode="r"):
@@ -288,6 +308,21 @@ def storage_and_settings():
     check("all languages", "setting\tlanguages\t\n" in settings(), settings())
 
 
+def box_art():
+    make_downloads()
+    run("DOWN DOWN A settle shot=85-box-art", RG_WGET=TOP + "/wget", expected="box art for snes/Dune Racer")
+    with open(TOP + "/asked") as file:
+        asked = [line.strip().rsplit("/", 1)[1] for line in file]
+    lists = [name for name in asked if name.startswith("master:")]
+    is_right = sorted(os.listdir(GAMES + "/covers/snes")) == [
+        ".names", "Alpha Quest.jpg", "Beetle Run.jpg", "Comet.jpg", "Copper Mine.jpg", "Ember.jpg"]
+    check("box art comes from the internet, damaged pictures do not", is_right, os.listdir(GAMES + "/covers/snes"))
+    check("only what is missing is asked for", not any("Beetle" in name or "Europe" in name for name in asked), asked)
+    os.remove(TOP + "/asked")
+    run("Y UP A settle", RG_WGET=TOP + "/wget", expected="box art")
+    check("the setting", "setting\tcovers\t0" in settings(), settings())
+
+
 def games_that_are_gone():
     shutil.rmtree(ROMS + "/snes")
     run("shot=90-without-snes")
@@ -311,7 +346,7 @@ def main():
     make_storage_tool()
     for part in (names, looking_around, a_zip, versions, emulators, playing, switching_off,
                  games_that_do_not_start, discs, making_room, failures_to_unpack,
-                 storage_and_settings, games_that_are_gone, screens):
+                 storage_and_settings, box_art, games_that_are_gone, screens):
         part()
     print("screenshots are in", SHOTS)
     sys.exit(bool(failures))

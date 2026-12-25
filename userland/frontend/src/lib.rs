@@ -18,6 +18,7 @@
 pub mod app;
 pub mod archive;
 pub mod consoles;
+pub mod covers;
 pub mod draw;
 pub mod drive;
 pub mod files;

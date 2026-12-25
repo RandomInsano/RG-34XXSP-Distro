@@ -182,6 +182,7 @@ impl App {
                 }
             }
             Message::Picture(art, picture) => self.put_picture(art, picture),
+            Message::Cover(art, picture) => self.deliver_cover(&art, picture),
             Message::Event(event) => self.event(event, screen)?,
         }
         Ok(())

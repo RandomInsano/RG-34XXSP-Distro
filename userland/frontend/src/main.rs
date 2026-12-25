@@ -5,18 +5,21 @@ use std::io::{self, BufWriter, Write};
 use std::process::ExitCode;
 
 use rg_front::app;
+use rg_front::covers::tile;
 use rg_front::names;
 use rg_front::player::session::Session;
 use rg_front::player::{self, Error};
 use rg_front::setup::Setup;
 
-/// Without arguments: the menus. `play`: one game, with the arguments of a [`Session`]. `names`: how each name on
-/// standard input is read, for tests.
+/// Without arguments: the menus. `play`: one game, with the arguments of a [`Session`]. `fit-cover`: a
+/// downloaded picture on standard input as a tile on standard output. `names`: how each name on standard input is
+/// read, for tests.
 fn main() -> ExitCode {
     let mut arguments = std::env::args_os().skip(1);
     let command = arguments.next().and_then(|name| name.into_string().ok());
     let result = match command.as_deref() {
         Some("play") => return play(arguments.collect()),
+        Some("fit-cover") => tile::fit(),
         Some("names") => explain_names(),
         _ => app::run(Setup::from_environment()),
     };

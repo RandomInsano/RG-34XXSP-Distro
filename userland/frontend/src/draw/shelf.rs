@@ -39,9 +39,17 @@ impl Shelf {
         matches!(self.pictures.get(art), Some(None))
     }
 
-    /// Keeps a picture, or that there is none.
+    /// Keeps a picture, or that there is none. One that came by itself in the meantime stays.
     pub fn put(&mut self, art: Art, picture: Option<Picture>) {
-        self.pictures.insert(art, picture);
+        let place = self.pictures.entry(art).or_default();
+        *place = picture.or(place.take());
+    }
+
+    /// Takes a picture that came by itself, if a screen has looked for it. Otherwise it is on the drive when needed.
+    pub fn deliver(&mut self, art: &Art, picture: Picture) {
+        if let Some(place) = self.pictures.get_mut(art) {
+            *place = Some(picture);
+        }
     }
 
     /// Forgets everything, as other pictures may be there now.

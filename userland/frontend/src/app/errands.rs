@@ -12,6 +12,7 @@ use std::thread::{self, JoinHandle};
 use std::time::Instant;
 
 use super::Message;
+use super::covers::{self, Search};
 use super::storage_tool::StorageTool;
 use super::unpack::unpack;
 use crate::consoles::CONSOLES;
@@ -26,7 +27,8 @@ use crate::menu::request::{Contents, Event, JobId, Request, Storage, Task, Unpac
 use crate::menu::room::Plays;
 use crate::saves::{self, SaveState};
 use crate::settings::Settings;
-use crate::setup::Setup;
+use crate::settings::preferences::Preferences;
+use crate::setup::{Fetching, Setup};
 
 /// Something to do for the menus.
 #[derive(Debug)]
@@ -57,6 +59,9 @@ impl Errands {
     pub(super) fn start(setup: &Setup, messages: Sender<Message>) -> Self {
         let (errands, received) = channel();
         let keeper = Keeper {
+            setup: setup.clone(),
+            preferences: None,
+            covers: None,
             drive: setup.drive.clone(),
             tool: StorageTool(setup.storage_tool.clone()),
             is_timed: setup.fixed_time.is_none(),
@@ -88,6 +93,11 @@ struct Running {
 }
 
 struct Keeper {
+    setup: Setup,
+    /// What the user likes, if that is known.
+    preferences: Option<Preferences>,
+    /// Looks for box art, but not during a game.
+    covers: Option<Search>,
     drive: Drive,
     tool: StorageTool,
     /// Whether to tell how long things took.
@@ -110,10 +120,16 @@ impl Keeper {
         while let Ok((errand, ticket)) = errands.recv() {
             match errand {
                 Errand::Begin => self.begin(ticket),
-                Errand::Show(found) => self.show(found),
+                Errand::Show(found) => self.show(found, ticket),
                 Errand::Do(request) => self.carry_out(request, ticket),
-                Errand::NotePlayed(game) => self.tool.note_played(&game),
-                Errand::LookAtSaves => self.tell(Event::Saves(saves::look(&self.drive))),
+                Errand::NotePlayed(game) => {
+                    self.covers = None;
+                    self.tool.note_played(&game);
+                }
+                Errand::LookAtSaves => {
+                    self.tell(Event::Saves(saves::look(&self.drive)));
+                    self.look_for_covers(ticket);
+                }
             }
         }
     }
@@ -130,8 +146,10 @@ impl Keeper {
         if let Err(error) = &settings {
             eprintln!("rg-front: the settings cannot be read: {error}");
         }
+        self.preferences = settings.as_ref().ok().map(Preferences::from_settings);
         self.tell(Event::Settings(settings.ok()));
-        self.show(remembered(&self.drive).unwrap_or_default());
+        let found = remembered(&self.drive).unwrap_or_default();
+        self.show(found, ticket.clone());
         let (drive, messages) = (self.drive.clone(), self.messages.clone());
         let errands = self.errands.clone();
         thread::spawn(move || {
@@ -147,13 +165,33 @@ impl Keeper {
         });
     }
 
-    fn show(&mut self, found: Vec<FoundFile>) {
+    /// Starts again from the beginning. What is there already takes no time.
+    fn look_for_covers(&mut self, ticket: Ticket) {
+        let preferences = self.preferences.clone();
+        let preferences = preferences.filter(|likes| likes.downloads_covers);
+        let wanted = preferences.filter(|_| self.setup.fetching != Fetching::Never);
+        self.covers = wanted.map(|preferences| {
+            let wanted = (self.library.clone(), preferences);
+            covers::start(&self.setup, wanted, self.messages.clone(), ticket)
+        });
+    }
+
+    fn take_preferences(&mut self, settings: &str, ticket: Ticket) {
+        let preferences = Preferences::from_settings(&Settings::parse(settings));
+        let before = self.preferences.replace(preferences.clone());
+        if before.is_none_or(|before| before.downloads_covers != preferences.downloads_covers) {
+            self.look_for_covers(ticket);
+        }
+    }
+
+    fn show(&mut self, found: Vec<FoundFile>, ticket: Ticket) {
         self.library = Arc::new(build(found));
         self.tell(Event::Library(Box::new(Contents {
             library: self.library.clone(),
             storage: self.storage(0),
             saves: saves::look(&self.drive),
         })));
+        self.look_for_covers(ticket);
     }
 
     fn storage(&self, number: u32) -> Storage {
@@ -182,6 +220,7 @@ impl Keeper {
             }
             Request::SaveSettings(text) => {
                 say(self.save_settings(&text), "cannot keep the settings");
+                self.take_preferences(&text, ticket);
             }
             Request::DeleteSave(path) => {
                 say(delete_save(&path), "cannot delete a save");

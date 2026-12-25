@@ -15,6 +15,7 @@ One crate: a library with everything in it, and a small program that starts it.
 | `drive`, `files` | Where things are on the games drive, and writing them safely | done |
 | `archive/` | Listing and unpacking zip, 7z and RAR | done |
 | `library/` | From files on the drive to games and versions, which version is best, what is unpacked | done |
+| `covers/` | Which picture of a collection belongs to a game, and making a tile of it in a program without rights | done |
 | `settings/` | Choices and history in `frontend.txt` | done |
 | `text` | Numbers, sizes, and the order of names in a list | done |
 | `menu/` | What each screen shows and does, one module per screen. Button presses and events go in; a view, as plain data, and requests come out. Never uses `sys/` | done, but for Wi-Fi, clock and brightness |
@@ -41,6 +42,9 @@ checks, and that `menu/` stays away from the device.
   - One thread does everything on the drive that the menus ask for, in the order they asked: a game has to be removed
     before another is unpacked into its place.
   - Each game being unpacked has a thread, and so has looking for games. Both take long.
+  - One thread looks for missing box art, except while a game runs. `wget` from the distribution fetches it, and does not
+    check who answers. So each picture is decoded by a program of its own (`fit-cover`) that has no rights and little
+    memory, and only the tile it returns is written.
   - One thread reads pictures, one waits for buttons, one looks every two seconds at the battery and the drive.
 - While a game runs, one thread does everything for each picture: a step of the emulator, enlarging, the screen, the
   sound. Writing to a full sound card waits, and that sets the pace. If the screen is still busy with the last picture,

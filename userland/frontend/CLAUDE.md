@@ -3,8 +3,8 @@
 The game menus for the RG34XX SP: pick a console, pick a game, play it in a libretro emulator. A standalone Rust
 project inside the distribution's repository, licensed MIT OR Apache-2.0. The emulators keep their own licences.
 
-**Not built yet:** downloading box art. **Never tried:** real games in each emulator, the sticks, and switching off in
-the middle of a game. Remove an item when it is done, and never report a check as passed when it did not run.
+**Not built yet:** Wi-Fi, clock and brightness (step 9 of `docs/PLAN.md`). **Never tried:** real games in each emulator,
+the sticks, switching off in the middle of a game, and box art over the handheld's own Wi-Fi. Remove an item when it is done, and never report a check as passed when it did not run.
 
 ## Checks
 
@@ -49,7 +49,7 @@ the middle of a game. Remove an item when it is done, and never report a check a
 - Menu logic is deterministic: a test sends button presses and a made-up time, then checks the resulting screen. No
   device, network or real clock.
 - Every parser of outside input has a fuzz target: game file names, saved settings (`frontend.txt`), the library index
-  (`.library`), and our handling of what the archive library returns. An input that crashed one becomes a permanent
+  (`.library`), save states, lists of box art, and our handling of what the archive library returns. An input that crashed one becomes a permanent
   seed. Run `ci/fuzz-all.sh` after changing a parser. Never schedule fuzzing.
 - `test.py` runs the built program on this computer, on a made-up games drive, by pressing buttons. Its games run in
   `examples/test-emulator.rs`, which stands in for every real emulator.

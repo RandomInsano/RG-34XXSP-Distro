@@ -59,6 +59,7 @@ impl App {
             while let Ok(message) = self.messages.try_recv() {
                 match message {
                     Message::Event(event) => self.event(event, &mut NoScreen)?,
+                    Message::Cover(art, picture) => self.deliver_cover(&art, picture),
                     #[cfg(target_os = "linux")]
                     Message::Button(..) | Message::Picture(..) => {}
                 }

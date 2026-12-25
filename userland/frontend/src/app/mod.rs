@@ -8,6 +8,7 @@ use std::path::Path;
 use std::sync::mpsc::Receiver;
 use std::time::Duration;
 
+mod covers;
 mod errands;
 #[cfg(target_os = "linux")]
 mod handheld;
@@ -38,6 +39,8 @@ enum Message {
     Event(Event),
     #[cfg(target_os = "linux")]
     Picture(Art, Option<Picture>),
+    /// Box art that was just downloaded.
+    Cover(Art, Picture),
 }
 
 /// The screen, which only one program can have.
@@ -162,6 +165,11 @@ impl App {
     /// What the menus will show next needs these pictures.
     fn missing_pictures(&mut self) -> Vec<Art> {
         self.shelf.missing(&self.menus.view())
+    }
+
+    fn deliver_cover(&mut self, art: &Art, picture: Picture) {
+        self.shelf.deliver(art, picture);
+        self.shown = None;
     }
 
     fn put_picture(&mut self, art: Art, picture: Option<Picture>) {

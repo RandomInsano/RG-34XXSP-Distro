@@ -10,6 +10,8 @@ use image::{ExtendedColorType, ImageEncoder, ImageReader, Limits, RgbaImage};
 use super::pixel::Pixel;
 use crate::limits::{PICTURE_MAX_MEMORY, PICTURE_MAX_SIDE};
 
+/// The width and height of box art.
+pub const COVER: usize = 128;
 const JPEG_QUALITY: u8 = 90;
 
 /// A picture of any size, at least one pixel.
@@ -115,6 +117,29 @@ impl Picture {
         }
     }
 
+    /// The whole picture as a tile of box art. Its own edges, stretched outward and darkened, fill what is left.
+    #[must_use]
+    pub fn as_cover(&self) -> Self {
+        let whole = self.fitted(COVER, COVER);
+        let (width, height) = (whole.width, whole.height());
+        let (left, top) = ((COVER - width) / 2, (COVER - height) / 2);
+        let mut pixels = Vec::with_capacity(COVER * COVER);
+        for y in 0..COVER {
+            for x in 0..COVER {
+                let inside = (left..left + width).contains(&x) && (top..top + height).contains(&y);
+                let column = x.saturating_sub(left).min(width - 1);
+                let row = y.saturating_sub(top).min(height - 1);
+                let pixel = whole.pixels.get(row * width + column);
+                let pixel = pixel.copied().unwrap_or_default();
+                pixels.push(if inside { pixel } else { darkened(pixel) });
+            }
+        }
+        Self {
+            width: COVER,
+            pixels,
+        }
+    }
+
     /// Writes it as a JPEG file.
     ///
     /// # Errors
@@ -145,6 +170,14 @@ impl Picture {
             .write_image(&bytes, width, height, ExtendedColorType::Rgb8)
             .map_err(io::Error::other)
     }
+}
+
+/// A little more than half as light, and never quite black.
+const fn darkened([blue, green, red, _]: Pixel) -> Pixel {
+    const fn side(light: u8, least: u8) -> u8 {
+        (light as u32 * 14 / 25) as u8 + least
+    }
+    [side(blue, 6), side(green, 5), side(red, 4), 0]
 }
 
 fn because(error: impl fmt::Display) -> NotAPicture {
@@ -190,6 +223,18 @@ mod tests {
         assert_eq!(size(halves().fitted(100, 10)), (20, 10));
         assert_eq!(size(halves().fitted(1, 1)), (1, 1));
         assert_eq!(halves().fitted(10, 10).pixels()[0], colour(0xff_00_00));
+    }
+
+    #[test]
+    fn box_art_is_shown_whole_with_its_edges_around_it() {
+        let cover = halves().as_cover();
+        assert_eq!((cover.width(), cover.height()), (COVER, COVER));
+        let at = |x: usize, y: usize| cover.pixels()[y * COVER + x];
+        assert_eq!(at(3, 64), colour(0xff_00_00));
+        assert_eq!(at(120, 64), colour(0x00_00_ff));
+        assert_eq!(at(3, 5), colour(0x92_05_06));
+        assert_eq!(at(3, 125), colour(0x92_05_06));
+        assert_eq!(cover.as_cover(), cover);
     }
 
     #[test]

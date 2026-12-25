@@ -70,3 +70,10 @@ path = "fuzz_targets/player_states.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "covers_names"
+path = "fuzz_targets/covers_names.rs"
+test = false
+doc = false
+bench = false

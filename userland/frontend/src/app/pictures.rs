@@ -2,14 +2,11 @@
 
 use std::path::PathBuf;
 
-use crate::draw::picture::Picture;
+use crate::draw::picture::{COVER, Picture};
 use crate::draw::screens::saves::PICTURE_SIZE;
 use crate::draw::shelf::Art;
 use crate::drive::Drive;
 use crate::files;
-
-/// The width and height of box art.
-const COVER: usize = 128;
 
 /// Gives the thread's letterbox: what is asked for comes back as a message.
 #[cfg(target_os = "linux")]
@@ -41,7 +38,7 @@ pub(super) fn load(drive: &Drive, art: &Art) -> Option<Picture> {
     let picture = Picture::decode(&files::load(&path).ok()??).ok()?;
     let (width, height) = (picture.width(), picture.height());
     Some(match art {
-        Art::Cover(_) if (width, height) != (COVER, COVER) => picture.resized(COVER, COVER),
+        Art::Cover(_) if (width, height) != (COVER, COVER) => picture.as_cover(),
         Art::Save(_) if width > PICTURE_SIZE.0 || height > PICTURE_SIZE.1 => {
             picture.fitted(PICTURE_SIZE.0, PICTURE_SIZE.1)
         }
