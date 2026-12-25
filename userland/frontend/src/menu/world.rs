@@ -2,15 +2,19 @@
 //! the program some work leave a [`Request`].
 
 use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
 use std::sync::Arc;
 
-use super::request::{Contents, DriveState, JobId, Order, Request, Storage, Trouble};
+use super::listing::{LastListing, Listing, Question};
+use super::request::{Check, Contents, DriveState, JobId, Order, Request, Storage, Trouble};
 use super::unpacking::Job;
-use super::view::Tile;
+use super::view::{CopyView, Tile};
 use crate::consoles::{CONSOLES, Console, Emulator};
+use crate::copies::Finding;
 use crate::library::choice::best_version;
-use crate::library::{Game, GameId, Library, Source, Version};
+use crate::library::{Game, GameId, Initial, Library, Source, Version};
 use crate::limits::DISC_MAX_NUMBER;
+use crate::power::Off;
 use crate::saves::{SaveState, Saves};
 use crate::settings::preferences::Preferences;
 use crate::settings::{History, Settings, Topic};
@@ -88,9 +92,30 @@ pub(crate) struct World {
     /// Seconds since 1970, by the handheld's clock.
     pub(crate) now: u64,
     pub(crate) requests: Vec<Request>,
+    pub(crate) off: Option<Off>,
+    /// The consoles with a list of known copies.
+    pub(crate) lists: HashSet<String>,
+    /// The last one that could not be looked up.
+    pub(crate) unreadable: Option<Check>,
+    /// For [`Self::listing`].
+    pub(crate) last_listing: LastListing,
 }
 
 impl World {
+    /// The games of a console in the user's languages, that start with the letter if there are any.
+    pub(crate) fn listing(
+        &self,
+        console: &'static Console,
+        letter: Option<Initial>,
+    ) -> Rc<Listing> {
+        self.last_listing.answer(Question {
+            library: self.library.clone(),
+            preferences: self.preferences.clone(),
+            console,
+            letter,
+        })
+    }
+
     pub(crate) fn library_seen(&mut self, contents: Contents) {
         self.library = contents.library;
         self.saves = contents.saves;
@@ -119,6 +144,44 @@ impl World {
         job.or(chosen)
             .and_then(|name| game.version_named(name))
             .unwrap_or_else(|| best_version(game, &self.preferences))
+    }
+
+    /// What there is to look up in the lists of known copies: the game as it is on the card.
+    pub(crate) fn check(&self, game: &Game) -> Option<Check> {
+        let is_there = self.has_disc(game, 1) && self.job(&game.id).is_none();
+        if !is_there || !self.lists.contains(game.console.id) {
+            return None;
+        }
+        Some(Check {
+            game: game.id.clone(),
+            console: game.console,
+            version: self.used_version(game)?.name.clone(),
+            source: self.source(game, 1)?.clone(),
+        })
+    }
+
+    /// Whether a game is a known copy. That stays known when it is removed, but another version is looked up afresh.
+    pub(crate) fn copy_of(&self, game: &Game) -> Option<CopyView> {
+        if !self.lists.contains(game.console.id) {
+            return None;
+        }
+        let known = self.settings.get(Topic::Copy, game.id.as_str());
+        let known = known.and_then(|known| known.split_once(' '));
+        let version = self.used_version(game)?;
+        if let Some((copy, _)) = known.filter(|(_, name)| *name == version.name) {
+            return Finding::named(copy).map(CopyView::Is);
+        }
+        let check = self.check(game)?;
+        (self.unreadable != Some(check)).then_some(CopyView::Checking)
+    }
+
+    pub(crate) fn checked(&mut self, check: Check, copy: Option<Finding>) {
+        if let Some(copy) = copy {
+            let value = format!("{} {}", copy.name(), check.version);
+            self.settings.set(Topic::Copy, check.game.as_str(), &value);
+        } else {
+            self.unreadable = Some(check);
+        }
     }
 
     /// Whether the version was chosen by the user, and not by us.
@@ -230,7 +293,11 @@ impl World {
     /// The unpacked games, the one played last first. Those never played are last.
     pub(crate) fn stored(&self) -> Vec<&Game> {
         let mut stored = self.recent();
-        stored.extend(self.library.games());
+        let unpacked = self.storage.unpacked.keys();
+        let mut places: Vec<_> = unpacked.filter_map(|id| self.library.place(id)).collect();
+        places.sort_unstable();
+        let games = places.iter();
+        stored.extend(games.filter_map(|place| self.library.games().get(*place)));
         let mut seen = HashSet::new();
         stored.retain(|game| {
             self.storage.unpacked.contains_key(&game.id)
@@ -242,7 +309,7 @@ impl World {
 
     /// The consoles that have games, with how many.
     pub(crate) fn consoles(&self) -> Vec<(&'static Console, usize)> {
-        let count = |console: &'static Console| (console, self.library.of_console(console).count());
+        let count = |console: &'static Console| (console, self.library.of_console(console).len());
         let consoles = CONSOLES.iter().map(count);
         consoles.filter(|(_, count)| *count > 0).collect()
     }
@@ -305,6 +372,7 @@ impl World {
             let changes = self.settings.take_changes();
             self.requests.extend(changes.map(Request::SaveSettings));
         }
+        self.requests.extend(self.off.take().map(Request::Off));
         std::mem::take(&mut self.requests)
     }
 }

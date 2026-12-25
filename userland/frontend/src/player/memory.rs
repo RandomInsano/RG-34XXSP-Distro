@@ -5,9 +5,10 @@ use std::io;
 use std::time::Duration;
 
 use super::keeper::Job;
+use super::machine::Machine;
 use super::states::Place;
 use crate::files;
-use crate::sys::emulator::{Emulator, Memory};
+use crate::sys::emulator::Memory;
 
 /// How often it is looked at: the battery may run out before the game is left.
 const LOOK_AGAIN: Duration = Duration::from_secs(10);
@@ -28,10 +29,10 @@ const fn ending(kind: Memory) -> &'static str {
 
 impl OnCard {
     /// Puts what is on the card into the console.
-    pub(super) fn load(place: &Place, emulator: &mut Emulator) -> io::Result<Self> {
+    pub(super) fn load(place: &Place, machine: &mut Machine) -> io::Result<Self> {
         let mut on_card = Self::default();
         for (kind, content) in Memory::ALL.into_iter().zip(&mut on_card.content) {
-            let memory = emulator.memory(kind);
+            let memory = machine.memory(kind);
             if let Some(file) = files::load(&place.memory(ending(kind)))? {
                 // Another emulator may have written a longer or shorter one.
                 memory
@@ -52,13 +53,13 @@ impl OnCard {
     pub(super) fn changes(
         &mut self,
         place: &Place,
-        emulator: &mut Emulator,
+        machine: &mut Machine,
         now: Duration,
     ) -> Vec<Job> {
         self.looked_at = now;
         let mut jobs = Vec::new();
         for (kind, content) in Memory::ALL.into_iter().zip(&mut self.content) {
-            let memory = emulator.memory(kind);
+            let memory = machine.memory(kind);
             if memory != content.as_slice() {
                 *content = memory.to_vec();
                 jobs.push(Job::Memory(place.memory(ending(kind)), content.clone()));

@@ -66,6 +66,8 @@ pub struct Preferences {
     pub shows: Shows,
     /// Whether box art may be downloaded.
     pub downloads_covers: bool,
+    /// The address of a cache of box art to use instead of the internet. Only set by hand, in the file.
+    pub cover_cache: Option<String>,
 }
 
 impl Default for Preferences {
@@ -81,6 +83,7 @@ impl Default for Preferences {
                 problems: false,
             },
             downloads_covers: true,
+            cover_cache: None,
         }
     }
 }
@@ -93,6 +96,7 @@ const TRANSLATIONS: &str = "translations";
 const MODIFIED: &str = "modified";
 const PROBLEMS: &str = "problems";
 const COVERS: &str = "covers";
+const COVER_CACHE: &str = "cover-cache";
 
 impl Preferences {
     /// Reads the preferences from the settings.
@@ -119,6 +123,7 @@ impl Preferences {
                 problems: is_on(PROBLEMS, usual.shows.problems),
             },
             downloads_covers: is_on(COVERS, usual.downloads_covers),
+            cover_cache: text(COVER_CACHE).and_then(web_address),
         }
     }
 
@@ -144,6 +149,14 @@ impl Preferences {
             settings.set(Topic::Setting, name, if is_on { "1" } else { "0" });
         }
     }
+}
+
+/// The start of a web address, without the slash at its end. Encrypted ones say `https`, but nobody checks who answers.
+fn web_address(text: &str) -> Option<String> {
+    let address = text.trim().trim_end_matches('/');
+    let is_web = address.starts_with("http://") || address.starts_with("https://");
+    let is_plain = address.bytes().all(|byte| byte.is_ascii_graphic());
+    (is_web && is_plain).then(|| address.to_owned())
 }
 
 /// Numbers with spaces between, each language once.
@@ -175,6 +188,7 @@ mod tests {
                 problems: true,
             },
             downloads_covers: false,
+            cover_cache: None,
         };
         let mut settings = Settings::default();
         assert_eq!(
@@ -183,6 +197,19 @@ mod tests {
         );
         preferences.store(&mut settings);
         assert_eq!(Preferences::from_settings(&settings), preferences);
+    }
+
+    #[test]
+    fn a_cache_for_box_art_is_set_by_hand_and_stays() {
+        let mut settings = Settings::parse("setting\tcover-cache\thttp://10.0.0.2:8034/\n");
+        let preferences = Preferences::from_settings(&settings);
+        let address = Some("http://10.0.0.2:8034".to_owned());
+        assert_eq!(preferences.cover_cache, address);
+        preferences.store(&mut settings);
+        assert_eq!(Preferences::from_settings(&settings).cover_cache, address);
+        for wrong in ["", "-O/etc/passwd", "10.0.0.2", "http://a b"] {
+            assert_eq!(web_address(wrong), None, "{wrong}");
+        }
     }
 
     #[test]

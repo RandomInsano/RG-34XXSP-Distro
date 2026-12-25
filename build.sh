@@ -111,6 +111,7 @@ busybox() {
 	make -s -j"$JOBS" CROSS_COMPILE="$CROSS"
 	make -s CROSS_COMPILE="$CROSS" CONFIG_PREFIX="$OUT/busybox-root" install
 	"${CROSS}gcc" -O2 -Wall -Wextra -static -s -o "$OUT/rgctl" "$TOP/tools/rgctl/rgctl.c" -lm
+	"${CROSS}gcc" -O2 -Wall -Wextra -static -s -o "$OUT/rg-good" "$TOP/tools/rg-good/rg-good.c"
 }
 
 # wpa_supplicant (WPA2 and WPA3 passwords), static, with libnl and the distribution's OpenSSL
@@ -171,7 +172,7 @@ image() {
 	cp -a "$OUT/busybox-root/." "$r/"
 	cp -a "$OUT/modules/lib/." "$r/lib/"
 	cp -a "$TOP/rootfs/overlay/." "$r/"; find "$r" -name .DS_Store -delete   # macOS Finder files
-	install -m755 "$OUT"/{rgctl,wpa_supplicant,wpa_cli} "$r/usr/sbin/"
+	install -m755 "$OUT"/{rgctl,rg-good,wpa_supplicant,wpa_cli} "$r/usr/sbin/"
 	ln -sfn /run "$r/var/run"; ln -sfn /run/log "$r/var/log"
 	install -m755 "$OUT"/dropbear{,key} "$r/usr/sbin/"; install -m755 "$OUT/scp" "$r/usr/bin/"
 	chmod 600 "$r/etc/shadow"

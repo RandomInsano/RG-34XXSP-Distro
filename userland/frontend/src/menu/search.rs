@@ -7,7 +7,7 @@ use super::view::{Body, Row, SearchFocus, SearchView};
 use super::world::World;
 use crate::key::Key;
 use crate::library::GameId;
-use crate::text;
+use crate::text::{self, plain};
 
 /// The keys to type with. Below them are Space and Delete, half as wide as a row each.
 pub const KEYS: [&str; 6] = ["abcdef", "ghijkl", "mnopqr", "stuvwx", "yz1234", "567890"];
@@ -142,11 +142,12 @@ impl Search {
 
     /// Whole words come first, so Mario before Marionette; then names that start with what was typed.
     pub(crate) fn look(&mut self, world: &World) {
-        let query = plain(&self.query);
-        let games = world.library.games().iter();
-        let mut found: Vec<_> = games
-            .filter_map(|game| Some((rank(&plain(&game.title), &query)?, &game.id)))
-            .collect();
+        let wanted = Wanted::new(&self.query);
+        let games = wanted.iter().flat_map(|wanted| {
+            let games = world.library.searchable();
+            games.filter_map(|(game, title)| Some((wanted.rank(title)?, &game.id)))
+        });
+        let mut found: Vec<_> = games.collect();
         // The library is in order, and that stays so among equals.
         found.sort_by_key(|(rank, _)| *rank);
         self.count = found.len();
@@ -192,56 +193,48 @@ impl Search {
     }
 }
 
-/// How well a name answers a search, the best lowest, if it has every word. Both are in [`plain`] letters.
-fn rank(name: &str, query: &str) -> Option<u8> {
-    let query = query.trim();
-    if query.is_empty() {
-        return None;
-    }
-    let name = format!(" {name} ");
-    let has = |word: &str, end: &str| name.contains(&format!(" {word}{end}"));
-    if !query.split(' ').all(|word| has(word, "")) {
-        return None;
-    }
-    let is_whole = query.split(' ').all(|word| has(word, " "));
-    let is_start = [" ", " the "]
-        .iter()
-        .any(|start| name.starts_with(&format!("{start}{query}")));
-    Some(match (is_whole, is_start) {
-        (true, true) => 0,
-        (true, false) => 1,
-        (false, true) => 2,
-        (false, false) => 3,
-    })
+/// What to look for in titles, in [`plain`] letters. Prepared once, as there may be thousands of titles.
+struct Wanted {
+    /// Each with the space before it.
+    words: Vec<String>,
+    /// How the title starts if it starts with all that was typed.
+    starts: [String; 2],
 }
 
-/// Small letters and numbers without accents, with one space between words.
-fn plain(text: &str) -> String {
-    let mut plain = String::with_capacity(text.len());
-    for letter in text.chars().flat_map(char::to_lowercase) {
-        let letter = without_accent(letter);
-        if letter.is_alphanumeric() {
-            plain.push(letter);
-        } else if !matches!(letter, '\'' | '’') && !plain.ends_with(' ') && !plain.is_empty() {
-            plain.push(' ');
+impl Wanted {
+    /// `None` if nothing was typed.
+    fn new(query: &str) -> Option<Self> {
+        let query = plain(query);
+        let query = query.trim();
+        if query.is_empty() {
+            return None;
         }
+        let words = query.split(' ').map(|word| format!(" {word}"));
+        Some(Self {
+            words: words.collect(),
+            starts: [format!(" {query}"), format!(" the {query}")],
+        })
     }
-    plain
-}
 
-const fn without_accent(letter: char) -> char {
-    match letter {
-        'à'..='å' | 'ā' | 'ă' | 'ą' => 'a',
-        'ç' | 'ć' | 'č' => 'c',
-        'è'..='ë' | 'ē' | 'ę' | 'ě' => 'e',
-        'ì'..='ï' | 'ī' => 'i',
-        'ñ' | 'ń' | 'ň' => 'n',
-        'ò'..='ö' | 'ø' | 'ō' | 'ő' => 'o',
-        'ś' | 'š' | 'ş' => 's',
-        'ù'..='ü' | 'ū' | 'ů' | 'ű' => 'u',
-        'ý' | 'ÿ' => 'y',
-        'ź' | 'ż' | 'ž' => 'z',
-        letter => letter,
+    /// How well a title answers the search, the best lowest, if it has every word.
+    fn rank(&self, title: &str) -> Option<u8> {
+        let mut is_whole = true;
+        for word in &self.words {
+            let mut ends = title.match_indices(word.as_str());
+            let mut ends = ends
+                .by_ref()
+                .map(|(place, _)| place.saturating_add(word.len()));
+            let is_word = |end: usize| title.as_bytes().get(end) == Some(&b' ');
+            let first = ends.next()?;
+            is_whole &= is_word(first) || ends.any(is_word);
+        }
+        let is_start = self.starts.iter().any(|start| title.starts_with(start));
+        Some(match (is_whole, is_start) {
+            (true, true) => 0,
+            (true, false) => 1,
+            (false, true) => 2,
+            (false, false) => 3,
+        })
     }
 }
 
@@ -284,7 +277,10 @@ mod tests {
 
     #[test]
     fn whole_words_come_first() {
-        let rank = |name: &str, query: &str| super::rank(&plain(name), &plain(query));
+        let rank = |name: &str, query: &str| {
+            let title = format!(" {} ", plain(name));
+            Wanted::new(query).and_then(|wanted| wanted.rank(&title))
+        };
         assert_eq!(rank("Mario Kart 64", "mario"), Some(0));
         assert_eq!(rank("Super Mario 64", "mario"), Some(1));
         assert_eq!(rank("Marionette", "mario"), Some(2));

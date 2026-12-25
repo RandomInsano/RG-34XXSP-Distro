@@ -2,7 +2,9 @@
 
 use std::path::PathBuf;
 
+use crate::copies::Finding;
 use crate::library::GameId;
+use crate::power::PowerView;
 
 /// Everything on the screen.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -17,6 +19,12 @@ pub struct View {
     pub hints: Vec<Hint>,
     /// The battery's level in percent, if there is one.
     pub battery: Option<u8>,
+    /// How many screens Back leads through, and this one.
+    pub depth: usize,
+    /// Where it comes from, if the one before was as far in.
+    pub side: Side,
+    /// The power menu, while it is open.
+    pub power: Option<PowerView>,
 }
 
 /// The line at the top.
@@ -42,6 +50,16 @@ pub enum Tone {
     News,
     /// Something went wrong.
     Trouble,
+}
+
+/// Where another screen that is no further in comes from.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Side {
+    /// It is before this one.
+    Left,
+    /// It comes after this one.
+    #[default]
+    Right,
 }
 
 /// What a button does here.
@@ -172,6 +190,26 @@ pub struct Progress {
     pub percent: u8,
 }
 
+/// Whether a game is a known copy.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CopyView {
+    /// It is being read.
+    Checking,
+    /// It was looked up.
+    Is(Finding),
+}
+
+impl CopyView {
+    /// How it is said to the user.
+    #[must_use]
+    pub const fn text(self) -> &'static str {
+        match self {
+            Self::Checking => "Checking",
+            Self::Is(copy) => copy.text(),
+        }
+    }
+}
+
 /// One game.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GameView {
@@ -179,6 +217,8 @@ pub struct GameView {
     pub tile: Tile,
     /// The version that is used.
     pub version: String,
+    /// Whether it is a known copy, if that can be said.
+    pub copy: Option<CopyView>,
     /// What went wrong, and what to do about it.
     pub problem: Option<(String, String)>,
     /// How far unpacking is.
@@ -189,6 +229,8 @@ pub struct GameView {
     pub focus: usize,
     /// What unpacking will do to other games.
     pub room: String,
+    /// Whether it can be played now.
+    pub is_ready: bool,
 }
 
 /// The versions of a game.
@@ -245,7 +287,7 @@ pub struct SavesView {
 pub enum Look {
     /// Something to open or change.
     #[default]
-    Card,
+    Plain,
     /// A choice that is not made.
     Off,
     /// A choice that is made.

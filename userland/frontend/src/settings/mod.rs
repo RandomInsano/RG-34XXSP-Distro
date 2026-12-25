@@ -21,6 +21,12 @@ pub enum Topic {
     ConsoleEmulator,
     /// A setting, named by the id.
     Setting,
+    /// Whether a game is a known copy, and the version that was looked at.
+    Copy,
+    /// Where to go on after the handheld was switched off.
+    Resume,
+    /// A disc to go on unpacking then.
+    Unpacking,
 }
 
 /// A list of games, latest first.
@@ -40,6 +46,9 @@ impl Topic {
             Self::Emulator => "emulator",
             Self::ConsoleEmulator => "console-emulator",
             Self::Setting => "setting",
+            Self::Copy => "copy",
+            Self::Resume => "resume",
+            Self::Unpacking => "unpacking",
         }
     }
 }
@@ -132,6 +141,21 @@ impl Settings {
     /// Forgets a value.
     pub fn forget(&mut self, topic: Topic, id: &str) {
         self.remove(topic.name(), id);
+    }
+
+    /// Forgets every value of a kind.
+    pub fn clear(&mut self, topic: Topic) {
+        let count = self.lines.len();
+        self.lines.retain(|line| line.what != topic.name());
+        self.is_changed |= self.lines.len() != count;
+    }
+
+    /// Every id with a value of this kind, and the value.
+    pub fn all(&self, topic: Topic) -> impl Iterator<Item = (&str, &str)> {
+        let lines = self.lines.iter();
+        lines
+            .filter(move |line| line.what == topic.name())
+            .map(|line| (&*line.id, &*line.value))
     }
 
     /// Puts a game at the front of a list.

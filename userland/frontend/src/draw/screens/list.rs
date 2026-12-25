@@ -2,7 +2,9 @@
 
 use super::super::area::Area;
 use super::super::canvas::Canvas;
+use super::super::motion::{GLIDE, Highlight, MAKE_WAY, Part, Track};
 use super::super::widgets::Follow;
+use super::Tools;
 
 /// How much of the next item can be seen.
 const PEEK: i32 = 36;
@@ -17,9 +19,53 @@ pub(super) struct List {
     items: Vec<Area>,
 }
 
+impl Tools<'_> {
+    /// Places items with these heights, each with a space above it, on their way to where the one with the focus can
+    /// be seen.
+    pub(super) fn list(
+        &mut self,
+        view: Area,
+        sizes: impl Iterator<Item = (i32, i32)>,
+        focus: usize,
+    ) -> List {
+        let mut list = List::new(view, sizes, focus, &mut self.scroll.down);
+        list.scroll = self.motion.slide(Track::Down, list.scroll, GLIDE);
+        list
+    }
+
+    /// The highlight on one of the first `count` items of the list. After those come notes.
+    pub(super) fn highlight(
+        &mut self,
+        part: Part,
+        (list, count): (&List, usize),
+        focus: usize,
+    ) -> Highlight {
+        let Some(item) = list.items.get(focus).filter(|_| focus < count) else {
+            return Highlight::NONE;
+        };
+        let highlight = self.motion.highlight((part, focus), *item);
+        highlight.moved(0, list.view.y - list.scroll)
+    }
+}
+
 impl List {
+    /// Items that have a name make way when others come or go.
+    pub(super) fn make_way<'a>(
+        &mut self,
+        tools: &mut Tools<'_>,
+        names: impl Iterator<Item = &'a str>,
+    ) {
+        let mut before = std::collections::HashMap::new();
+        for (item, name) in self.items.iter_mut().zip(names) {
+            let same = before.entry(name).or_insert(0_usize);
+            let track = Track::Row(name.to_owned(), *same);
+            *same += 1;
+            item.y = tools.motion.slide(track, item.y, MAKE_WAY);
+        }
+    }
+
     /// Places items with these heights, each with a space above it, so that the one with the focus can be seen.
-    pub(super) fn new(
+    fn new(
         view: Area,
         sizes: impl Iterator<Item = (i32, i32)>,
         focus: usize,

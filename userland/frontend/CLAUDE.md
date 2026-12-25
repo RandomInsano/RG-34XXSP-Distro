@@ -3,14 +3,14 @@
 The game menus for the RG34XX SP: pick a console, pick a game, play it in a libretro emulator. A standalone Rust
 project inside the distribution's repository, licensed MIT OR Apache-2.0. The emulators keep their own licences.
 
-**Not built yet:** Wi-Fi, clock and brightness (step 9 of `docs/PLAN.md`). **Never tried:** real games in each emulator,
-the sticks, switching off in the middle of a game, and box art over the handheld's own Wi-Fi. Remove an item when it is done, and never report a check as passed when it did not run.
+**Not built yet:** Wi-Fi, clock and brightness (step 9 of `docs/PLAN.md`). **Never tried:** real games in the
+libretro emulators, the sticks, and box art over the handheld's own Wi-Fi. Remove an item when it is done, and never report a check as passed when it did not run.
 
 ## Checks
 
 - `ci/check-all.sh` runs everything a commit must pass and prints one line on success: formatting, conventions,
-  clippy, tests, docs, `cargo deny`, the screenshot comparison's own test, and a build of the fuzz targets. Clippy also
-  runs for the handheld's Linux target, so that mistakes in the hardware modules show up on a Mac. The tests of
+  clippy, tests, docs, `cargo deny`, the screenshot comparison's own test, and a build of the fuzz targets. Clippy and
+  the docs also run for the handheld's Linux target, so that mistakes in the hardware modules show up on a Mac. The tests of
   `src/sys/` only run on Linux, so on GitHub.
 - A git pre-commit hook is the gate, for people and agents alike. It formats, re-stages the files that were fully
   staged, then runs `ci/check-all.sh`. It does nothing when a commit has no files from this folder. Never bypass it.
@@ -38,6 +38,8 @@ the sticks, switching off in the middle of a game, and box art over the handheld
 - One module per screen. Commands apart from queries: drawing never changes state.
 - One crate, with `std`. Screen, buttons and sound each have a module in `src/sys/`; menu logic never calls them, so
   it runs without a device.
+- Nintendo 64 games run in our tuned Mupen64Plus, loaded from `/opt/n64` through its own interface, not libretro. Read
+  `m64p_types.h` and `m64p_frontend.h` at the commit in `../mupen64plus/build.sh` before writing anything about it.
 - `unsafe` belongs only in the small modules of `src/sys/` that wrap C libraries or the hardware. If it seems needed
   anywhere else, stop and ask.
 - Smallest visibility that works, borrowed arguments, no duplication, but no abstraction before a second use.
@@ -56,7 +58,7 @@ the sticks, switching off in the middle of a game, and box art over the handheld
 - Its screenshots are compared with approved ones in the repository. For an intended change, look at the new picture
   and approve it in the same commit (`ci/compare-screens.py`).
 - Scripts wait for events with `settle`, such as the end of unpacking, not for fixed times.
-- Neither kind of test covers the real screen, buttons, sound or speed. After changing those modules, run
+- Neither kind of test covers the real screen, buttons, sound or speed, nor a Nintendo 64 game. After changing those modules, run
   `ci/try-hardware.sh` or say plainly that it was not done.
 
 ## Performance and memory
@@ -64,6 +66,8 @@ the sticks, switching off in the middle of a game, and box art over the handheld
 - Only measurements on the handheld (Cortex-A53) count; a Mac shows where to look. A change made for speed records
   the numbers before and after. Measure before committing to a design that depends on speed.
 - `examples/benchmark` draws screens and enlarges emulator frames, without input or output, on both machines.
+  `examples/benchmark-library` presses buttons with the `.library` file of a real card. Cards hold 60,000 files and more, so
+  never go through all games for a button press or a picture.
 - A frame lasts 16.7 ms at 60 a second. On the handheld, a menu draws within 8 ms, also the first
   time. Enlarging a game's picture takes at most 3 ms and copying it to the screen 2 ms; the emulator needs the rest.
 - Never block drawing or a running game: card access, network and other programs belong on another thread.
@@ -84,7 +88,7 @@ over a connection whose certificate is not checked: treat it as hostile.
 - Writes are all or nothing: write under a temporary name, flush to the card, then rename.
 - "Could not read" is not "empty". Never replace settings, history or saves that failed to load.
 - Nothing is written outside its own folder, whatever names an archive contains.
-- Each game runs as a separate program, so that a crash there returns to the menus with the saves intact.
+- Each game runs as a separate program, so that a crash or a freeze there returns to the menus with the saves intact.
 - The distribution keeps the clock right; the menus never set it. It can still be wrong if it was never set or its
   battery ran out, so numbers decide the order of saves, not dates.
 - Code that uses the drive handles it being away.

@@ -23,7 +23,9 @@ pub(super) fn title(name: &str) -> Title {
     let end = name.find(['(', '[']).filter(|&end| end > 0);
     let bare = end.and_then(|end| name.get(..end)).unwrap_or(name);
     let bare = bare.trim_end_matches(' ');
-    ARTICLES
+    // Most names have no comma, and then no article needs to be looked for.
+    let articles: &[_] = if bare.contains(", ") { &ARTICLES } else { &[] };
+    articles
         .iter()
         .find_map(|article| with_article_in_front(bare, article))
         .unwrap_or_else(|| Title {

@@ -1,0 +1,80 @@
+#!/bin/sh
+# Change files of the running system, and put the earlier ones back.
+# tools/update-handheld.sh sends the new files to /.update/new and runs this from there.
+#   rg-update apply    install them; the files they replace go to /.update/old
+#   rg-update undo     put those back, and remove files the update added
+# Only one update can be undone. Every file is either the old or the new one, also after a power cut.
+export PATH=/sbin:/usr/sbin:/bin:/usr/bin
+R=${RG_UPDATE_ROOT:-}		# tests use another folder
+U=$R/.update
+ADDED=.added			# in old: names of files that were not there before
+
+say() { echo "rg-update: $*"; }
+die() { echo "rg-update: $*" >&2; exit 1; }
+files() { (cd "$1" && find . -type f -o -type l) | sed 's|^\./||' | grep -vx "$ADDED\|.complete" | sort; }
+
+same() {
+	if [ -L "$1" ] || [ -L "$2" ]; then [ "$(readlink "$1")" = "$(readlink "$2")" ]; return; fi
+	cmp -s "$1" "$2" && [ "$(stat -c %a "$1")" = "$(stat -c %a "$2")" ]
+}
+
+# A game must not lose its emulator or its saves
+not_playing() {
+	[ -n "$R" ] && return
+	! pgrep -f 'bin/rg-front play ' >/dev/null && ! pgrep -f '^[^ ]*/opt/n64/' >/dev/null || die "a game is running; quit it first"
+}
+
+# move FROM: put its files in place. Renaming replaces a file in one step.
+move() {
+	files "$1" | while read -r f; do
+		mkdir -p "$(dirname "$R/$f")" && mv -f "$1/$f" "$R/$f" || exit 1
+		say "$f"
+	done || die "could not install everything; try: rg-update undo"
+	sync
+}
+
+restart_menus() {
+	[ -n "$R" ] && return
+	pkill -f 'bin/rg-front$'
+	sleep 1
+	# rg-screen falls back to the status page when the menus end soon after starting
+	pkill -f 'sbin/rg-status$'
+	sleep 4
+	pgrep -f 'bin/rg-front$' >/dev/null && { say "the menus are running"; return; }
+	cat /run/log/frontend.log >&2
+	die "the menus did not start. To go back: rg-update undo"
+}
+
+apply() {
+	[ -e "$U/new/.complete" ] || die "nothing to install, or it did not arrive whole"
+	not_playing
+	rm -rf "$U/old.part"; mkdir -p "$U/old.part" || die "cannot write"
+	files "$U/new" | while read -r f; do
+		if [ ! -e "$R/$f" ] && [ ! -L "$R/$f" ]; then echo "$f" >> "$U/old.part/$ADDED"
+		elif same "$U/new/$f" "$R/$f"; then rm "$U/new/$f"
+		else mkdir -p "$(dirname "$U/old.part/$f")" && cp -a "$R/$f" "$U/old.part/$f" || exit 1; fi
+	done || die "no room to keep the earlier files; nothing was changed"
+	changed=$(files "$U/new")
+	[ -n "$changed" ] || { rm -rf "$U/new" "$U/old.part"; say "already up to date"; return; }
+	# The earlier files are safely on the card before the first one is replaced
+	sync; rm -rf "$U/old"; mv "$U/old.part" "$U/old"; sync
+	move "$U/new"
+	rm -rf "$U/new"
+	restart_menus
+	! echo "$changed" | grep -v '^opt/frontend/' | grep -q . || say "restart the handheld to use all of it"
+}
+
+undo() {
+	[ -d "$U/old" ] || die "there is no update to undo"
+	not_playing
+	[ ! -f "$U/old/$ADDED" ] || while read -r f; do rm -f "$R/$f"; done < "$U/old/$ADDED"
+	move "$U/old"
+	rm -rf "$U/old" "$U/new"
+	restart_menus
+}
+
+case "$1" in
+apply) apply ;;
+undo) undo ;;
+*) sed -n '2,6s/^# \{0,1\}//p' "$0"; exit 64 ;;
+esac

@@ -1,20 +1,24 @@
-//! Plays a game on the handheld: its screen, buttons, sound and battery. The sound card sets the pace.
+//! Plays a game on the handheld: its screen, sound and battery, and the buttons that the menus pass on. The sound card sets the pace.
 
-use std::convert::Infallible;
 use std::io::{self, Read};
-use std::sync::mpsc::{Receiver, Sender};
+use std::os::fd::AsFd;
+use std::os::unix::net::UnixStream;
+use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
+use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use super::Message;
 use super::game::Game;
-use crate::app::open_screen;
+use super::link::{Answer, Signal};
+use super::session::{Left, Session};
+use super::{Error, Message};
+use crate::app::{open_screen, sleep};
+use crate::key::{Action, Key};
 use crate::setup::Setup;
 use crate::sound::{Sample, Stretcher};
-use crate::sys::buttons::{Buttons, Change};
-use crate::sys::screen::Screen;
+use crate::sys::nintendo64::{SharedScreen, lock, show_on};
 use crate::sys::sound::Sound;
-use crate::sys::{battery, stopping};
+use crate::sys::{battery, emulator, stopping};
 
 const RATE: u32 = 48_000;
 /// Between two looks at the battery.
@@ -24,57 +28,133 @@ const USUAL_STEP: Duration = Duration::from_micros(16_667);
 
 pub(super) fn run(
     setup: &Setup,
-    game: Game,
+    session: Session,
     (sender, messages): (Sender<Message>, &Receiver<Message>),
-) -> io::Result<()> {
-    let screen = open_screen()?;
+) -> Result<Left, Error> {
+    // Before the emulator, which may have things to say: until now, text shows on the screen.
+    let screen = Arc::new(Mutex::new(open_screen()?));
+    show_on(Arc::clone(&screen));
+    let game = Game::start(setup, session, sender.clone())?;
+    let link = UnixStream::from(io::stdin().as_fd().try_clone_to_owned()?);
+    listen(link.try_clone()?, sender.clone());
     start_watching(setup.battery, sender)?;
-    let sound = Sound::open(RATE).map_err(|error| eprintln!("rg-front: no sound: {error}"));
     let mut player = Player {
-        game,
         screen,
         pace: Pace {
-            sound: sound.ok(),
+            sound: open_sound(&game),
             stretcher: Stretcher::default(),
             samples: Vec::new(),
             last_step: Instant::now(),
         },
+        game,
+        link,
+        owed: Vec::new(),
     };
-    let start = Instant::now();
-    while !player.game.is_over() {
-        if player.game.moves() {
-            messages
-                .try_iter()
-                .for_each(|message| player.game.take(message));
-        } else {
-            // Sleeps until something happens: this thread has a sender itself, so it is never the last.
-            player.game.take(messages.recv().map_err(io::Error::other)?);
-        }
-        player.game.set_time(start.elapsed());
-        player.go_on()?;
-    }
-    player.screen.show(player.game.paint().pixels())?;
+    player.play(messages)?;
+    player.show()?;
+    let left = player.game.left();
     player.game.finish();
-    player.screen.wait()
+    lock(&player.screen).wait()?;
+    Ok(left)
+}
+
+/// The sound card has room for one, so a game that plays its own sound gets it.
+fn open_sound(game: &Game) -> Option<Sound> {
+    if game.runs_itself() {
+        return None;
+    }
+    let sound = Sound::open(RATE);
+    sound
+        .map_err(|error| eprintln!("rg-front: no sound: {error}"))
+        .ok()
 }
 
 struct Player {
     game: Game,
-    screen: Screen,
+    screen: SharedScreen,
     pace: Pace,
+    /// To the menus.
+    link: UnixStream,
+    /// What to tell them once this turn is done.
+    owed: Vec<Answer>,
 }
 
 impl Player {
+    fn play(&mut self, messages: &Receiver<Message>) -> io::Result<()> {
+        let start = Instant::now();
+        while !self.game.is_over() {
+            if self.game.moves() && !self.game.runs_itself() {
+                messages.try_iter().for_each(|message| self.take(message));
+            } else {
+                // Sleeps until something happens: a thread of this program has a sender, so it is never the last.
+                self.wait(messages, start)?;
+            }
+            self.game.set_time(start.elapsed());
+            self.go_on()?;
+            if self.game.is_asleep() {
+                // Dark at once: the last picture may stay for a moment while everything is written.
+                lock(&self.screen).wait()?;
+                sleep();
+                self.game.wake();
+                self.go_on()?;
+            }
+            for answer in self.owed.drain(..) {
+                // When the menus are gone, that arrives as a message.
+                let _ = answer.send(&self.link);
+            }
+        }
+        Ok(())
+    }
+
+    /// Sleeps until something happens or a menu has to be painted on its way.
+    fn wait(&mut self, messages: &Receiver<Message>, start: Instant) -> io::Result<()> {
+        let due = self.game.due().filter(|_| !self.game.moves());
+        let message = match due {
+            // The screen sets the pace.
+            Some(due) => match messages.recv_timeout(due.saturating_sub(start.elapsed())) {
+                Err(RecvTimeoutError::Timeout) => None,
+                message => Some(message.map_err(io::Error::other)?),
+            },
+            None => Some(messages.recv().map_err(io::Error::other)?),
+        };
+        if let Some(message) = message {
+            self.take(message);
+        }
+        Ok(())
+    }
+
+    fn take(&mut self, message: Message) {
+        match message {
+            Message::AreYouThere => self.owed.push(Answer::Here),
+            Message::Button(Key::Menu | Key::Power, Action::Pressed) => {
+                self.owed.push(Answer::SawPress)
+            }
+            Message::Button(..)
+            | Message::Sticks(_)
+            | Message::Battery(_)
+            | Message::Kept(_)
+            | Message::SwitchOff => {}
+        }
+        self.game.take(message);
+    }
+
+    fn show(&mut self) -> io::Result<()> {
+        lock(&self.screen).show(self.game.paint().pixels())
+    }
+
     fn go_on(&mut self) -> io::Result<()> {
         if !self.game.moves() {
-            return self.screen.show(self.game.paint().pixels());
+            return self.show();
+        }
+        if self.game.runs_itself() {
+            return Ok(());
         }
         self.game.step();
         // When the screen is still busy with the last picture, this one is left out: waiting would hold up the sound.
-        if self.screen.is_ready()? {
-            self.screen.show(self.game.paint().pixels())?;
+        if lock(&self.screen).is_ready()? {
+            self.show()?;
         }
-        self.pace.keep(&mut self.game);
+        self.pace.keep();
         Ok(())
     }
 }
@@ -89,9 +169,9 @@ struct Pace {
 
 impl Pace {
     /// Plays the sound of a step, which takes as long as the sound card needs, or else just waits.
-    fn keep(&mut self, game: &mut Game) {
+    fn keep(&mut self) {
         self.samples.clear();
-        let output = game.output();
+        let output = emulator::output();
         let rates = (output.samples_a_second, RATE);
         self.stretcher
             .stretch(&output.samples, rates, &mut self.samples);
@@ -120,14 +200,13 @@ fn start_watching(fixed_battery: Option<u8>, messages: Sender<Message>) -> io::R
             let _ = told.send(Message::SwitchOff);
         }
     });
-    let level = messages.clone();
     thread::spawn(move || {
         let mut last = None;
         loop {
             let now = fixed_battery.or_else(battery::level);
             if now != last
                 && let Some(now) = now
-                && level.send(Message::Battery(now)).is_err()
+                && messages.send(Message::Battery(now)).is_err()
             {
                 return;
             }
@@ -135,40 +214,24 @@ fn start_watching(fixed_battery: Option<u8>, messages: Sender<Message>) -> io::R
             thread::sleep(GLANCE);
         }
     });
-    thread::spawn(move || {
-        loop {
-            // They may be gone for a moment, and come back.
-            let Err(error) = pass_on_buttons(&messages);
-            eprintln!("rg-front: buttons: {error}");
-            thread::sleep(GLANCE);
-        }
-    });
     Ok(())
 }
 
-/// Passes on what happens to the buttons and sticks, until they are gone.
-fn pass_on_buttons(messages: &Sender<Message>) -> io::Result<Infallible> {
-    let mut buttons = Buttons::open()?;
-    let mut sticks = [0; 4];
-    loop {
-        buttons.wait()?;
-        let before = sticks;
-        for change in buttons.changes()? {
-            match change {
-                Change::Button(key, action) => {
-                    let message = Message::Button(key, action);
-                    messages.send(message).map_err(io::Error::other)?;
-                }
-                Change::Stick(place, far) => {
-                    if let Some(stick) = sticks.get_mut(place) {
-                        *stick = far;
-                    }
-                }
+/// Brings what the menus say to the game's loop.
+fn listen(link: UnixStream, messages: Sender<Message>) {
+    thread::spawn(move || {
+        loop {
+            let message = match Signal::receive(&link) {
+                Ok(Signal::Button(key, action)) => Message::Button(key, action),
+                Ok(Signal::Sticks(sticks)) => Message::Sticks(sticks),
+                Ok(Signal::AreYouThere) => Message::AreYouThere,
+                // Without the menus there are no buttons any more, so save and leave.
+                Err(_) => Message::SwitchOff,
+            };
+            let is_last = matches!(message, Message::SwitchOff);
+            if messages.send(message).is_err() || is_last {
+                return;
             }
         }
-        if sticks != before {
-            let message = Message::Sticks(sticks);
-            messages.send(message).map_err(io::Error::other)?;
-        }
-    }
+    });
 }

@@ -1,0 +1,375 @@
+00137E86 1048576 Gorakuoh TANGO! (J) [M].ws
+0080671D 131072 Fantaisie Impromptu by Chopin - Arranged by Atsushi Watanabe (PD).wsc
+00B31FBB 2097152 Makaimura (J) [M].ws
+03A2288C 2097152 Flash - Koibito-kun (J) [f1].wsc
+04366D92 1048576 Armored Unit (J) [M][o1].ws
+04531734 1048576 Nobunaga no Yabo (J) [M][o1].ws
+04E84608 524288 #Wonderwitch Promo Demo by Dox (V1.3) (PD).ws
+067238D1 2097152 Dragonball (J).wsc
+07602451 1048576 Kaze no Klonoa - Moonlight Museum (J) [M][a2].ws
+07A3B862 524288 Trump Collection - Bottom Up Teki Trump Seikatsu (J) [M][!].ws
+07A3DD46 2097152 Senkaiden - TV Animation Senkaiden Houshin Engi Yori (J) [M].ws
+088DB40C 4194304 Hunter X Hunter - Ichi O Tsugu Mono (J) [M][f1].ws
+08C0247B 4194304 Kidou Senshi Gundam Vol.1 -Side 7- (J) [!].wsc
+09590272 1048576 Bank Test by Sir Dragoon (PD).ws
+0B03CCDE 4194304 Digimon Digital Monsters for WonderSwanColor (J) [f1].wsc
+0B0F8981 4194304 Super Robot Taisen Compact 2 - Dai Sanbu - Ginga Kessen Hen (J) [M].ws
+0C23D551 2097152 Inu Yasha (J) [!].wsc
+0C9CB12C 1048576 GunPey Ex (J) [!].wsc
+0CB57376 1048576 Crazy Climber (J) [M][o1].ws
+0D1048F0 8388608 From TV Animation - One Piece - Treasure Wars 2 - Buggy Land e Youkoso (J) [!].wsc
+0D5171F0 4194304 Turntablist - DJ Battle (J) [M][!].ws
+0E4230D2 4194304 Rockman EXE-N1 Prequel by QQture (Hack).wsc
+0E467D97 1048576 Soroban Gu (J) [!].wsc
+0F1D6710 4194304 Hunter X Hunter - Sorezore no Ketsui (J) [f1].wsc
+122591F1 4194304 Buffers Evolution (J) [M][f1].ws
+1263DA65 1048576 Soccer Yarou! - Challenge the World (J) [M][a1].ws
+12AE932C 4194304 Dark Eyes - Battle Gate (J) [!].wsc
+12F10B27 4194304 Wonder Classic (J) [!].wsc
+12FB8B28 1048576 Medarot - Perfect Edition Kabuto Version (J) [M][!].ws
+1326DA29 1048576 WWWLib - TestJB16 by Orion_ (PD).wsc
+138D1018 4194304 Star Hearts (J) [!].wsc
+1485AB1D 1048576 Gorakuoh TANGO! (J) [M][f1].ws
+14ADBD4B 4194304 Ring Infinity (J) [M][!].ws
+14D19B25 524288 #Wonderwitch Promo Demo by Dox (PD).ws
+15522558 131072 Ys 1 - Devil's Step - Arranged by Atsushi Watanabe (PD) [C].wsc
+15C4552E 2097152 RUN=DIM Return to Earth (J) [!].wsc
+15E55706 2097152 Wizardry - Scenario 1 - Kyounou no Shiren Jou (J) [!].wsc
+15EC0525 4194304 Final Fantasy II (J) [T+Eng097_RPGOne].wsc
+16E0D929 4194304 Super Robot Taisen Compact (J) [!].wsc
+1860B655 4194304 Wasabi Produce - Street Dancer (J) [M][!].ws
+1887389C 2097152 Dicing Knight Period (J) [o1].wsc
+188CA644 8388608 Super Robot Taisen Compact 3 (J) (V1.6).wsc
+18ECFFB8 4194304 SD Gundam Eiyuuden - Eiyuuden Musha Densetsu (J) [!].wsc
+1B6F5F30 4194304 Makai Toushi Sa-Ga (J) [!].wsc
+1B73DF20 1048576 Armored Unit (J) [M][f1].ws
+1C489351 524288 Shanghai Pocket (J) [M].ws
+1F10CA75 4194304 Rockman EXE N1 Battle (J).wsc
+1F7E4629 131072 Ys 1 - Fly with Me - Arranged by Atsushi Watanabe (PD) [C].wsc
+205503C3 4194304 From TV Animation - One Piece - Treasure Wars (J) [!].wsc
+21279E82 1048576 Lode Runner (J) [M][o1].ws
+21EB4C59 1048576 SD Gundam Gashapon Senki - Episode 1 (J) [M][!].ws
+224A5ECE 2097152 Makaimura (J) [M][b1].ws
+224F688A 4194304 Digimon Tamers - Digimon Medley (J) [f1].wsc
+22C786A0 1048576 Color Scrolling Demo by Charles Doty (PD).ws
+23BC0309 1048576 Wonder Stadium (J) [M].ws
+2460B45A 8388608 Yakusoku no Chi Riviera (J).wsc
+25E2BA75 2097152 XI Little (J).wsc
+274719F5 2097152 Kurupara! (J) [!].wsc
+27B3CC18 2097152 Chaos Gear - Michibi Kareshi Mono (J) [M][!].ws
+2939DA2E 131072 Ys 1 - The Last Moment of the Dark - Arranged by Atsushi Watanabe (PD) [C].wsc
+2AB9852D 1048576 WonderSwan Handy Sonar (J) [M].ws
+2B40745D 1048576 Medarot - Perfect Edition Kuwagata Version (J) [M][!].ws
+2B61BB2B 4194304 Pocket no Naka no Doraemon (J).wsc
+2B8BD306 2097152 Makaimura (J) [M][t2].ws
+2CBE41A6 524288 #Wonderwitch Promo Beta Demo by Dox (PD).ws
+2F43F929 4194304 Makai Toushi Sa-Ga (J) [T+Eng1.0_Tower Reversed].wsc
+2F9E2560 8388608 Front Mission (J).wsc
+2FCF1443 1048576 Tare Pan no Gunpei (J) [M][f2].ws
+301436AC 1048576 Sennou Millenium (J) [M][!].ws
+302499B9 524288 Puzzle Bobble (J) [M].ws
+30DD9CEE 4194304 Guilty Gear Petit 2 (J) [t1].wsc
+318F11AD 1048576 Color Test Demo by Sir Dragoon (PD).ws
+31E09BED 4194304 Hanjyuku Hero - Aah Sekai yo Hanjuku Nare (J) [!].wsc
+31EF3FA3 1048576 From TV Animation - One Piece - Mezase Kaizoku Ou by QQture (Hack) [M].ws
+324622C9 16777216 Beat Mania (J) [M][!].ws
+34908CB4 4194304 Shaman King Mirai E no Ishi (J) (V1.1).wsc
+352A570D 1048576 Slither Link (J) [M][o1].ws
+35361250 2097152 Pocket Fighter (J) [M].ws
+392DD813 2097152 Bakusou Dekatora Densetsu (J) [M][!].ws
+39501931 1048576 HBlank Interrupt Demo in NASM by Goldmomo (PD).wsc
+39A1391A 8388608 Mobile Suit Gundam - Volume 2 - JABURO (J) [!].wsc
+3AD194EB 1048576 Shogi Touryuumon (J) [M][o1].ws
+3B4C60C6 2097152 Kiss Yori... - Seaside Serenade (J) [M].ws
+3D6951CA 1048576 Chaos Demo by Charles Doty (V1.0) (PD).ws
+3DCB48BD 1048576 Engacho! (J) [M][f1].ws
+3EF0B0C4 1048576 Sennou Millenium (J) [M][f1].ws
+3FEFF62D 1048576 Starship Full (PD).wsc
+3FF5791F 4194304 Inu Yasha Fuu'un Emaki (J).wsc
+411DA7A4 1048576 Kaze no Klonoa - Moonlight Museum (J) [M][t1].ws
+420B438F 131072 Little Fugue in G Minor by JS Bach - Arranged by Atsushi Watanabe (PD) [C].wsc
+425EB893 1048576 Anchor Field Z (J) [M].ws
+4263902A 2097152 Finally by Titan (V_Emu) (PD).wsc
+427056C4 4194304 From TV Animation - One Piece - Niji no Shima Densetsu (J) [!].wsc
+4288FCA5 2097152 Rockman & Forte - Mirai Kara no Chousen Sha (J) [M][t2].ws
+42AD238B 2097152 Digimon Adventure - Cathode Tamer (J) [M].ws
+437948B1 131072 Ys 1 - Lucky - Arranged by Atsushi Watanabe (PD) [C].wsc
+44453234 4194304 Inu Yasha Kagome no Yumenikki (J) [!].wsc
+446E2581 2097152 Gensou Maden Saiyuuki Retribution - Hi no Ataru Basho de (J) [!].wsc
+44B3E67C 1048576 Tetsuman (J) [M][!].ws
+45419D51 2097152 Makaimura (J) [M][b3].ws
+459AFB1D 1048576 Final Lap 2000 (J) [M][f1].ws
+462F9275 2097152 Kinniku Man Second Generations Dream Tag Match (J) [!].wsc
+47623CD8 1048576 WWWLib - Full Maptest by Orion_ (PD).wsc
+47659B2C 1048576 Tonpusou (J) [!].wsc
+48B9B16D 1048576 Display a Picture Sample 2 by Tharo Herberg (PD).wsc
+491D7FAA 65536 Swandriving (PD).wsc
+4AED3911 1048576 Glocal Hexcite (J) [M][o1].ws
+4B22270D 1048576 Hanafuda Shiyou Yo (J) [M][o1].ws
+4B96AC3E 131072 Ys 1 - Tension - Arranged by Atsushi Watanabe (PD) [C].wsc
+4C48624C 2097152 Kosodate Quiz Doko de mo My Angel (J) [!].wsc
+4C75CAD7 2097152 Finally by Titan (V_Hw) (PD).wsc
+4D103236 1048576 Kakuto Ryori Densetsu Bistro Recipe - Wonder Battle Hen (J) [M].ws
+4D21A347 8388608 SD Gundam G Generation - Gather Beat 2 (J) [!].wsc
+4D28637E 4194304 Digimon Adventure 02 - D1 Tamers (J) [!].wsc
+4E467626 1048576 Engacho! (J) [M][!].ws
+4E8909D1 4194304 Clock Tower (J) [M][o1].ws
+4E9020B3 4194304 Mikeneko Holme's Ghost Panic (J) [f1].wsc
+4ED8820C 1048576 Nazo Ou Pocket (J) [M].ws
+4FCE380D 524288 Judgement Silversword - Rebirth Edition (J) (REV.SC21) [!].wsc
+50B7A742 1048576 Taikyoku Igo - Heisei Kiin (J) [M][o1].wsc
+517F962E 1048576 Keiba Yosou Shien Shinkaron (J) [M][o1].ws
+52418509 1048576 Starship Full [M] (PD).ws
+53B9FEF8 2097152 Mobile Suit Gundam MSVS (J) [M][!].ws
+54FA7FD5 1048576 Kaze no Klonoa - Moonlight Museum (J) [M][a1].ws
+5555D95C 2097152 Mr. Driller (J) [!].wsc
+55CC2128 3773788 Digimon Adventure 02 - D1 Tamers (J) [b1].wsc
+55DF2CBB 1048576 GunPey (J) [M][f1].ws
+56E2C069 2097152 Cho Denki Card Battle Yofu Makai Kikuchi Shugo (J) [M][!].ws
+56F4E554 2097152 Dicing Knight Period (J) [o1][T+Eng1.0_AGTP].wsc
+5793BDDA 4194304 Uchuu Senkan Yamato (J) [!].wsc
+5A41A7BA 1048576 Puyo Puyo Tsu (J) [M][!].ws
+5B76F901 1048576 Shin Nihon Pro Wrestling Toukon Retsuden (J) [M].ws
+5B7FB3FE 1048576 Display a Picture Sample by Tharo Herberg (PD) [a1].wsc
+5C157BD6 131072 Ys 1 - Boss Out - Arranged by Atsushi Watanabe (PD) [C].wsc
+5FDFB50A 8388608 From TV Animation - One Piece - Treasure Wars 2 - Buggy Land e Youkoso by QQture (Hack).wsc
+60191872 524288 Judgement Silversword - Rebirth Edition (J) [!].wsc
+6021D9CC 1048576 Shin Nihon Pro Wrestling Toukon Retsuden (J) [M][f1].ws
+603CB5E6 4194304 Digimon Digital Monsters for WonderSwanColor (J) [!].wsc
+6045DF59 4194304 Final Fantasy II (J) [T-Eng095_RPGOne].wsc
+60706555 4194304 Rhyme Rider Kerorikan (J) [!].wsc
+6142FD9D 4194304 Kinnikuman Nisei Choujin Seisenshi (J).wsc
+61E7ED03 2097152 Mr. Driller (J) [T+Eng0.70_PmHacks].wsc
+625CC49C 4194304 Kinnikuman Nisei Choujin Seisenshi (J) [b1].ws
+62D419CD 4194304 Choujikuu Yousai Macross - True Love Song (J) [M][!].ws
+631BD97A 524288 Ouchan no Oekaki Logic (J) [M].ws
+637ADA93 1048576 Magical Drop (J) [M][!].ws
+64AAF392 1048576 Trump Collection 2 - Bottom-Up Teki Sekaiisshuu no Tabi (J) [M][o1].ws
+658C4B98 4194304 Rockman EXE WS (J).wsc
+66B617D5 4194304 X - Card of Fate (J) [!].wsc
+66DCEF91 2097152 Digimon Adventure 02 - Tag Tamers (J) [M][T+Eng0.35_PmHacks].ws
+67B8DC24 2097152 Makaimura (J) [M][b2].ws
+67CBA5C9 2097152 Gensou Maden Saiyuuki Retribution - Hi no Ataru Basho de (J) [f1].wsc
+6887257F 4194304 Golden Axe (J) [t1].wsc
+6918C824 8388608 Super Robot Taisen Compact 3 (J) (V1.5).wsc
+6960B010 4194304 Naruto (J) [b1].ws
+69D8D433 2097152 Flash - Koibito-kun (J) [!].wsc
+6A05C838 524288 Puzzle Bobble (J) [M][f1].ws
+6ACA1F04 8388608 SD Gundam G Generation - Mono-Eye Gundams (J).wsc
+6ADF0E32 1048576 Robot Works (J) [M][!].ws
+6BD08DA3 524288 #Wonderwitch Promo Demo by Dox (V1.2) (PD).ws
+6C029674 4194304 Shaman King Mirai E no Ishi (J) (V1.0).ws
+6CAAD4A2 8388608 Digimon Tamers - Battle Spirit V1.5 (J) [!].wsc
+6CD1411E 524288 Gomoku Narabe & Reversi Touryuumon (J) [M].ws
+6E8A792D 2097152 Saint Seiya - Ougon Densetsu Hen Perfect Edition (J).wsc
+6E9DD148 2097152 Digimon Adventure - Anode Tamer (J) [M].ws
+6EDEDAF8 2097152 Digimon Adventure 02 - Tag Tamers (J) [M][!].ws
+6F304DCA 4194304 Tetsujin 28 Gou (J) [M].ws
+700F4C84 2097152 Itou Jun Ni Uzumaki Noroi Simulation (J) [M][f1].ws
+7021D54F 2097152 Super Robot Taisen Compact (J) [M][!].ws
+70AA800E 4194304 Hunter X Hunter - Ichi O Tsugu Mono (J) [M][!].ws
+71556E6A 4194304 Naruto (J).wsc
+752DEB23 131072 Ys 1 - Final Battle - Arranged by Atsushi Watanabe (PD) [C].wsc
+76309525 1048576 Raku Jongg (J) [f1].wsc
+7638A3DB 1048576 Nice On (J) [M][f1].ws
+77689273 4194304 Digimon Digital Monsters - Anode & Cathode Tamer - Veedramon Version (As) [!].wsc
+782877BC 4194304 Super Robot Taisen Compact 2 - Dai Ichibu - Chijou Gekidou Hen (J) [M].ws
+7A29E9A6 1048576 Hataraku Chocobo (J) [!].wsc
+7A4D54CE 131072 Ys 1 - Rest in Peace - Arranged by Atsushi Watanabe (PD) [C].wsc
+7B0CAEA9 1048576 Tetris (J) [!].wsc
+7B4EB80D 4194304 Digimon Tamers - Brave Tamer (J) [b1].ws
+7DA6ACB9 1048576 Bokan Densetsu Buta Mo O Daterya Doronbou (J) [M].ws
+7DF3D81C 524288 Crazy Climber (J) [M][T+Rus_Cool-Spot].ws
+7E0D787B 1048576 WonderSwan Register Diagnostic by Zalas (PD).ws
+7F3A14C0 2097152 Card Captor Sakura - Sakura to Fushigi na Clow Card (J) [M][!].ws
+7FFF2520 1048576 Chou Aniki - Otoko no Tamafuda (J) [M].ws
+80C6EF12 1048576 Kaze no Klonoa - Moonlight Museum (J) [M].ws
+80DE367D 2097152 Wondergate (J) [!].wsc
+812020EF 2097152 Uzumaki - Denshi Kaiki Hen (J) [M][!].ws
+812B720D 524288 Rekishi Simulation Sangokushi II (J) [M].ws
+82A07866 4194304 Tetsujin 28 Gou (J) [M][f1].ws
+8337F5AE 4194304 Inu Yasha Kagome no Yumenikki by QQture (Hack).wsc
+846CCCF5 4194304 From TV Animation - One Piece - Treasure Wars by QQture (Hack).wsc
+8558F7C8 131072 Ys 1 - Open Your Heart - Arranged by Atsushi Watanabe (PD) [C].wsc
+85C4C9A1 2097152 Judgement Silversword - Rebirth Edition (J) (REV.SC21) [o1].wsc
+8619D635 131072 Ys 1 - Tears of Sylph - Arranged by Atsushi Watanabe (PD) [C].wsc
+8655269E 1048576 Side Pocket (J) [M][!].ws
+86B56511 524288 Umizuri Ni Ikou (J) [M][!].ws
+86F6A2A6 1048576 Chaos Demo by Charles Doty (V2.0) (PD).ws
+8922DD0B 2097152 Fever Sankyo - Koushiki Pachinko Simulation (J) [M].ws
+89635CAD 4194304 Final Fantasy II (J) [T+Eng010].wsc
+89AC9E1E 1048576 Display a Picture Sample by Tharo Herberg (PD).wsc
+89CBAA7C 2097152 Uzumaki - Denshi Kaiki Hen (J) [M][f1].ws
+89E7D950 1048576 Dokodemo Hamster (J) [M][!].ws
+8A8B827C 4194304 Gekitou! Crash Gear Turbo - Gear Champion League (J) [!].wsc
+8B74F59A 2097152 Tanjou - Debut (J) [M][!].ws
+8BA49DAB 4194304 Battle Spirit - Digimon Frontier (J) [!].wsc
+8CE4652F 2097152 Namco Super Wars (J) [!].wsc
+8D176482 1048576 Nazo Ou Pocket (J) [M][f1].ws
+8D83014F 1048576 Space Invaders (J) [M][!].ws
+8D96C62E 1048576 Color Bars Demo by Sir Dragoon (PD).ws
+8E027330 524288 Hanafuda Shiyou Yo (J) [M][!].ws
+8E120B5A 4194304 From TV Animation - One Piece - Chopper no Daibouken (J) [!].wsc
+8E123373 2097152 Memories of Festa (J) [!].wsc
+8EBF3DC4 1048576 WWWLib - TestJB by Orion_ (PD).wsc
+8F8608AD 2097152 Rainbow Islands - Putty's Party (J) [M].ws
+8FC9E145 4194304 Vaitz Blade (J) [M][!].ws
+8FCD6D2C 524288 Glocal Hexcite (J) [M][!].ws
+90F7E6D6 1048576 Pro Mahjong Kiwame (J) [M][!].ws
+91117D1B 8388608 Tokyo Majin Gakuen Fuju Fuuroku (J) [M][!].ws
+92BB2E53 4194304 Hunter X Hunter - Michibi Kareshi Mono (J) [f1].wsc
+92FBF7FB 1048576 Meitantei Conan - Majutsushi no Chousenjou! (J) [M][!].ws
+93E19F13 2097152 Dokodemo Hamster 3 - O Dekake Saffron (J).wsc
+9402BCA9 4194304 Hunter X Hunter - Michibi Kareshi Mono (J) [!].wsc
+9439802D 524288 #Wonderwitch Promo Demo by Dox (V1.4) (PD).ws
+945FC213 524288 Keiba Yosou Shien Shinkaron (J) [M][!].ws
+94EA6FFC 2097152 Digimon Digital Monsters (As) [M].ws
+9597F37F 524288 Taikyoku Igo - Heisei Kiin (J) [M][!].ws
+95CC47F3 131072 Ys 1 - Palace - Arranged by Atsushi Watanabe (PD) [C].wsc
+9750BC2A 2097152 Guilty Gear Petit (J).wsc
+97F502EF 131072 Ys 1 - Holders of Power - Arranged by Atsushi Watanabe (PD) [C].wsc
+9874E9A2 4194304 Star Hearts Taikenban (J) [!].wsc
+99027238 2097152 Blue Wing Blitz (J).wsc
+9B6177E3 4194304 Last Alive (J) [f1].wsc
+9BAAC7BB 524288 Mingle Magnet (J) [M].ws
+9BD8F08C 4194304 Terrors 2 (J) [!].wsc
+9C98D97D 4194304 Romancing Saga (J) [!].wsc
+9CFE14F8 524288 Dicing Knight Period (J) [T+Eng1.0_AGTP].wsc
+9E0854E2 1048576 Langrisser Millenium WS - The Last Century (J) [M][!].ws
+9E351D00 1048576 Display a Picture Sample 2006 by Tharo Herberg (PD).wsc
+9F35D00F 4194304 Senkaiden Ni - TV Animation Senkaiden Houshin Engi Yori (J) [!].wsc
+9F6E3F8D 4194304 Meitantei Conan - Yugure no Koujo (J) [!].wsc
+9FF6C122 4194304 Digimon Adventure 02 - D1 Tamers (J) [T+Eng0.05_PmHacks].wsc
+A0591F00 524288 Wondersnake Final Sep 11 2001 by Dox & Kojote (PD).ws
+A07482AC 4194304 Turntablist - DJ Battle (J) [M][f1].ws
+A1102A74 2097152 Rockman & Forte - Mirai Kara no Chousen Sha (J) [M][t1] (Invincible).ws
+A1656BBB 1048576 GunPey (J) [M].ws
+A16D1D16 524288 Ouchan no Oekaki Logic (J) [M][f1].ws
+A18AA7AF 524288 Trump Collection 2 - Bottom-Up Teki Sekaiisshuu no Tabi (J) [M][!].ws
+A193458C 524288 Ganso Jajamaru Kun (J) [M][!].ws
+A1F2D257 524288 #Wonderwitch Promo Demo by Dox (Vx.x) (PD).ws
+A1FA7EFF 1048576 Walking Dudes Demo by Zalas (V1) (PD).ws
+A1FB16FC 1048576 Fishing Freaks - Bass Rise (J) [M].ws
+A2E3BC80 131072 Ys 1 - The Syonin - Arranged by Atsushi Watanabe (PD) [C].wsc
+A3EAD689 2097152 Meta Communication Therapy nee Kiite! (J) [M][!].ws
+A406C9E6 4194304 Rockman EXE WS (J) [b1].ws
+A44B167E 4194304 With You Mitsumete Itai (J) [f1].wsc
+A487B7A8 8388608 Hunter X Hunter - Greed Island (J).wsc
+A5643AA3 1048576 Tare Pan no Gunpei (J) [M][!].ws
+A784D126 4194304 Digimon Adventure 02 - D1 Tamers (J) [T+Eng0.1-20060425_DigitalZero Domain].wsc
+A83EABFD 2097152 Fever Sankyo - Koushiki Pachinko Simulation (J) [M][f1].ws
+A8C02E74 4194304 Rockman EXE WS (J) [T+Eng].wsc
+A97DCCD9 1048576 GunPey Ex (J) [f1].wsc
+A9936941 2097152 Clock Tower (J) [M][!].ws
+A9F5BF54 8388608 Kidou Senshi Gundum Vol.3 -A BAOA QU- (J) [!].wsc
+AA13E9DE 2097152 Judgement Silversword - Rebirth Edition (J) [o1].wsc
+AA525C04 2097152 Harobots (J) [M][!].ws
+AB39E1B0 1048576 DIASWAN by Orion_ (PD).wsc
+AB59DE2E 2097152 Digimon Digital Monsters (J) [M].ws
+AC8DB6A3 4194304 Ring Infinity (J) [M][f1].ws
+ACC7BF38 1048576 WonderProject First Demo by Orion_ (PD) [b1].wsc
+AD2B1D5A 1048576 Chaos Demo by Charles Doty (V2.1) (PD).ws
+AD9D62FE 4194304 Terrors 2 (J) [f1].wsc
+ADA0CB67 1048576 TextDemo by Goldmomo (PD).wsc
+AE83F873 2097152 SD Gundam - Emotional Jam (J) [M][!].ws
+AF24F95C 8388608 Gransta Chronicle (J) [!].wsc
+AF9D8F42 4194304 Densha de Go! 2 (J) [M].ws
+B052A4A0 1048576 Kaze no Klonoa - Moonlight Museum by QQture (Hack) [M].ws
+B07E6A56 4194304 Final Lap Special - GT & Formula Machine (J) [!].wsc
+B082D799 131072 Fantaisie Impromptu by Chopin - Arranged by Atsushi Watanabe (PD) [a1].wsc
+B096AE0A 524288 Magical Drop (J) [M][b1].ws
+B159C30D 524288 Morita Shougi (J) [M][!].ws
+B18CDC0D 4194304 Alchemist Marie & Elie - Futari no Atelier (J) [!].wsc
+B1CAEC06 1048576 D's Garage 21 Koubo Game - Tane wo Maku Tori (J) [M][!].ws
+B25A0635 4194304 Buffers Evolution (J) [M].ws
+B338CAE2 4194304 Kidou Senshi Gundam Seed (J) [T+Chi_amuro].wsc
+B4131249 131072 Ys 1 - First Step Towards Wars - Arranged by Atsushi Watanabe (PD) [C].wsc
+B5DBCF12 1048576 Nice On (J) [M][!].ws
+B5E675AE 2097152 Digital Partner (J) [M][!].ws
+B62E5DD0 4194304 Densha de Go! (J) [M].ws
+B6EE35C8 2097152 Makaimura (J) [M][t1].ws
+B7243E88 4194304 Final Fantasy (J) [!].wsc
+BBD3EA97 4194304 Final Fantasy IV (J) [T-Eng04].wsc
+BBEC8FF7 131072 Ys 1 - Fountain of Love - Arranged by Atsushi Watanabe (PD) [C].wsc
+BC944A98 4194304 Golden Axe (J) [!].wsc
+BCE15137 4194304 Kidou Senshi Gundam Seed (J).wsc
+BE3DDE09 1048576 From TV Animation - One Piece - Mezase Kaizoku Ou (J) [M][f1].ws
+BE6BE690 1048576 Robot Works (As) [M].ws
+BF8D9212 2097152 Neon Genesis Evangelion Shito Ikusei (J) [M][!].ws
+BF8E0EBC 1048576 WWWLib - BG1 & BG2 & Sprite Test by Orion_ (PD).wsc
+C06C68F6 1048576 Chaos Demo by Charles Doty (V1.1) (PD).ws
+C11639AF 524288 Armored Unit (J) [M].ws
+C1734309 524288 Nobunaga no Yabo (J) [M][!].ws
+C283EC5F 1048576 Trump Collection - Bottom Up Teki Trump Seikatsu (J) [M][o1].ws
+C31064F6 1048576 Tonpusou (J) [f1].wsc
+C60E5162 4194304 SD Gundam Eiyuuden - Eiyuuden Kishi Densetsu (J) [!].wsc
+C927BFCB 4194304 Digimon Tamers - Battle Spirit (J) [!].wsc
+C940C482 4194304 Final Lap Special - GT & Formula Machine (J) [f1].wsc
+C995274B 524288 Crazy Climber (J) [M][!].ws
+CA3F0B00 2097152 Itou Jun Ni Uzumaki Noroi Simulation (J) [M][!].ws
+CCAA4853 2097152 Chocobo no Fushigi na Dungeon (J) [M].ws
+CCCAF8A1 2097152 LastStand (J) [M].ws
+CD206A9E 2097152 Rockman & Forte - Mirai Kara no Chousen Sha (J) [M][!].ws
+CE2F1A1D 1048576 Final Lap 2000 (J) [M][!].ws
+CF0366FF 1048576 HBlank Interrupt Demo in NASM by Goldmomo (PD) [a1].wsc
+D022F6FD 1048576 Anchor Field Z (J) [M][f1].ws
+D0B20C5A 4194304 Hunter X Hunter - Sorezore no Ketsui (J) [!].wsc
+D1B58434 2097152 Inu Yasha - Kagome's Warring States Period Diary by QQture (Hack).wsc
+D28DC930 524288 Dicing Knight Period (J) [!].wsc
+D3092E88 4194304 Pocket no Naka no Doraemon (J) [f1].wsc
+D35CB496 1048576 Kaze no Klonoa - Moonlight Museum (J) [M][a3].ws
+D387C363 1048576 Tare Pan no Gunpei (J) [M][f1].ws
+D4061551 4194304 Kidou Senshi Gundam Giren no Yabou Tokubetsuhen Aoki no Hasha (J) [!].wsc
+D5497A19 131072 Ys 1 - In the Memory - Arranged by Atsushi Watanabe (PD) [C].wsc
+D56B4FD8 4194304 Uchuu Senkan Yamato (J) [b1].ws
+D675C265 1048576 Morita Shougi (J) [M][o1].ws
+D7438E58 524288 Soccer Yarou! - Challenge the World (J) [M].ws
+D75EFFC2 4194304 Mikeneko Holme's Ghost Panic (J) [!].wsc
+D7A0AB74 4194304 Anaza Hebun - Memory of Those Days (J) [!].wsc
+D7A12BD5 4194304 Guilty Gear Petit 2 (J) [!].wsc
+D93AB792 524288 Wondersnake 2 by Dox (PD).ws
+D9401F0A 2097152 Wild Card (J) [!].wsc
+DA4479BF 4194304 Last Alive (J).wsc
+DC42AD9D 2097152 Digimon Adventure 02 - Tag Tamers (J) [M][T-Eng0.25.2-20030924_PmHacks].ws
+DDAB15A1 131072 Ys 1 - Palace of Destruction - Arranged by Atsushi Watanabe (PD) [C].wsc
+DE2208AB 2097152 Ultraman - Hikari no Kuni no Shisha (J).wsc
+DF94A149 4194304 Final Fantasy (J) [T+Eng0.91_Kalas].wsc
+E14E9D36 4194304 With You Mitsumete Itai (J) [!].wsc
+E226863B 2097152 Meitantei Conan - Nishi no Meitantei Saidai no Kiki! (J) [M].ws
+E2317345 8388608 Arc The Lad - Kijin Fukkatsu (J).wsc
+E252919D 1048576 Wonder Stadium '99 (J) [M].ws
+E385EE88 524288 Sangokushi (J) [M].ws
+E407CABF 524288 Lode Runner (J) [M][!].ws
+E4EB3AB1 4194304 SD Gundam G Generation - Gather Beat (J) [M].ws
+E50F306B 524288 WonderPong by LiraNuna (PD).wsc
+E529D0C1 524288 Wondersnake Beta by Dox (PD).ws
+E677A591 4194304 Final Fantasy IV (J) [T+Eng05].wsc
+E7C608E5 1048576 Tekken Card Challenge (J) [M][!].ws
+E7E7FD4C 1048576 Mahjong Touryuumon (J) [M][!].ws
+E92FA8E3 1048576 Wonderswan Color Clean Example 2008 by orion (PD).wsc
+EAADC794 524288 Girl Demo by Dox (PD).ws
+EAF7F3D9 1048576 Slither Link (J) [M][o1][f1].ws
+EB995E86 1048576 Moero !! Pro Yakyu Rookies (J) [M].ws
+EBA41A7F 1048576 D's Garage 21 Koubo Game - Tane wo Maku Tori (J) [M][f1].ws
+ECBB46DE 4194304 Super Robot Taisen Compact 2 - Dai Nibu - Uchuu Gekishin Hen (J) [M][!].ws
+ECFBCB1D 1048576 Kyoso Uma Ikusei Simulation Keiba (J) [M].ws
+EF5B6B82 4194304 Terrors (J) [M].ws
+F00A0330 524288 Slither Link (J) [M][!].ws
+F016DFE1 2097152 Sotsugyou (J) [M].ws
+F09E752F 4194304 Final Fantasy II (J) [!].wsc
+F0ACDA5C 2097152 SD Gundam - Operation U.C. (J).wsc
+F100DFBF 2097152 Digimon Adventure 02 - Tag Tamers (J) [M][T+Ger0.2_DigitalZeroDomain].ws
+F1F4D41F 4194304 Digimon Tamers - Brave Tamer (J) [!].wsc
+F207546C 1048576 Hello World by Sir Dragoon (PD).ws
+F246A68E 4194304 Fire Pro Wrestling (J) [M].ws
+F2E362B8 1048576 From TV Animation - One Piece - Mezase Kaizoku Ou (J) [M].ws
+F699D6D1 4194304 Final Fantasy IV (J) [!].wsc
+F6E6FCEE 524288 Slither Link (J) [M][f1].ws
+F74492CB 4194304 Rockman EXE WS (J) [t1] (Invincible).wsc
+F8554C49 1048576 WWWLib - TestJB4 by Orion_ (PD).wsc
+F8A1DD2B 8388608 From TV Animation - One Piece - Grand Battle Swan Colloseum (J).wsc
+FA92418D 4194304 Digimon Tamers - Digimon Medley (J) [!].wsc
+FAAEFBCB 4194304 Digimon Digital Monsters - D Project (J).wsc
+FDC25231 1048576 WonderProject First Demo by Orion_ (PD).wsc
+FE4FF701 1048576 Raku Jongg (J) [!].wsc
+FFF1C0D6 524288 Shogi Touryuumon (J) [M][!].ws

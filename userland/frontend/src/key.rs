@@ -44,6 +44,8 @@ pub enum Key {
     L3,
     /// The right stick, pressed.
     R3,
+    /// The power button. Games never see it.
+    Power,
 }
 
 /// What happened to a button.
@@ -56,7 +58,7 @@ pub enum Action {
 }
 
 /// The names test scripts use.
-const NAMES: [(Key, &str); 17] = [
+const NAMES: [(Key, &str); 18] = [
     (Key::Up, "UP"),
     (Key::Down, "DOWN"),
     (Key::Left, "LEFT"),
@@ -74,6 +76,7 @@ const NAMES: [(Key, &str); 17] = [
     (Key::Menu, "MENU"),
     (Key::L3, "L3"),
     (Key::R3, "R3"),
+    (Key::Power, "POWER"),
 ];
 
 /// The text is not the name of a button.
@@ -100,6 +103,21 @@ impl FromStr for Key {
     }
 }
 
+#[cfg(any(target_os = "linux", test))]
+impl Key {
+    /// A number for each button, for [`Self::from_number`].
+    pub(crate) fn number(self) -> u8 {
+        let place = NAMES.iter().position(|(key, _)| *key == self);
+        place
+            .and_then(|place| u8::try_from(place).ok())
+            .unwrap_or(u8::MAX)
+    }
+
+    pub(crate) fn from_number(number: u8) -> Option<Self> {
+        NAMES.get(usize::from(number)).map(|(key, _)| *key)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -108,6 +126,7 @@ mod tests {
     fn every_name_gives_its_own_button() {
         for (key, name) in NAMES {
             assert_eq!(name.parse(), Ok(key));
+            assert_eq!(Key::from_number(key.number()), Some(key));
         }
     }
 

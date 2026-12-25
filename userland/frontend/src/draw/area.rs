@@ -34,6 +34,12 @@ impl Area {
         Self::new(x, y, (right - x).max(0), (bottom - y).max(0))
     }
 
+    /// The same area, reaching this much further to the left and right.
+    #[must_use]
+    pub const fn wider(self, by: i32) -> Self {
+        Self::new(self.x - by, self.y, self.w + 2 * by, self.h)
+    }
+
     /// The same shape, larger by this much on every side, or smaller.
     #[must_use]
     pub const fn grown(self, by: i32) -> Self {

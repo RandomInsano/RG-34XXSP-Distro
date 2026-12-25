@@ -5,11 +5,15 @@ use std::time::Duration;
 use super::notices::Notices;
 use crate::draw::canvas::Canvas;
 use crate::draw::enlarge::{Enlarger, Fit};
+use crate::draw::motion::Pace;
+use crate::draw::panel::{PausePanel, PauseView, PowerPanel};
 use crate::draw::picture::Picture;
 use crate::draw::widgets::Hint;
+use crate::power::PowerView;
 use crate::sys::emulator::Output;
 
 const PAUSE_HINTS: [Hint<'_>; 2] = [("A", "Select"), ("B", "Resume")];
+const POWER_HINTS: [Hint<'_>; 2] = [("A", "Select"), ("B", "Cancel")];
 /// The largest picture of a save state.
 const SAVE_PICTURE: (usize, usize) = (380, 285);
 
@@ -19,6 +23,8 @@ pub(super) struct Face {
     canvas: Canvas,
     enlarger: Enlarger,
     pub(super) notices: Notices,
+    pause: PausePanel,
+    power: PowerPanel,
     /// Something was drawn over the game, perhaps beside its picture, where nothing else would clean it away.
     is_covered: bool,
 }
@@ -33,6 +39,14 @@ fn shape(output: &Output, usual: u32) -> f32 {
 }
 
 impl Face {
+    pub(super) fn new(pace: Pace) -> Self {
+        Self {
+            pause: PausePanel::new(pace),
+            power: PowerPanel::new(pace),
+            ..Self::default()
+        }
+    }
+
     pub(super) const fn canvas(&self) -> &Canvas {
         &self.canvas
     }
@@ -52,31 +66,44 @@ impl Face {
         self.enlarger.draw(&output.pixels, &mut self.canvas);
     }
 
-    /// The running game, with the notices that are due.
-    pub(super) fn playing(&mut self, output: &Output, usual_shape: u32, now: Duration) {
+    /// The game, with the menus that are open over it or the notices that are due.
+    pub(super) fn show(
+        &mut self,
+        (output, usual_shape): (&Output, u32),
+        (pause, power): (Option<PauseView>, Option<PowerView>),
+        now: Duration,
+    ) {
         self.game(output, usual_shape);
-        if self.notices.show(now) {
+        let hints = match (&power, &pause) {
+            (Some(_), _) => Some(&POWER_HINTS),
+            (None, Some(_)) => Some(&PAUSE_HINTS),
+            (None, None) => None,
+        };
+        if hints.is_none() && self.notices.show(now) {
             self.notices.draw(&mut self.canvas, now);
             self.is_covered = true;
         }
+        self.pause.draw(&mut self.canvas, pause, now);
+        if let Some(hints) = hints {
+            self.canvas.bottom_bar(hints, self.notices.battery());
+            self.is_covered = true;
+        }
+        self.power.draw(&mut self.canvas, power, now);
+        self.is_covered |= self.pause.is_there() || self.power.is_there();
     }
 
-    /// The game behind the pause menu.
-    pub(super) fn paused(
-        &mut self,
-        (output, usual_shape): (&Output, u32),
-        title: &str,
-        (rows, focus): &(Vec<(&str, String)>, usize),
-    ) {
-        self.game(output, usual_shape);
-        self.canvas.pause_panel(title, rows, *focus);
-        self.canvas.bottom_bar(&PAUSE_HINTS, self.notices.battery());
-        self.is_covered = true;
+    /// When a menu on its way in or out has to be painted again.
+    #[cfg(target_os = "linux")]
+    pub(super) fn due(&self) -> Option<Duration> {
+        [self.pause.due(), self.power.due()]
+            .into_iter()
+            .flatten()
+            .min()
     }
 
     /// The handheld is switching off.
-    pub(super) fn farewell(&mut self, text: &str) {
-        self.canvas.farewell("Switching off", text);
+    pub(super) fn farewell(&mut self, title: &str, text: &str) {
+        self.canvas.farewell(title, text);
         self.is_covered = true;
     }
 }

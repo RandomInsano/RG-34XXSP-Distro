@@ -9,10 +9,12 @@ mod emulators;
 mod game;
 mod home;
 mod languages;
+mod listing;
 mod make_room;
 mod page;
 mod remove;
 pub mod request;
+mod resume;
 pub mod room;
 mod saves;
 mod search;
@@ -28,13 +30,16 @@ pub use console::ACROSS as GAMES_ACROSS;
 pub use search::KEYS as SEARCH_KEYS;
 
 use crate::key::Key;
+use crate::library::GameId;
+use crate::power::{Off, PowerMenu, Pressed, Situation};
 use crate::text;
 use game::GamePage;
 use home::Home;
 use page::{Page, Step};
-use request::{DriveState, Event, Request};
+use request::{Check, DriveState, Event, Order, Request, Trouble};
+use resume::Resume;
 use unpacking::Want;
-use view::{Body, Header, Tone, View};
+use view::{Body, Header, Side, Tone, View};
 use world::{Knowledge, Notice, Start, World};
 
 /// A screen, with what only it has to remember.
@@ -138,6 +143,11 @@ pub struct Menus {
     world: World,
     /// The open screen is the last; Back leads to the one before it.
     screens: Vec<Screen>,
+    /// The way to the open screen from the one beside it.
+    side: Side,
+    power: Option<PowerMenu>,
+    /// What the handheld was doing when it was switched off, until its games are found or a button is pressed.
+    resume: Resume,
 }
 
 impl Menus {
@@ -151,12 +161,36 @@ impl Menus {
         Self {
             world,
             screens: vec![Screen::Home(Home::default())],
+            side: Side::default(),
+            power: None,
+            resume: Resume::default(),
         }
     }
 
     /// Tells the menus what time it is, in seconds since 1970.
     pub const fn set_time(&mut self, now: u64) {
         self.world.now = now;
+    }
+
+    /// Tells the menus which consoles have a list of known copies.
+    pub fn set_lists(&mut self, consoles: HashSet<String>) {
+        self.world.lists = consoles;
+    }
+
+    /// The game to look up in those lists now: the one whose page is open, or is below the open one.
+    #[must_use]
+    pub fn check(&self) -> Option<Check> {
+        if self.power.is_some() || self.world.drive != DriveState::Here {
+            return None;
+        }
+        let open = self.screens.iter().rev().find_map(|screen| {
+            if let Screen::Game(page) = screen {
+                Some(&page.game)
+            } else {
+                None
+            }
+        })?;
+        self.world.check(self.world.game(open)?)
     }
 
     /// Whether box art may be downloaded.
@@ -178,6 +212,10 @@ impl Menus {
 
     /// Reacts to a button.
     pub fn press(&mut self, key: Key) {
+        self.resume = Resume::default();
+        if key == Key::Power || self.power.is_some() {
+            return self.press_power(key);
+        }
         if self.world.drive != DriveState::Here {
             return;
         }
@@ -191,7 +229,50 @@ impl Menus {
             return self.follow(Step::open(Screen::Game(GamePage::new(&game))));
         }
         let step = screen.press(key, &mut self.world);
+        self.side = if key == Key::L1 {
+            Side::Left
+        } else {
+            Side::Right
+        };
         self.follow(step);
+    }
+
+    /// The power menu opens over every screen, also without the games drive.
+    fn press_power(&mut self, key: Key) {
+        let Some(power) = &mut self.power else {
+            self.power = Some(PowerMenu::default());
+            return;
+        };
+        match power.press(key) {
+            Pressed::Nothing => {}
+            Pressed::Close => self.power = None,
+            Pressed::Chose(off) => self.put_away(off, None),
+        }
+    }
+
+    /// Sleeps or switches off. `played` is the game that did so, if its place is saved.
+    pub fn put_away(&mut self, off: Off, played: Option<&Order>) {
+        self.power = None;
+        let play = played.map(|order| (order.disc, order.game.clone()));
+        let resume = match off {
+            Off::Sleep => Resume::default(),
+            Off::Hibernate => Resume::of(&self.world, &self.screens, play),
+            Off::ShutDown => Resume::of(&self.world, &[], None),
+        };
+        resume.store(&mut self.world.settings);
+        self.world.off = Some(off);
+    }
+
+    /// Goes back to where the handheld was switched off, as soon as its games are known.
+    fn resume(&mut self) {
+        let is_ready = self.world.knowledge == Knowledge::Complete;
+        if self.resume.is_empty() || !(is_ready || self.resume.is_possible(&self.world)) {
+            return;
+        }
+        let resume = std::mem::take(&mut self.resume);
+        if let Some(screens) = resume.go_on(&mut self.world) {
+            self.screens = screens;
+        }
     }
 
     fn follow(&mut self, step: Step) {
@@ -234,30 +315,42 @@ impl Menus {
     /// Takes in something that happened outside.
     pub fn handle(&mut self, event: Event) {
         let world = &mut self.world;
+        let has_new_games = matches!(event, Event::Library(_));
         match event {
-            Event::Library(contents) => world.library_seen(*contents),
-            Event::LibraryIsComplete => world.knowledge = Knowledge::Complete,
-            Event::Settings(settings) => world.settings_read(settings),
+            Event::Library(contents) => {
+                world.library_seen(*contents);
+                self.resume();
+            }
+            Event::LibraryIsComplete => {
+                world.knowledge = Knowledge::Complete;
+                self.resume();
+            }
+            Event::Settings(settings) => {
+                world.settings_read(settings);
+                self.resume = Resume::take(&mut world.settings);
+            }
             Event::Storage(storage) => world.storage_seen(*storage),
             Event::Saves(saves) => world.saves = saves,
             Event::Progressed(job, bytes) => world.progressed(job, bytes),
             Event::JobEnded(job, result) => {
-                if let Some(want) = world.job_ended(job, result) {
-                    self.unpacked(&want);
-                }
+                let want = world.job_ended(job, result);
+                want.iter().for_each(|want| self.unpacked(want));
             }
-            Event::GameEnded(game, result) => {
-                if let Err(trouble) = result {
-                    world.troubles.insert(game, trouble);
-                }
-                self.follow(Step::ToGame(None));
-            }
+            Event::GameEnded(game, result) => self.game_ended(game, result),
+            Event::Checked(check, copy) => world.checked(check, copy),
             Event::Drive(state) => world.drive = state,
             Event::Battery(level) => world.battery = level,
         }
-        if matches!(self.screens.last(), Some(Screen::Search(_))) {
+        if has_new_games && matches!(self.screens.last(), Some(Screen::Search(_))) {
             self.arrive();
         }
+    }
+
+    fn game_ended(&mut self, game: GameId, result: Result<(), Trouble>) {
+        if let Err(trouble) = result {
+            self.world.troubles.insert(game, trouble);
+        }
+        self.follow(Step::ToGame(None));
     }
 
     /// A disc that was wanted is there, or could not be unpacked. If its page is open, it may start.
@@ -305,12 +398,24 @@ impl Menus {
         let own_place = screen.map_or_else(String::new, Screen::place);
         let news = screen.filter(|screen| screen.tells_news());
         let news = news.and_then(|_| self.news());
+        let situation = Situation {
+            game: None,
+            is_unpacking: self.is_unpacking(),
+        };
+        let power = self.power.map(|power| power.view(situation));
+        let own_hints = page.hints;
+        let hints = power.as_ref().map_or(own_hints, |_| {
+            vec![page::hint("A", "Select"), page::hint("B", "Cancel")]
+        });
         View {
             place: format!("{} {} {own_place}", self.screens.len(), page.title),
             header: self.header(page.title, page.aside, news, &page.body),
             body: page.body,
-            hints: page.hints,
+            hints,
             battery: self.world.battery,
+            depth: self.screens.len(),
+            side: self.side,
+            power,
         }
     }
 

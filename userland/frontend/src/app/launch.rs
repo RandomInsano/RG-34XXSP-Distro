@@ -3,17 +3,19 @@
 use std::path::Path;
 use std::process::{Command, ExitStatus};
 
+use super::{Display, Ending};
 use crate::consoles::Program;
 use crate::library::unpacked::launch_file;
 use crate::menu::request::{Order, Trouble};
-use crate::player::session::{Failure, Session};
+use crate::player::session::{Failure, Left, Session};
 use crate::setup::Setup;
 
-/// The separate program for Nintendo 64 games.
-const NINTENDO_64: &str = "/opt/n64/n64";
-
 /// Plays a game until the user leaves it.
-pub(super) fn play(setup: &Setup, order: &Order) -> Result<(), Trouble> {
+pub(super) fn play(
+    setup: &Setup,
+    order: &Order,
+    display: &mut dyn Display,
+) -> Result<Left, Trouble> {
     let Order {
         game,
         console,
@@ -23,43 +25,42 @@ pub(super) fn play(setup: &Setup, order: &Order) -> Result<(), Trouble> {
     } = order;
     let file = launch_file(&setup.drive, (game, console), source, *disc);
     let file = file.ok_or(Trouble::NotAccepted)?;
-    let mut command = command(setup, order, &file);
-    let status = command.status().map_err(|error| {
-        eprintln!("rg-front: {}: {error}", command.get_program().display());
-        Trouble::NoEmulator
-    })?;
-    result(setup, order, status)
-}
-
-fn command(setup: &Setup, order: &Order, file: &Path) -> Command {
-    match order.emulator.program {
-        Program::Nintendo64(plugin) => {
-            let mut command = Command::new(NINTENDO_64);
-            command.arg(plugin).arg(file);
-            command
-        }
-        Program::Libretro => {
-            let session = Session {
-                emulator: order.emulator.id.to_owned(),
-                file: file.to_owned(),
-                saves: setup.drive.saves(&order.game),
-                version: order.version.clone(),
-                title: order.title.clone(),
-                state: order.state.clone(),
-                disc: order.disc,
-                shape: order.console.shape_in_thousandths(),
-            };
-            // Not this program's own file: on the handheld that is the loader, which needs to be told more.
-            let mut command = Command::new(setup.root.join("frontend"));
-            command.arg("play").args(session.to_arguments());
-            command
+    let ending = display.run(command(setup, order, &file));
+    match ending {
+        Ok(Ending::ByItself(status)) => result(setup, order, status),
+        #[cfg(any(target_os = "linux", test))]
+        Ok(Ending::Closed) => Err(Trouble::Frozen),
+        Err(error) => {
+            eprintln!("rg-front: the game's program: {error}");
+            Err(Trouble::NoEmulator)
         }
     }
 }
 
-fn result(setup: &Setup, order: &Order, status: ExitStatus) -> Result<(), Trouble> {
-    if status.success() {
-        return Ok(());
+fn command(setup: &Setup, order: &Order, file: &Path) -> Command {
+    let session = Session {
+        emulator: order.emulator.id.to_owned(),
+        file: file.to_owned(),
+        saves: setup.drive.saves(&order.game),
+        version: order.version.clone(),
+        title: order.title.clone(),
+        state: order.state.clone(),
+        disc: order.disc,
+        shape: order.console.shape_in_thousandths(),
+    };
+    // Not this program's own file: on the handheld that is the loader, which needs to be told more.
+    let mut command = Command::new(setup.root.join("frontend"));
+    let way = match order.emulator.program {
+        Program::Libretro => "play",
+        Program::Nintendo64 => "play-n64",
+    };
+    command.arg(way).args(session.to_arguments());
+    command
+}
+
+fn result(setup: &Setup, order: &Order, status: ExitStatus) -> Result<Left, Trouble> {
+    if let Some(left) = status.code().and_then(Left::from_code) {
+        return Ok(left);
     }
     eprintln!("rg-front: {} ended with {status}", order.emulator.name);
     let bios = order.console.bios;

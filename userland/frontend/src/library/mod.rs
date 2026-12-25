@@ -2,6 +2,7 @@
 
 use std::collections::HashMap;
 use std::fmt;
+use std::ops::Range;
 
 pub mod build;
 pub mod choice;
@@ -47,6 +48,26 @@ pub enum Initial {
 }
 
 impl Initial {
+    /// How it is shown.
+    #[must_use]
+    pub const fn letter(self) -> char {
+        match self {
+            Self::Other => '#',
+            Self::Letter(letter) => letter,
+        }
+    }
+
+    /// The one that is shown like this.
+    #[must_use]
+    pub fn from_letter(letter: char) -> Option<Self> {
+        let is_letter = letter.is_ascii_uppercase();
+        (letter == '#' || is_letter).then_some(if is_letter {
+            Self::Letter(letter)
+        } else {
+            Self::Other
+        })
+    }
+
     fn of(title: &str) -> Self {
         let letter = title.trim_start_matches(|sign| " '\"!?.,-+&#*$@".contains(sign));
         let letter = letter
@@ -110,16 +131,34 @@ impl Game {
 #[derive(Clone, Debug, Default)]
 pub struct Library {
     games: Vec<Game>,
+    /// Of each game, for [`Self::searchable`].
+    titles: Vec<String>,
     /// Without regard to capitals, as folders on the drive are.
     places: HashMap<String, usize>,
+    /// Which of the games belong to a console, by its id.
+    consoles: HashMap<&'static str, Range<usize>>,
 }
 
 impl Library {
-    fn new(games: Vec<Game>) -> Self {
+    /// Takes each game with its title for searches, in order.
+    fn new(games: Vec<(Game, String)>) -> Self {
+        let (games, titles): (Vec<_>, Vec<_>) = games.into_iter().unzip();
         let lower = |(place, game): (usize, &Game)| (game.id.0.to_lowercase(), place);
         // From the end, so that the first of two with the same name is kept.
         let places = games.iter().enumerate().rev().map(lower).collect();
-        Self { games, places }
+        let mut consoles = HashMap::new();
+        let mut start = 0_usize;
+        for same in games.chunk_by(|one, other| one.console.id == other.console.id) {
+            let end = start.saturating_add(same.len());
+            consoles.extend(same.first().map(|game| (game.console.id, start..end)));
+            start = end;
+        }
+        Self {
+            games,
+            titles,
+            places,
+            consoles,
+        }
     }
 
     /// Every game.
@@ -129,16 +168,33 @@ impl Library {
     }
 
     /// The games of one console.
-    pub fn of_console(&self, console: &Console) -> impl Iterator<Item = &Game> {
+    #[must_use]
+    pub fn of_console(&self, console: &Console) -> &[Game] {
+        self.games.get(self.places_of(console)).unwrap_or_default()
+    }
+
+    /// Where the games of one console are among [`Self::games`].
+    #[must_use]
+    pub fn places_of(&self, console: &Console) -> Range<usize> {
+        self.consoles.get(console.id).cloned().unwrap_or_default()
+    }
+
+    /// Every game with its title in the letters of a search ([`crate::text::plain`]), with a space on either side.
+    pub fn searchable(&self) -> impl Iterator<Item = (&Game, &str)> {
         self.games
             .iter()
-            .filter(move |game| game.console == console)
+            .zip(self.titles.iter().map(String::as_str))
+    }
+
+    /// Where the game with this id is among [`Self::games`].
+    #[must_use]
+    pub fn place(&self, id: &GameId) -> Option<usize> {
+        self.places.get(&id.0.to_lowercase()).copied()
     }
 
     /// The game with this id.
     #[must_use]
     pub fn game(&self, id: &GameId) -> Option<&Game> {
-        let place = self.places.get(&id.0.to_lowercase())?;
-        self.games.get(*place)
+        self.games.get(self.place(id)?)
     }
 }

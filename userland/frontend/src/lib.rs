@@ -18,6 +18,7 @@
 pub mod app;
 pub mod archive;
 pub mod consoles;
+pub mod copies;
 pub mod covers;
 pub mod draw;
 pub mod drive;
@@ -28,6 +29,7 @@ pub mod limits;
 pub mod menu;
 pub mod names;
 pub mod player;
+pub mod power;
 pub mod saves;
 pub mod script;
 pub mod settings;

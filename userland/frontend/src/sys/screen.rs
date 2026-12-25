@@ -1,23 +1,24 @@
 //! The built-in screen, through the kernel's mode setting with plain buffers.
 
+mod overlay;
+
 use std::fmt;
 use std::fs::File;
 use std::io;
-use std::os::fd::{AsFd, BorrowedFd};
+use std::os::fd::{AsFd, AsRawFd, BorrowedFd, RawFd};
 
-use drm::buffer::{Buffer as _, DrmFourcc};
+use drm::buffer::{Buffer as _, DrmFourcc, Handle};
 use drm::control::{
-    Device as ControlDevice, Event, Mode, PageFlipFlags, connector, crtc, dumbbuffer::DumbMapping,
-    framebuffer,
+    Device as ControlDevice, Event, Mode, PageFlipFlags, RawResourceHandle, connector, crtc,
+    dumbbuffer::DumbMapping, framebuffer,
 };
 use rustix::event::{PollFd, PollFlags, Timespec, poll};
 use rustix::io::retry_on_intr;
 
 use crate::draw::pixel::Pixel;
-use crate::draw::{SCREEN_HEIGHT, SCREEN_WIDTH};
+pub use overlay::Overlay;
 
 const SIZE: (u16, u16) = (720, 480);
-const ROW_BYTES: usize = SCREEN_WIDTH * size_of::<Pixel>();
 /// A picture appears within 17 ms. After this long it never will.
 const FLIP_TIMEOUT: Timespec = Timespec {
     tv_sec: 1,
@@ -34,11 +35,57 @@ impl AsFd for Card {
 impl drm::Device for Card {}
 impl ControlDevice for Card {}
 
+/// What the screen is about to change.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Change {
+    Picture,
+    Overlay,
+}
+
 struct Buffer {
     framebuffer: framebuffer::Handle,
+    row: usize,
     pitch: usize,
     pixels: DumbMapping<'static>,
 }
+
+/// A buffer of the screen's size and format that the graphics chip has drawn into.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ChipBuffer {
+    handle: Handle,
+    pitch: u32,
+}
+
+impl ChipBuffer {
+    /// From the kernel's number for its memory and the length of a row in bytes. There is no number 0.
+    #[must_use]
+    pub fn new(handle: u32, pitch: u32) -> Option<Self> {
+        let handle = RawResourceHandle::new(handle)?.into();
+        Some(Self { handle, pitch })
+    }
+}
+
+impl drm::buffer::Buffer for ChipBuffer {
+    fn size(&self) -> (u32, u32) {
+        (SIZE.0.into(), SIZE.1.into())
+    }
+
+    fn format(&self) -> DrmFourcc {
+        DrmFourcc::Xrgb8888
+    }
+
+    fn pitch(&self) -> u32 {
+        self.pitch
+    }
+
+    fn handle(&self) -> Handle {
+        self.handle
+    }
+}
+
+/// A [`ChipBuffer`] that the screen can show.
+#[derive(Clone, Copy, Debug)]
+pub struct Adopted(framebuffer::Handle);
 
 struct Output {
     connector: connector::Handle,
@@ -52,7 +99,9 @@ pub struct Screen {
     crtc: crtc::Handle,
     visible: Buffer,
     spare: Buffer,
-    flipping: bool,
+    /// The kernel takes one change at a time.
+    pending: Option<Change>,
+    appeared: Option<u32>,
 }
 
 impl fmt::Debug for Screen {
@@ -72,8 +121,8 @@ impl Screen {
             .find_map(find_output)
             .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "there is no 720x480 screen"))?;
         drm::Device::acquire_master_lock(&card)?;
-        let visible = Buffer::new(&card)?;
-        let spare = Buffer::new(&card)?;
+        let visible = Buffer::new(&card, SIZE, DrmFourcc::Xrgb8888)?;
+        let spare = Buffer::new(&card, SIZE, DrmFourcc::Xrgb8888)?;
         let connectors = [output.connector];
         let shown = Some(visible.framebuffer);
         card.set_crtc(output.crtc, shown, (0, 0), &connectors, Some(output.mode))?;
@@ -82,7 +131,8 @@ impl Screen {
             crtc: output.crtc,
             visible,
             spare,
-            flipping: false,
+            pending: None,
+            appeared: None,
         })
     }
 
@@ -109,15 +159,27 @@ impl Screen {
     }
 
     fn is_done_within(&mut self, time: &Timespec) -> io::Result<bool> {
-        while self.flipping {
+        while let Some(change) = self.pending {
             let mut waiting = [PollFd::new(&self.card, PollFlags::IN)];
             if retry_on_intr(|| poll(&mut waiting, Some(time)))? == 0 {
                 return Ok(false);
             }
-            let mut events = self.card.receive_events()?;
-            self.flipping = !events.any(|event| matches!(event, Event::PageFlip(_)));
+            for event in self.card.receive_events()? {
+                if let Event::PageFlip(flip) = event {
+                    self.pending = None;
+                    if change == Change::Picture {
+                        self.appeared = Some(flip.frame);
+                    }
+                }
+            }
         }
         Ok(true)
+    }
+
+    /// At which refresh of the screen the last picture appeared, for measuring. The screen counts them, 60 a second.
+    #[must_use]
+    pub const fn appeared(&self) -> Option<u32> {
+        self.appeared
     }
 
     /// Shows a picture of the screen's size, row by row, once the one before it is on the screen.
@@ -128,21 +190,54 @@ impl Screen {
     pub fn show(&mut self, picture: &[Pixel]) -> io::Result<()> {
         self.wait()?;
         self.spare.fill(picture);
-        let framebuffer = self.spare.framebuffer;
+        self.flip_to(self.spare.framebuffer)?;
+        std::mem::swap(&mut self.visible, &mut self.spare);
+        Ok(())
+    }
+
+    fn flip_to(&mut self, framebuffer: framebuffer::Handle) -> io::Result<()> {
         self.card
             .page_flip(self.crtc, framebuffer, PageFlipFlags::EVENT, None)?;
-        std::mem::swap(&mut self.visible, &mut self.spare);
-        self.flipping = true;
+        self.pending = Some(Change::Picture);
         Ok(())
+    }
+
+    /// The kernel's file for the screen, for setting up the graphics chip. It closes with this value.
+    #[must_use]
+    pub fn descriptor(&self) -> RawFd {
+        self.card.as_fd().as_raw_fd()
+    }
+
+    /// Makes a buffer known to the screen, for as long as this value lives.
+    ///
+    /// # Errors
+    ///
+    /// When the kernel does not take it.
+    pub fn adopt(&mut self, buffer: &ChipBuffer) -> io::Result<Adopted> {
+        self.card.add_framebuffer(buffer, 24, 32).map(Adopted)
+    }
+
+    /// Shows a buffer without copying it, once the picture before it is on the screen.
+    ///
+    /// # Errors
+    ///
+    /// See [`Self::show`].
+    pub fn show_adopted(&mut self, buffer: Adopted) -> io::Result<()> {
+        self.wait()?;
+        self.flip_to(buffer.0)
     }
 }
 
 impl Buffer {
-    fn new(card: &Card) -> io::Result<Self> {
-        let (width, height) = SIZE;
+    fn new(card: &Card, (width, height): (u16, u16), format: DrmFourcc) -> io::Result<Self> {
         let size = (width.into(), height.into());
-        let buffer = card.create_dumb_buffer(size, DrmFourcc::Xrgb8888, 32)?;
-        let framebuffer = card.add_framebuffer(&buffer, 24, 32)?;
+        let depth = if format == DrmFourcc::Argb8888 {
+            32
+        } else {
+            24
+        };
+        let buffer = card.create_dumb_buffer(size, format, 32)?;
+        let framebuffer = card.add_framebuffer(&buffer, depth, 32)?;
         let pitch = usize::try_from(buffer.pitch()).map_err(io::Error::other)?;
         // The mapping borrows this small description, so it stays. The kernel frees the picture's memory itself when
         // the card is closed.
@@ -150,16 +245,16 @@ impl Buffer {
         pixels.fill(0);
         Ok(Self {
             framebuffer,
+            row: usize::from(width).saturating_mul(size_of::<Pixel>()),
             pitch,
             pixels,
         })
     }
 
     fn fill(&mut self, picture: &[Pixel]) {
-        let rows = picture.as_flattened().as_chunks::<ROW_BYTES>().0;
-        let places = self.pixels.chunks_mut(self.pitch);
-        for (row, place) in rows.iter().zip(places).take(SCREEN_HEIGHT) {
-            if let Some(place) = place.get_mut(..ROW_BYTES) {
+        let rows = picture.as_flattened().chunks_exact(self.row);
+        for (row, place) in rows.zip(self.pixels.chunks_exact_mut(self.pitch)) {
+            if let Some(place) = place.get_mut(..self.row) {
                 place.copy_from_slice(row);
             }
         }

@@ -1,14 +1,17 @@
 //! A console: its recent games, the letters, and all its games. The letters stay in view.
 
+use std::time::Duration;
+
 use super::super::area::Area;
-use super::super::colour::{BACKGROUND, CHOSEN, DIM, INK, LIT, SOLID, TEXT, WHITE, colour};
+use super::super::colour::{BACKGROUND, CHOSEN, DIM, SOLID, TEXT, WHITE, colour};
+use super::super::motion::{GLIDE, Highlight, Part, Topic, Track, seen};
 use super::super::pixel::Pixel;
 use super::super::text::{Block, Style};
-use super::super::widgets::{Focus, Follow, MARGIN, RADIUS};
-use super::tile::{GAP, SIDE};
+use super::super::widgets::{Follow, MARGIN, RADIUS};
+use super::tile::{GAP, RING, SIDE};
 use super::{MAIN, Tools, WIDTH};
 use crate::menu::GAMES_ACROSS;
-use crate::menu::view::{ConsoleFocus, ConsoleView, Look};
+use crate::menu::view::{ConsoleFocus, ConsoleView};
 
 const HEADING: i32 = 24;
 /// From the recent games' heading to their tiles, so that the focus fits.
@@ -16,8 +19,11 @@ const BELOW_HEADING: i32 = 6;
 const STRIP: i32 = 38;
 const LETTER_HEIGHT: i32 = 31;
 const LETTER_MIN_WIDTH: i32 = 26;
+const LETTER_RADIUS: i32 = 6;
 const FADE: i32 = 48;
 const PITCH: i32 = SIDE + GAP;
+/// Other games after another letter was chosen.
+const OTHERS: Duration = Duration::from_millis(180);
 const NO_GAMES: Pixel = colour(0x1b_1f_27);
 
 /// Where the parts are, counted from the top of everything.
@@ -69,6 +75,12 @@ impl Places {
     }
 }
 
+/// Where a game is, below the top of all games.
+fn tile_place(place: usize) -> (i32, i32) {
+    let (row, column) = (place / GAMES_ACROSS, place % GAMES_ACROSS);
+    (MARGIN + column as i32 * PITCH, row as i32 * PITCH)
+}
+
 impl Tools<'_> {
     pub(super) fn console(&mut self, view: &ConsoleView) {
         let places = Places::new(view);
@@ -79,7 +91,9 @@ impl Tools<'_> {
             peek: (above, 0),
         };
         self.scroll.down = follow.to(self.scroll.down, item);
-        let top = MAIN.y - self.scroll.down;
+        let top = MAIN.y - self.motion.slide(Track::Down, self.scroll.down, GLIDE);
+        let letter = view.letters.get(view.letter).map_or("", |letter| &**letter);
+        let others = self.motion.fresh(Topic::Letter, ("", letter), OTHERS);
         if let Some(recent) = &view.recent {
             self.heading("Recent", top + 10);
             let y = top + HEADING + BELOW_HEADING;
@@ -93,6 +107,8 @@ impl Tools<'_> {
             self.recent(recent, focus, y);
         }
         self.games(view, top + places.games);
+        self.canvas
+            .fill(MAIN, BACKGROUND, SOLID - seen(0.15, others));
         self.all_games(view, top + places.all);
         if view.total > 0 {
             self.letters(view, (top + places.strip).max(MAIN.y));
@@ -133,16 +149,20 @@ impl Tools<'_> {
 
     fn games(&mut self, view: &ConsoleView, top: i32) {
         for (tile, place) in view.games.iter().zip(view.first..) {
-            let (row, column) = ((place / GAMES_ACROSS) as i32, (place % GAMES_ACROSS) as i32);
-            let (x, y) = (MARGIN + column * PITCH, top + row * PITCH);
-            let focus = if view.focus == ConsoleFocus::Game(place) {
-                Focus::Here
-            } else {
-                Focus::Elsewhere
-            };
-            if Area::new(x, y, SIDE, SIDE).grown(4).overlap(MAIN).h > 0 {
-                self.tile(tile, (x, y), focus);
+            let (x, y) = tile_place(place);
+            let area = Area::new(x, top + y, SIDE, SIDE);
+            if area.grown(RING).overlap(MAIN).h > 0 {
+                self.tile(tile, (x, top + y));
             }
+        }
+        let ConsoleFocus::Game(focus) = view.focus else {
+            return;
+        };
+        let tile = focus
+            .checked_sub(view.first)
+            .and_then(|place| view.games.get(place));
+        if let Some(tile) = tile {
+            self.ring((Part::Games, focus), tile, tile_place(focus), (0, top));
         }
     }
 
@@ -160,19 +180,48 @@ impl Tools<'_> {
         let more = (x - WIDTH).max(0);
         let middle = buttons.get(centre).map_or(0, |(x, width)| x + width / 2);
         let scroll = (middle - WIDTH / 2).clamp(0, more);
+        let scroll = self.motion.slide(Track::Letters, scroll, GLIDE);
+        let corner = (MARGIN - scroll, y + 2);
+        let area = |(x, width)| Area::new(x, 0, width, LETTER_HEIGHT);
+        let chosen = focus.and_then(|focus| Some((focus, *buttons.get(focus)?)));
+        let highlight = chosen.map_or(Highlight::NONE, |(focus, button)| {
+            let highlight = self.motion.highlight((Part::Letters, focus), area(button));
+            highlight.moved(corner.0, corner.1)
+        });
         let strip = Area::new(MARGIN, y, WIDTH, STRIP);
         self.canvas.clip(strip);
-        for (place, ((x, width), letter)) in buttons.into_iter().zip(&view.letters).enumerate() {
-            let area = Area::new(MARGIN + x - scroll, y + 2, width, LETTER_HEIGHT);
-            let look = if view.letter == place {
-                Look::On
-            } else {
-                Look::Off
-            };
-            self.letter(letter, area, look, Focus::among(place, focus));
-        }
+        let on_screen = |button| {
+            let area = area(button);
+            Area::new(area.x + corner.0, corner.1, area.w, area.h)
+        };
+        self.letter_row(view, buttons.into_iter().map(on_screen), highlight);
         self.fade_sides(strip, scroll, more);
         self.canvas.clip(MAIN);
+    }
+
+    fn letter_row(
+        &mut self,
+        view: &ConsoleView,
+        buttons: impl Iterator<Item = Area> + Clone,
+        highlight: Highlight,
+    ) {
+        if let Some(chosen) = buttons.clone().nth(view.letter)
+            && !highlight.covers(view.letter)
+        {
+            self.canvas.rounded(chosen, LETTER_RADIUS, CHOSEN);
+        }
+        highlight.draw(self.canvas, LETTER_RADIUS);
+        if highlight.is_at(view.letter) {
+            self.canvas.ring(highlight.area, LETTER_RADIUS, 3, WHITE);
+        }
+        for (place, (button, letter)) in buttons.zip(&view.letters).enumerate() {
+            let style = if view.letter == place {
+                Style::bold(18, highlight.ink(place, WHITE))
+            } else {
+                Style::regular(18, highlight.ink(place, DIM))
+            };
+            self.letter(letter, button, style);
+        }
     }
 
     /// Where each letter starts, and its width.
@@ -189,21 +238,7 @@ impl Tools<'_> {
         buttons
     }
 
-    fn letter(&mut self, letter: &str, area: Area, look: Look, focus: Focus) {
-        let (has_focus, is_chosen) = (focus == Focus::Here, look == Look::On);
-        let style = match (has_focus, is_chosen) {
-            (true, true) => Style::bold(18, INK),
-            (true, false) => Style::regular(18, INK),
-            (false, true) => Style::bold(18, WHITE),
-            (false, false) => Style::regular(18, DIM),
-        };
-        if has_focus || is_chosen {
-            let card = if has_focus { LIT } else { CHOSEN };
-            self.canvas.rounded(area, 6, card);
-        }
-        if has_focus && is_chosen {
-            self.canvas.ring(area, 6, 3, WHITE);
-        }
+    fn letter(&mut self, letter: &str, area: Area, style: Style) {
         let width = self.canvas.text_width(style, letter);
         let x = area.x + (area.w - width) / 2;
         self.canvas.text((x, area.middle()), style, letter);

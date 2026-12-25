@@ -3,6 +3,8 @@
 use std::ffi::OsString;
 use std::path::PathBuf;
 
+use crate::power::Off;
+
 /// A game to play, with everything about it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Session {
@@ -59,6 +61,64 @@ impl Session {
     }
 }
 
+/// What became of the last save state.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Saved {
+    /// It is on the card.
+    Yes,
+    /// It could not be made or written.
+    No,
+}
+
+impl Saved {
+    /// Said while the handheld switches off.
+    #[must_use]
+    pub fn text(self, game: &str) -> String {
+        match self {
+            Self::Yes => format!("Your place in {game} is saved."),
+            Self::No => format!("Your place in {game} could not be saved."),
+        }
+    }
+}
+
+/// How a game was left.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Left {
+    /// The user goes back to the menus, or someone else switches the handheld off.
+    ToMenus,
+    /// The user wants the handheld to switch off like this.
+    ToSwitchOff(Off, Saved),
+}
+
+impl Left {
+    const ALL: [Self; 5] = [
+        Self::ToMenus,
+        Self::ToSwitchOff(Off::Hibernate, Saved::Yes),
+        Self::ToSwitchOff(Off::Hibernate, Saved::No),
+        Self::ToSwitchOff(Off::ShutDown, Saved::Yes),
+        Self::ToSwitchOff(Off::ShutDown, Saved::No),
+    ];
+
+    /// The number the program ends with. Others mean that something went wrong.
+    #[must_use]
+    pub fn code(self) -> u8 {
+        match self {
+            Self::ToMenus | Self::ToSwitchOff(Off::Sleep, _) => 0,
+            Self::ToSwitchOff(Off::Hibernate, Saved::Yes) => 6,
+            Self::ToSwitchOff(Off::Hibernate, Saved::No) => 7,
+            Self::ToSwitchOff(Off::ShutDown, Saved::Yes) => 8,
+            Self::ToSwitchOff(Off::ShutDown, Saved::No) => 9,
+        }
+    }
+
+    /// What such a number means.
+    #[must_use]
+    pub fn from_code(code: i32) -> Option<Self> {
+        let mut all = Self::ALL.into_iter();
+        all.find(|left| i32::from(left.code()) == code)
+    }
+}
+
 /// Why a game did not start.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Failure {
@@ -85,6 +145,20 @@ impl Failure {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_way_to_leave_has_its_own_number() {
+        for left in Left::ALL {
+            assert_eq!(Left::from_code(left.code().into()), Some(left));
+        }
+        for failure in [
+            Failure::NoEmulator,
+            Failure::NotAccepted,
+            Failure::SaveUnreadable,
+        ] {
+            assert_eq!(Left::from_code(failure.code().into()), None);
+        }
+    }
 
     #[test]
     fn a_session_survives_the_trip_through_the_arguments() {

@@ -1,0 +1,300 @@
+006FD398 262144 NFL Football (1990).lnx
+0120EAC4 262144 Desert Strike - Return to the Gulf (1993) (Telegames) [b1].lnx
+01A7609B 4833 Logon by Bastian Schick (1996) (PD) [a1].lnx
+02153C28 262144 Todd's Adventure in Slime World (1990) [o1].lnx
+0271B6E9 262144 Lexis (1999) (Songbird).lnx
+033D5225 262144 Baseball Heroes (1991).lnx
+03AF03C6 524288 Jimmy Conners Tennis (1991) [b2].lnx
+0483CD2A 262144 Awesome Golf (1991).lnx
+04A63F60 4559 Sound Demo by Bastian Schick (1997) (PD) [a1].lnx
+04B7EB75 11885 Chip8 Emulator Release 1 (2004) (PD).lnx
+04EEC3D9 262144 Hydra (1992) [b1].lnx
+0590A9E3 262144 Tournament Cyberball 2072 (1991).lnx
+0785C9F2 262144 Chip's Challenge (1989) [o1].lnx
+099C5B86 41512 Dungeon, The V.12 by Matthias Domin (1998) (PD).lnx
+0A761CA9 2824 C65 - Demo2 (1998) (PD).lnx
+0A8C01B9 403 IRQ Test by Bastian Schick (1998) (PD).lnx
+0B8159EC 12769 Mega Man Plus Demo (199x) (PD).lnx
+0C752B91 35119 Clicks! by Matthias Domin (2001) (PD).lnx
+0CDA1F28 262144 S.T.U.N. Runner (1991) [b1].lnx
+0D97505D 15350 Demo 6 by Bastian Schick (1996) (PD).lnx
+0DE85A1A 15850 T-Tris (1996) by Bastian Schick.lnx
+0DFE568F 1865 Font Test 2 by Bastian Schick (199x) (PD) [a1].lnx
+1091A268 262144 Lynx Casino (1992).lnx
+11C2F2D2 5487 Pong5 by Carl Forhan (1997) (PD).lnx
+12B2D022 537 Mini Demo 01 by Bastian Schick (1998) (PD).lnx
+13657705 262144 Switchblade II (1992).lnx
+139F301D 262144 Rampart (1991).lnx
+143A313E 262144 Bill & Ted's Excellent Adventure (1991).lnx
+146D9FB9 4910 MandelBrot Demo by Bastian Schick (1996) (PD).lnx
+147FA7DE 262144 Power Factor (1992) [b1].lnx
+14D38CA7 262144 Pinball Jam (1992).lnx
+156A4A4C 262144 Toki (1990).lnx
+176D61C6 5723 Sprite Ed by Bastian Schick (1996) (PD).lnx
+192BCD04 131072 Shanghai (1990).lnx
+19C5A7A5 262144 Checkered Flag (1991).lnx
+1AC56AC4 262144 Block Out (1990) [o1].lnx
+1AE6E455 196608 Zarlor Mercenary (1990) [b1].lnx
+1D508899 10235 Puzzler 2000 (Entertainer BGM) (1998) (PD).lnx
+1D9D8A5C 262144 Checkered Flag (1991) [b1].lnx
+1E9C3CD1 262144 RoadBlasters (1990) [b1].lnx
+20DBE5A2 1875 Font Test 2 by Bastian Schick (199x) (PD).lnx
+22D47D51 262144 Ninja Gaiden (1990).lnx
+2393135F 524288 Pit Fighter - The Ultimate Competition (1992).lnx
+2455B6CF 524288 Jimmy Conners Tennis (1991).lnx
+2566CAE3 5814 Fire (Fever) Demo by Bastian Schick (1997) (PD).lnx
+277F82C2 262144 Batman Returns (1992).lnx
+28ADA019 262144 Lynx Diagnostic Cart V0.02 (1989).lnx
+293F9DEC 3682 Raw by Bastian Schick (1997) (PD) [a1].lnx
+2DA7E2A8 131072 Super Asteroids & Missile Command (1995).lnx
+2E1378DD 5700 Sprite Ed by Bastian Schick (1996) (PD) [a1].lnx
+2EAA9BFD 262144 Blue Lightning (1989) [a1].lnx
+2F54810D 262144 Digidemo (199x) (PD).lnx
+30BECFCF 262144 Blue Lightning Demo (1989) [o1].lnx
+30F010AB 262144 Lemmings (1993) [b1].lnx
+30FEE726 262144 Battlezone 2000 (1996).lnx
+310DB748 7035 Sprite-Demo 4 by Matthias Domin (2000) (PD).lnx
+323AF126 262144 Marble Madness by Matthias Domin (1999) (PD).lnx
+331BCDC9 15636 T-Tris (1996) by Bastian Schick [a1].lnx
+332CC736 12197 256 Color Demo by Bastian Schick (1997) (PD).lnx
+333DAECE 262144 Bubble Trouble (1997) (Telegames).lnx
+33A7CE80 4578 Sound Demo by Bastian Schick (1997) (PD).lnx
+33BB74C7 262144 Dracula - The Undead (1991).lnx
+3450AB05 262144 Warbirds (1990) [o1].lnx
+34F4B5AB 262144 Ms. Pac-Man (1990) [a1].lnx
+360A1CE9 262144 Shadow of the Beast (1992) [b1].lnx
+372D8895 262111 Tetris (1996) [b2].lnx
+3908081A 537 Demo 1 by Bastian Schick (1996) (PD).lnx
+39732E90 262144 Viking Child (1991) [b1].lnx
+39B9B8CC 262144 Lemmings (1993).lnx
+3A215BF0 262144 Scrapyard Dog (1991) [b1].lnx
+3A7E4286 17866 Para Lemi! v004 (1997) (PD).lnx
+3CA0ED33 262144 Tetris (1996) [b1].lnx
+3CD75DF3 131072 Block Out (1990).lnx
+3FE25576 13457 Para Lemi! v003 (1997) (PD).lnx
+40934674 5022 C65 - Minimal (1998) (PD).lnx
+4161BB4A 131072 Basketbrawl (1992) [a1].lnx
+44E2908D 21774 StarDreamer - Docked (2002) (PD).lnx
+44EE8069 262144 Electrocop (1989) [o1].lnx
+44F39979 447 BRK Server Installer by Bastian Schick (1996) (PD) [a1].lnx
+459D95E4 4029 C65 - Demo3 (1998) (PD).lnx
+45EDB4D7 262144 Xenophobe (1990) [a2].lnx
+464B33B2 3701 Raw by Bastian Schick (1997) (PD) [a2].lnx
+46729AE6 262144 Battle Wheels (1993) (Beyond Games) [o1].lnx
+49169B17 826 Insert Game Screen by Bastian Schick (199x) (PD).lnx
+494CC568 131072 Gates of Zendocon, The (1989).lnx
+49D2EB22 262144 European Soccer Challenge (1993) (Telegames) [o1].lnx
+4AFFE501 10562 Puzzler 2000 (Invent13 BGM) (1998) (PD).lnx
+4BF87651 4898 Sprite-Demo 2 by Matthias Domin (2000) (PD).lnx
+4CDFBD57 131072 Paperboy (1990).lnx
+4DB4228E 41518 Dungeon, The V.11 by Matthias Domin (1998) (PD).lnx
+4DE61871 4382 Boing Demo (199x) (PD) [a1].lnx
+4E0FDCFB 2958 C65 - Mazedemo (1998) (PD).lnx
+4E22275F 262144 Steel Talons (1991) [b1].lnx
+4E36A035 10165 Lite (Fever) by Bastian Schick (1997) (PD).lnx
+4E3E4CB3 3290 Demo 4 by Bastian Schick (1996) (PD).lnx
+4ED4E861 4725 Puzzler 2000 V0.2 Demo (1998) (PD).lnx
+50122588 5480 Pong5 by Carl Forhan (1997) (PD) [a1].lnx
+50386CFA 262144 Dinolympics (1992).lnx
+540E9BB7 262144 Alien Vs Predator (Prototype) (1993) [!].lnx
+542659FD 262144 Kung Food (1992) [b1].lnx
+5598A4C9 262144 Dragnet (1995).lnx
+56AAF5F8 4813 Sprite-Demo 4 by Matthias Domin (2000) (PD) [a1].lnx
+577EB5AE 262144 Zarlor Mercenary (1990) [o1].lnx
+57D8F49B 9275 Circle and Tunnel Demo (199x) (PD).lnx
+58D5C19A 10727 Bubble Bobble V.2 Demo (199x) (PD).lnx
+59084E79 7876 Show King Tut by Bastian Schick (1996) (PD).lnx
+596FD81A 7860 Circle Draw Test (199x) (PD).lnx
+5A5E86CC 262144 Super Asteroids & Missile Command (1995) [o1].lnx
+5B074134 5033 Sprite-Demo 1 by Matthias Domin (2000) (PD).lnx
+5B2308ED 262144 Steel Talons (1991).lnx
+5C082DAB 23447 Chip8 Emulator Release 6 (2004) (PD).lnx
+5CF8BBF0 131072 Ishido - The Way of the Stones (1991).lnx
+5D1B9E3B 4945 Sprite-Demo 5 by Matthias Domin (2000) (PD).lnx
+5DBA792A 131072 Joust (1993) (Williams).lnx
+5E4DF4E4 262144 Switchblade II (1992) [b1].lnx
+5ECBD136 15342 Demo 6 by Bastian Schick (1996) (PD) [a1].lnx
+5F61183E 38965 Dungeon, The V.0x by Matthias Domin (1997) (PD).lnx
+5F958C32 6337 StarDreamer - Cutscene (2002) (PD).lnx
+63863BE6 416 IRQ Test by Bastian Schick (1998) (PD) [a1].lnx
+6439A8EE 262144 Shanghai (1990) [o1].lnx
+643D1C04 4753 C65 - Minimal (1998) (PD) [a1].lnx
+64E84BB0 4374 Demo 5 by Bastian Schick (1996) (PD).lnx
+64FF0CAD 4135 Micro Font Dumper by Bastian Schick (199x) (PD).lnx
+663C01F2 262144 Tetris (1996) [b3].lnx
+67E5BDBA 262144 Rygar - Legendary Warrior (1990).lnx
+685375CF 262144 NFL Football (1990) [b1].lnx
+6867E80C 262144 RoadBlasters (1990).lnx
+6907BF82 17958 Mini Demo 06 by Bastian Schick (1998) (PD).lnx
+690CAEB0 262144 Super Off-Road (1996) (Telegames).lnx
+69959A3B 262144 Road Riot 4WD (Beta) (1994).lnx
+6A5F53ED 131072 Chip's Challenge (1989).lnx
+6B6D9D30 262144 Turbo Sub (1991) [a1].lnx
+6BCEAA9C 131072 Eye of the Beholder (Prototype) (1990) (NuFX).lnx
+6D778383 262144 Gordo 106 - The Mutated Lab Monkey (1993) [b2].lnx
+6DA7CC00 524288 Pit Fighter - The Ultimate Competition (1992) [b1].lnx
+6DCC5C79 262144 Hard Drivin' (1993) [o1].lnx
+6DF63834 131072 Hard Drivin' (1993).lnx
+72DC49D7 10585 Super Sprint Title Screen Demo (2000) (PD).lnx
+74F0FC36 2793 C65 - Demo2 (1998) (PD) [a1].lnx
+75AD1173 10190 Puzzler 2000 (Air BGM) (1998) (PD).lnx
+761CCD17 262144 Dracula - The Undead (1991) [b1].lnx
+769D9ED0 262144 Pac-Land (1991) [o1].lnx
+779FAECE 131072 Battle Wheels (1993).lnx
+7A6049B5 131072 Robotron 2084 (1991) (Williams).lnx
+7ACD5E23 2966 C65 - Mazedemo (1998) (PD) [a1].lnx
+7B641963 262144 Dirty Larry - Renegade Cop (1992) [b1].lnx
+7BDADD44 262144 Clicks! Demo V6 by Matthias Domin (2001) (PD).lnx
+7DE3783A 131072 Ms. Pac-Man (1990).lnx
+7E039CC4 2498 Demo 2 by Bastian Schick (1996) (PD).lnx
+7E4B5945 131072 Fidelity Ultimate Chess Challenge (1991) (Telegames).lnx
+7EF5C041 4359 Show King Tut by Bastian Schick (1996) (PD) [a1].lnx
+7F0EC7AD 131072 Gauntlet - The Third Encounter (1990).lnx
+7F139864 262144 Rampage (1991) [b1].lnx
+811717A7 4697 Puzzler 2000 V.4x (Aug 15) (1998) (PD).lnx
+8146BEDA 20840 Krazy Ace Minature Golf (1997) (Telegames) [b3].lnx
+81B703CF 3095 C65 - Gfxtest (1998) (PD) [a1].lnx
+81DA358F 262144 Pinball Jam (1992) [b1].lnx
+82361E27 29081 StarDreamer - Flying (2002) (PD).lnx
+82D5D0DF 4368 Mini Demo 05 by Bastian Schick (1998) (PD).lnx
+8595C40B 262144 S.T.U.N. Runner (1991).lnx
+889EC57E 38535 Remnant Planar Wars 3D Beta (2000) (PD).lnx
+89AF234F 2606 C65 - Mandelbrot (1998) (PD).lnx
+89E2A595 262144 Xybots (1991).lnx
+8AB01683 131072 Ms. Pac-Man (1990) [b1].lnx
+8ABEAD65 4054 Lynx Lib Test Program by Matthias Domin (1997) (PD).lnx
+8D56828B 262144 Viking Child (1991).lnx
+8E5F5668 1896 Play Sound Sample by Bastian Schick (1996) (PD).lnx
+8E890608 5460 256 Color Mandelbrot Demo by Bastian Schick (1998) (PD) [a1].lnx
+8EFA4CB5 16422 StarDreamer - Intro (2002) (PD).lnx
+9034EE27 262144 Fat Bobby (1997) (Telegames).lnx
+91233794 262144 World Class Soccer (1992).lnx
+926A6F25 262144 Rampart (1991) [b1].lnx
+9480C028 4148 Check EEPROM by Bastian Schick (1996) (PD).lnx
+967CA345 261874 Krazy Ace Minature Golf (1997) (Telegames) [b1].lnx
+97501709 131072 Centipede (Prototype) (1987) (Shadowsoft).lnx
+982CCA4F 262144 Super Skweek (1991) [b1].lnx
+995F1EB3 172992 Ninja Gaiden III - The Ancient Ship of Doom (1993) [b1].lnx
+99C42034 262144 Power Factor (1992).lnx
+99F57FE2 19766 Snakebyte by Matthias Domin (1998) (PD).lnx
+9B5C4627 262144 Qix (1991) (Telegames) [o1].lnx
+9BAE6929 262144 Malibu Bikini Volleyball (1993) [b1].lnx
+9BC7CC03 11885 Chip8 Emulator Release 2 (2004) (PD).lnx
+9BED736D 131072 Xenophobe (1990) [a1].lnx
+9DF09761 790 Micro Font Data by Bastian Schick (1999) (PD).lnx
+9EE43B08 8463 Raycast Corridor by Matthias Domin (1998) (PD).lnx
+A08F0B59 131072 California Games (1991).lnx
+A1973918 262144 Crystal Mines II (1990) [o1].lnx
+A3DA285D 4286 TextOut Test Program 2 by Matthias Domin (1998) (PD).lnx
+A4B924D6 131072 Turbo Sub (1991).lnx
+A53649F1 262144 Klax (1990).lnx
+A7720568 26183 Para Lemi! v001 (1997) (PD).lnx
+A8E505E5 262144 Digidemo 2 (199x) (PD).lnx
+A955FAEF 524288 Ninja Gaiden III - The Ancient Ship of Doom (1993) [b2].lnx
+A96B08BA 262144 Hockey (1992) [b1].lnx
+AA50DD22 131072 Pac-Land (1991).lnx
+ABA6DA3D 262144 Malibu Bikini Volleyball (1993).lnx
+ABB0DDCF 3116 C65 - GFXTest (1998) (PD).lnx
+ABCF7789 262144 Rygar - Legendary Warrior (1990) [b1].lnx
+AC082945 262144 Baseball Heroes (1991) [b1].lnx
+AC564BAA 262144 Gauntlet - The Third Encounter (1990) [o1].lnx
+AE267E29 131072 Todd's Adventure in Slime World (1990).lnx
+AEC31BC3 5314 Sprite-Demo 3 by Matthias Domin (2000) (PD).lnx
+AEC474C8 131072 Crystal Mines II (1990).lnx
+AF552B7E 3910 C65 - Sprite (1998) (PD).lnx
+B02821FA 262144 Conquest of Zow (1996).lnx
+B0735CC2 7092 Cartshow by Matthias Domin (1998) (PD).lnx
+B0FBBDE2 3840 Boing Demo (199x) (PD) [a2].lnx
+B10B7C8E 262144 Rampage (1991).lnx
+B1C25EF1 262144 Loopz (Prototype) (1992) (Handmade Software).lnx
+B331E8EC 262144 Batman Returns (1992) [b1].lnx
+B5406A9A 131072 Xenophobe (1990) [a3].lnx
+B55E6139 7475 Circle Tunnel by Bastian Schick (1996) (PD).lnx
+B5C94576 12173 256 Color Demo by Bastian Schick (1997) (PD) [a1].lnx
+B6FE3DAD 4288 Boing Demo (199x) (PD) [a3].lnx
+B8F9BE69 262144 Fidelity Ultimate Chess Challenge (1991) (Telegames) [o1].lnx
+B946BA49 131072 Warbirds (1990).lnx
+B9881423 131072 Qix (1991) (Telegames).lnx
+B9AC1FE5 262144 Desert Strike - Return to the Gulf (1993) (Telegames).lnx
+BB76902E 13000 Para Lemi! v002 (1997) (PD).lnx
+BC0BDBC3 262054 World Class Soccer (1992) [b1].lnx
+BC3B9BB7 524288 Jimmy Conners Tennis (1991) [b1].lnx
+BCD10C3A 262144 Raiden (1997) (Telegames).lnx
+BD97116B 131072 Electrocop (1989).lnx
+BE166F3B 262144 Scrapyard Dog (1991).lnx
+BE7370E4 4168 Check EEPROM by Bastian Schick (1996) (PD) [a1].lnx
+BED5BA2B 262144 Krazy Ace Minature Golf (1997) (Telegames).lnx
+BFE36525 131072 Blue Lightning Demo (1989).lnx
+C18169F7 262144 Double Dragon (1993) (Telegames) [b1].lnx
+C2E14E9D 3979 EEPROM Test I2C (199x) (PD).lnx
+C32DFF68 262144 Paperboy (1990) [o1].lnx
+C3B03180 37726 Fighter V.2 Demo (2000) (PD).lnx
+C3FA0D4D 262144 Marlboro Go! (Prototype) (1993) (Digital Image).lnx
+C72FA98B 262144 Toki (1990) [b1].lnx
+C8B61FEE 16905 C65 - Demo0 (1998) (PD).lnx
+C96BEDC6 4888 MandelBrot Demo by Bastian Schick (1996) (PD) [a1].lnx
+CB27199D 131072 Zarlor Mercenary (1990).lnx
+CB4F387E 14559 Drawtest by Bastian Schick (199x) (PD).lnx
+CCAF3D49 55992 Marble Madness by Matthias Domin (1997) (PD).lnx
+CD1BD405 262144 Kung Food (1992).lnx
+CFD6E1C8 262144 Lynx Casino (1992) [b1].lnx
+D0514175 262144 Gates of Zendocon, The (1989) [o1].lnx
+D0EE9038 262144 Basketbrawl (1992).lnx
+D1DFF2B2 131072 Robo-Squash (1990).lnx
+D20A85FC 262144 Gordo 106 - The Mutated Lab Monkey (1993).lnx
+D3993971 3298 Mini Demo 04 by Bastian Schick (1998) (PD).lnx
+D41CE620 3984 C65 - Demo3 (1998) (PD) [a1].lnx
+D439DE0A 2496 Mini Demo 02 by Bastian Schick (1998) (PD).lnx
+D565FBB7 262144 Dirty Larry - Renegade Cop (1992).lnx
+D7130B2E 47562 Lode Runner (1996) (Kurt Olsen).lnx
+D80E7D52 262144 Ishido - The Way of the Stones (1991) [o1].lnx
+D8569327 262144 Robo-Squash (1990) [o1].lnx
+DAF587B1 131072 Blue Lightning (1989).lnx
+DB97E256 3090 Mini Demo 03 by Bastian Schick (1998) (PD).lnx
+DC09BF2F 3084 Demo 3 by Bastian Schick (1996) (PD).lnx
+DC1719C4 262144 Bill & Ted's Excellent Adventure (1991) [b1].lnx
+DDC6BFFF 27496 Para Lemi! v005 (1997) (PD).lnx
+DE7E2D22 3902 I2C EEPROM Test by Bastian Schick (1996) (PD).lnx
+DF22335E 2504 C65 - Demo1 (1998) (PD) [a1].lnx
+DFA1293B 262144 World Class Soccer (1992) [b2].lnx
+DFA61571 262144 Super Skweek (1991).lnx
+DFE41168 262144 APB - All Points Bulletin (1990) [b1].lnx
+E0A1EEA3 262144 Xenophobe (1990).lnx
+E2C4A044 4826 Logon by Bastian Schick (1996) (PD).lnx
+E3041C6C 262144 Hydra (1992).lnx
+E3399512 3426 Boing Demo (199x) (PD).lnx
+E3C8A5D7 19601 Chip8 Emulator Release 4 (2004) (PD).lnx
+E40388CF 262144 StarDreamer - Full Game (2002) (PD).lnx
+E4F262F3 262144 Xybots (1991) [b1].lnx
+E54B48BA 262144 Ninja Gaiden (1990) [b1].lnx
+E72A72A4 5023 Mines 2 by Bastian Schick (1996) (PD).lnx
+E7B83517 262144 Tournament Cyberball 2072 (1991) [b1].lnx
+E8B45707 262144 Hockey (1992).lnx
+EA6C6D7B 262144 Dinolympics (1992) [b1].lnx
+EABD3210 262144 Gordo 106 - The Mutated Lab Monkey (1993) [b1].lnx
+EB78BAA3 262144 Shadow of the Beast (1992).lnx
+EBA5E33D 22656 Chip8 Emulator Release 5 (2004) (PD).lnx
+EC5BBC61 131072 Unknown Game 'T-RES' (199x) [b1].lnx
+EE52EFAE 9186 Wuerfel 3 Demo (199x) (PD).lnx
+EE8A72B0 2535 C65 - Demo1 (1998) (PD).lnx
+EEBADBE6 262144 Klax (1990) [b1].lnx
+F3E3F811 524288 Ninja Gaiden III - The Ancient Ship of Doom (1993).lnx
+F4348E05 262144 Basketbrawl (1992) [b1].lnx
+F4991078 2602 C65 - Mandelbrot (1998) (PD) [a1].lnx
+F4AE42A1 262144 Joust (1993) (Williams) [o1].lnx
+F693C861 416 BRK Server Installer by Bastian Schick (1996) (PD).lnx
+F6F43C87 262144 Puzzler 2000 V.43 (Aug 26) (1998) (PD).lnx
+F6FB48FB 262144 APB - All Points Bulletin (1990).lnx
+F77F615F 15901 Mario Plus Demo (199x) (PD).lnx
+F83397F9 131072 European Soccer Challenge (1993) (Telegames).lnx
+F8D32D28 262144 Awesome Golf (1991) [b1].lnx
+F9660E4F 15421 Chip8 Emulator Release 3 (2004) (PD).lnx
+FB562789 131072 Krazy Ace Minature Golf (1997) (Telegames) [b2].lnx
+FBCDDA49 16862 C65 - Demo0 (1998) (PD) [a1].lnx
+FBFC0F05 262144 Double Dragon (1993) (Telegames).lnx
+FD8D6696 3920 C65 - Sprite (1998) (PD) [a1].lnx
+FDA3ED1C 46371 Stardreamer (2000) (PD).lnx
+FDFAF35E 17558 Ghouls 'n' Ghosts Plus V.2 Demo (199x) (PD).lnx
+FDFEA9DA 3709 Raw by Bastian Schick (1997) (PD).lnx
+FE50B5D0 262144 California Games (1991) [o1].lnx
+FF009B34 5487 256 Color Mandelbrot Demo by Bastian Schick (1998) (PD).lnx

@@ -59,6 +59,11 @@ pub(super) const fn mix(under: Pixel, over: Pixel, share: u32) -> Pixel {
     (even | odd).to_le_bytes()
 }
 
+/// A colour on its way from another, from 0 to 1.
+pub(super) fn tint(from: Pixel, to: Pixel, far: f32) -> Pixel {
+    mix(from, to, share((far * 255.0) as Opacity))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -39,35 +39,78 @@ pub fn size(bytes: u64) -> String {
     }
 }
 
-/// Sorts names as people do: 2 before 10, and without regard to capitals or signs in front.
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
-pub struct NaturalKey(Vec<Part>);
-
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
-enum Part {
-    /// Spaces and other signs come first, so that a name comes before longer ones that start with it.
-    Sign(char),
-    Number(u64),
-    Letter(char),
+/// Small letters and numbers without accents, with one space between words: what a search compares.
+#[must_use]
+pub fn plain(text: &str) -> String {
+    let mut plain = String::with_capacity(text.len());
+    for letter in text.chars().flat_map(char::to_lowercase) {
+        let letter = without_accent(letter);
+        if letter.is_alphanumeric() {
+            plain.push(letter);
+        } else if !matches!(letter, '\'' | '’') && !plain.ends_with(' ') && !plain.is_empty() {
+            plain.push(' ');
+        }
+    }
+    plain
 }
+
+const fn without_accent(letter: char) -> char {
+    match letter {
+        'à'..='å' | 'ā' | 'ă' | 'ą' => 'a',
+        'ç' | 'ć' | 'č' => 'c',
+        'è'..='ë' | 'ē' | 'ę' | 'ě' => 'e',
+        'ì'..='ï' | 'ī' => 'i',
+        'ñ' | 'ń' | 'ň' => 'n',
+        'ò'..='ö' | 'ø' | 'ō' | 'ő' => 'o',
+        'ś' | 'š' | 'ş' => 's',
+        'ù'..='ü' | 'ū' | 'ů' | 'ű' => 'u',
+        'ý' | 'ÿ' => 'y',
+        'ź' | 'ż' | 'ž' => 'z',
+        letter => letter,
+    }
+}
+
+/// Sorts names as people do: 2 before 10, and without regard to capitals or signs in front.
+///
+/// Bytes that sort like that by themselves, because comparing them is quick: a card may have 100,000 names.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct NaturalKey(Vec<u8>);
+
+/// Before a sign. Spaces and other signs come first, so that a name comes before longer ones that start with it.
+const SIGN: u8 = 1;
+/// Before a number of eight bytes. Letters have no mark: they are all higher than these two.
+const NUMBER: u8 = 2;
 
 impl NaturalKey {
     /// The key for a name.
     #[must_use]
     pub fn new(name: &str) -> Self {
         let is_sign = |letter: char| letter.is_ascii() && !letter.is_ascii_alphanumeric();
-        let mut parts = Vec::new();
-        for letter in name.trim_start_matches(is_sign).chars() {
-            match (letter.to_digit(10), parts.last_mut()) {
-                (Some(digit), Some(Part::Number(number))) => {
-                    *number = number.saturating_mul(10).saturating_add(digit.into());
-                }
-                (Some(digit), _) => parts.push(Part::Number(digit.into())),
-                (None, _) if is_sign(letter) => parts.push(Part::Sign(letter)),
-                (None, _) => parts.push(Part::Letter(letter.to_ascii_lowercase())),
+        let name = name.trim_start_matches(is_sign);
+        let mut key = Vec::with_capacity(name.len().saturating_mul(2));
+        let mut number = None;
+        for letter in name.chars() {
+            if let Some(digit) = letter.to_digit(10) {
+                let before: u64 = number.unwrap_or_default();
+                number = Some(before.saturating_mul(10).saturating_add(digit.into()));
+                continue;
             }
+            add_number(&mut key, number.take());
+            if is_sign(letter) {
+                key.push(SIGN);
+            }
+            let letter = letter.to_ascii_lowercase();
+            key.extend_from_slice(letter.encode_utf8(&mut [0; 4]).as_bytes());
         }
-        Self(parts)
+        add_number(&mut key, number);
+        Self(key)
+    }
+}
+
+fn add_number(key: &mut Vec<u8>, number: Option<u64>) {
+    if let Some(number) = number {
+        key.push(NUMBER);
+        key.extend(number.to_be_bytes());
     }
 }
 
@@ -97,9 +140,13 @@ mod tests {
         let sorted = [
             "'99 Cup",
             "Mega Man",
+            "Mega Man - Again",
             "Mega Man 2",
+            "Mega Man 2 - Again",
             "mega man 10",
+            "Mega Man 300",
             "Mega Man X",
+            "Mega Mania",
             "Pokémon",
         ];
         let mut names = sorted;

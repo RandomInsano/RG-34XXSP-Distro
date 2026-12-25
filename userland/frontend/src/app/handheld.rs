@@ -3,19 +3,21 @@
 use std::convert::Infallible;
 use std::io;
 use std::process::{Command, Stdio};
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{RecvTimeoutError, Sender};
+use std::sync::mpsc::{RecvTimeoutError, Sender, channel};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use super::{App, Display, Message, pictures};
+use super::company::{self, News};
+use super::{App, Display, Ending, Message, pictures};
 use crate::draw::canvas::Canvas;
 use crate::draw::shelf::Art;
 use crate::drive::Drive;
 use crate::key::{Action, Key};
 use crate::menu::request::{DriveState, Event};
+use crate::player::link::Signal;
 use crate::setup::Setup;
+use crate::sys::awake::Awake;
 use crate::sys::battery;
 use crate::sys::buttons::{Buttons, Change};
 use crate::sys::screen::Screen;
@@ -29,11 +31,28 @@ const REPEAT: Duration = Duration::from_millis(75);
 const SCREEN_TRIES: u32 = 50;
 const SCREEN_WAIT: Duration = Duration::from_millis(100);
 
+/// How long the last words stay.
+const FAREWELL: Duration = Duration::from_millis(2500);
+
+/// Who the buttons are for.
+enum Listener {
+    Menus,
+    /// A game is starting or has just ended.
+    Nobody,
+    Game(Sender<News>),
+}
+
+type SharedListener = Arc<Mutex<Listener>>;
+type SharedAwake = Arc<Mutex<Awake>>;
+
+fn lock<T>(shared: &Mutex<T>) -> MutexGuard<'_, T> {
+    shared.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
 /// The screen, unless a game has it.
 struct OwnScreen {
     screen: Option<Screen>,
-    /// Buttons that are pressed in a game are not meant for the menus.
-    is_playing: Arc<AtomicBool>,
+    listener: SharedListener,
 }
 
 /// Takes the screen as soon as nobody else has it.
@@ -50,7 +69,7 @@ pub(crate) fn open_screen() -> io::Result<Screen> {
 }
 
 impl OwnScreen {
-    fn show(&mut self, canvas: &Canvas) -> io::Result<()> {
+    fn put_up(&mut self, canvas: &Canvas) -> io::Result<()> {
         let Some(screen) = &mut self.screen else {
             return Ok(());
         };
@@ -61,14 +80,50 @@ impl OwnScreen {
 
 impl Display for OwnScreen {
     fn let_go(&mut self) {
-        self.is_playing.store(true, Ordering::Relaxed);
+        *lock(&self.listener) = Listener::Nobody;
         self.screen = None;
+    }
+
+    fn run(&mut self, command: Command) -> io::Result<Ending> {
+        let (sender, news) = channel();
+        *lock(&self.listener) = Listener::Game(sender.clone());
+        let ending = company::keep(command, (sender, &news));
+        *lock(&self.listener) = Listener::Nobody;
+        ending
     }
 
     fn take_back(&mut self) -> io::Result<()> {
         self.screen = Some(open_screen()?);
-        self.is_playing.store(false, Ordering::Relaxed);
+        *lock(&self.listener) = Listener::Menus;
         Ok(())
+    }
+
+    fn show(&mut self, canvas: &Canvas) -> io::Result<()> {
+        self.put_up(canvas)
+    }
+
+    fn sleep(&mut self) {
+        sleep();
+    }
+
+    fn switch_off(&mut self) -> io::Result<()> {
+        Command::new("poweroff").stdin(Stdio::null()).status()?;
+        thread::sleep(FAREWELL);
+        self.put_up(&Canvas::default())?;
+        // The system ends this program on its way.
+        loop {
+            thread::park();
+        }
+    }
+}
+
+/// Puts the handheld to sleep, and comes back when it is awake.
+pub(crate) fn sleep() {
+    let mut command = Command::new("rg-suspend");
+    match command.stdin(Stdio::null()).status() {
+        Ok(status) if status.success() => {}
+        Ok(status) => eprintln!("rg-front: rg-suspend ended with {status}"),
+        Err(error) => eprintln!("rg-front: rg-suspend: {error}"),
     }
 }
 
@@ -105,23 +160,25 @@ impl Held {
 pub(super) fn run(setup: Setup) -> io::Result<()> {
     let mut screen = OwnScreen {
         screen: Some(open_screen()?),
-        is_playing: Arc::default(),
+        listener: Arc::new(Mutex::new(Listener::Menus)),
     };
     let mut app = App::new(setup);
     let (sender, messages) = (app.sender.clone(), app.sender.clone());
     let (drive, art_drive) = (app.setup.drive.clone(), app.setup.drive.clone());
-    let is_playing = screen.is_playing.clone();
+    let listener = screen.listener.clone();
+    let awake = SharedAwake::default();
+    let looked_at = awake.clone();
     thread::spawn(move || {
         loop {
             // They may be gone for a moment, and come back.
-            let Err(error) = pass_on_buttons(&messages, &is_playing);
+            let Err(error) = pass_on_buttons(&messages, &listener, &awake);
             eprintln!("rg-front: buttons: {error}");
             thread::sleep(GLANCE);
         }
     });
     let watcher = sender.clone();
     let battery = app.setup.battery;
-    thread::spawn(move || watch(&drive, battery, &watcher));
+    thread::spawn(move || watch((&drive, battery), &looked_at, &watcher));
     let wanted = pictures::start(art_drive, sender);
     let start = Instant::now();
     let mut held = Held::default();
@@ -142,7 +199,7 @@ impl App {
             let _ = wanted.send(art);
         }
         if self.paint(start.elapsed()) {
-            screen.show(&self.canvas)?;
+            screen.put_up(&self.canvas)?;
         }
         Ok(())
     }
@@ -189,27 +246,60 @@ impl App {
     }
 }
 
-/// Passes on what happens to the buttons, until they are gone.
-fn pass_on_buttons(messages: &Sender<Message>, is_playing: &AtomicBool) -> io::Result<Infallible> {
+/// Passes on what happens to the buttons and sticks, until they are gone.
+fn pass_on_buttons(
+    messages: &Sender<Message>,
+    listener: &SharedListener,
+    awake: &SharedAwake,
+) -> io::Result<Infallible> {
     let mut buttons = Buttons::open()?;
+    let mut sticks = [0; 4];
     loop {
         buttons.wait()?;
+        let before = sticks;
         for change in buttons.changes()? {
-            let Change::Button(key, action) = change else {
-                continue;
-            };
-            if action == Action::Released || !is_playing.load(Ordering::Relaxed) {
-                let message = Message::Button(key, action);
-                messages.send(message).map_err(io::Error::other)?;
+            match change {
+                // This one woke the handheld up and does not ask for the menu.
+                Change::Button(Key::Power, _) if lock(awake).has_just_woken() => {}
+                Change::Button(key, action) => {
+                    let is_for_menus = pass_to_game(listener, Signal::Button(key, action));
+                    // The menus have to know when a button that was pressed there is let go in a game.
+                    if is_for_menus || action == Action::Released {
+                        let message = Message::Button(key, action);
+                        messages.send(message).map_err(io::Error::other)?;
+                    }
+                }
+                Change::Stick(place, far) => {
+                    if let Some(stick) = sticks.get_mut(place) {
+                        *stick = far;
+                    }
+                }
             }
+        }
+        if sticks != before {
+            pass_to_game(listener, Signal::Sticks(sticks));
         }
     }
 }
 
+/// Tells the game that runs, if there is one. Says whether the menus should know instead.
+fn pass_to_game(listener: &SharedListener, signal: Signal) -> bool {
+    match &*lock(listener) {
+        Listener::Menus => return true,
+        Listener::Nobody => {}
+        Listener::Game(news) => {
+            // An error means that it is ending right now.
+            let _ = news.send(News::Pass(signal));
+        }
+    }
+    false
+}
+
 /// Tells when the battery's level or the place of the games drive changes.
-fn watch(drive: &Drive, battery: Option<u8>, messages: &Sender<Message>) {
+fn watch((drive, battery): (&Drive, Option<u8>), awake: &SharedAwake, messages: &Sender<Message>) {
     let mut last = (None, None);
     loop {
+        lock(awake).look();
         let now = (Some(state_of(drive)), battery.or_else(battery::level));
         let told = [
             now.0.filter(|_| now.0 != last.0).map(Event::Drive),

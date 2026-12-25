@@ -5,8 +5,10 @@ use std::sync::Arc;
 
 use super::room::{Plays, Space};
 use crate::consoles::{Console, Emulator};
+use crate::copies::Finding;
 use crate::library::unpacked::UnpackedGames;
 use crate::library::{GameId, Library, Source};
+use crate::power::Off;
 use crate::saves::Saves;
 use crate::settings::Settings;
 
@@ -34,6 +36,8 @@ pub enum Request {
     DeleteSave(PathBuf),
     /// Play a game. The menus wait until it ends.
     Play(Box<Order>),
+    /// Put the handheld away. Always the last, as what was asked for before it has to be done by then.
+    Off(Off),
 }
 
 /// Tells one time of unpacking from the next.
@@ -101,10 +105,25 @@ pub enum Event {
     JobEnded(JobId, Result<Unpacking, Trouble>),
     /// The game that was asked for ended.
     GameEnded(GameId, Result<(), Trouble>),
+    /// A game was looked up in the lists of known copies. None if that could not be done.
+    Checked(Check, Option<Finding>),
     /// Where the games drive is now.
     Drive(DriveState),
     /// The battery's level in percent.
     Battery(Option<u8>),
+}
+
+/// A game to look up in the lists of known copies.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Check {
+    /// The game.
+    pub game: GameId,
+    /// Its console.
+    pub console: &'static Console,
+    /// The name of the version that is there.
+    pub version: String,
+    /// Where it comes from.
+    pub source: Source,
 }
 
 /// The games on the drive, with everything about them.
@@ -162,6 +181,8 @@ pub enum Trouble {
     NoEmulator,
     /// It ended by itself.
     Crashed,
+    /// It did not answer any more, and was closed.
+    Frozen,
 }
 
 /// Where the games drive is.

@@ -1,0 +1,452 @@
+004D5F01 2097152 Last Blade, The - Beyond the Destiny (J) [h2].ngc
+005D96CF 1048576 Cool Boarders Pocket by QQture (Hack).ngc
+0098C7B5 16152 Mr. Do! by Ivan Mackintosh (PD).ngc
+00DB0CBA 2097152 SNK Vs. Capcom - Card Fighters Clash - SNK Version (UE) [a1].ngc
+01B59756 4194304 SNK Vs. Capcom - The Match of The Millennium (W) [t2].ngc
+0399542F 524288 Manic Miner by Lindon Dodd (V0.2a_Alpha) (PD).ngc
+05FA3EB0 524288 Soreike! Hanafuda Doujyou (J).ngc
+064E86D3 524288 SFX for NGPC - Sound Generator by Ivan Mackintosh (PD) [o1].ngc
+067B170A 4194304 SNK Vs. Capcom - The Match of The Millennium (W) [a2].ngc
+06D54E81 1048576 Baseball Stars Color (W) [a2].ngc
+078901C1 2097152 Sonic The Hedgehog - Pocket Adventure (W) [h1].ngc
+081BE36C 4194304 Flavor's NGPC Multi-ROM V2.0BETA (Alt Games) (PD).ngc
+087F4392 4194304 Flavor's NGPC Multi-ROM V2.0BETA (PD).ngc
+093C3361 2097152 Faselei! (J) [t1] (HP,Money Maximum).ngc
+0A2A2F28 1048576 Real Casino Series - Neo Twenty One (W) [!].ngc
+0A5E65D8 524288 Multi Game Menu (V1.1) (PD).ngc
+0A7C32DF 1048576 Pachisuro Aruze Oogoku Pocket - E-Cup (J) [!].ngc
+0BD339D0 524288 Maze Demo by Jeff Siebold (V1.00) (PD).ngc
+0C4DAFE8 524288 Oekaki Puzzle (J) [a1].ngc
+0CA645A7 524288 Fuztris by Soft'n Fuzzy (V0.01) (PD).ngc
+0CD0BAB6 6206 Adventures of Gus and Rob, The by Mickey McMurray (V1) (PD).ngc
+0D1EEC8D 1048576 Cotton - Fantastic Night Dreams (As) [t1].ngc
+0D26DA20 131072 Pac-Man (W) [b1].ngc
+0D3642A2 21636 Neo Fantasy by Darek J Davis (PD).ngc
+0D47AA91 32768 3D Engine (V2) (PD).ngc
+0D888A3F 2097152 SNK Gals Fighters (UE) [a1].ngc
+0FA6636B 16384 Flavor's NGPC Multi-ROM V2.0_16MB_CRoller (PD).ngc
+1013F296 2097152 Samurai Shodown! 2 - Pocket Fighting Series (W) [h1].ngc
+1232E892 76803 SQRXZ (V20140306) (PD).ngc
+1257A91C 2097152 SNK Gals Fighters (U) [t2] (Physical Energy Diminished).ngc
+1265BF9B 2097152 Evolution - Eternal Dungeons (U) [T+Fre0.3_Fry].ngc
+12669A95 18288 Neo Yahtzee by Darek J Davis (V0.1) (PD).ngc
+129091BB 1048576 Puzzle Tsunagete Pon! 2 (J).ngc
+12A303EB 2097152 King of Fighters R-2 (W) [h2].ngc
+12AFACB0 2097152 Last Blade, The - Beyond the Destiny (J).ngc
+15956C87 4194304 SNK Vs. Capcom - The Match of The Millennium (W) [T+Chi1.02].ngp
+16344EA9 52709 HiColor Mini Slide by Thor (PD).ngc
+1644EA2D 2097152 Rockman Battle & Fighters (J) [t2] (Physical Energy Diminished).ngc
+1647F894 32768 Neo Centipede by Roger Bacon (V20010405) (PD).ngc
+16A98AC4 2097152 Rockman Battle & Fighters (J) (Demo Version).ngc
+16B0BE9B 2097152 Wrestling Madness (W) (Beta).ngc
+17903FCD 524287 Master of Syougi (J) [M][b1].ngp
+17F8E61E 2097152 King of Fighters R-2 (W) [!].ngc
+18B62676 524288 Koi Koi Mahjong (J) [b1].ngc
+1AC22E32 524288 Master of Syougi (J) [M][b2].ngp
+1AD270CE 524288 Simple Fractal by Tomasz Slanina (V1.0) (PD).ngc
+1B3BB511 2097152 Rockman Battle & Fighters (J) [T-Eng0.05_LFont].ngc
+1BAB21A4 2097152 Dark Arms - Beast Buster 1999 (W) [a4].ngc
+1BDD37A9 32768 Unnamed Jumpy Platform Game by Roger Bacon (V20010606) (PD).ngc
+1BF412F5 1048576 Cotton - Fantastic Night Dreams (As).ngc
+1C1DDBE3 1048576 Real Casino Series - Neo Baccarat (W) [b1].ngc
+1CBF7820 524288 Plink! by Soft'n Fuzzy (V0.00) (PD).ngc
+1DCEC4EA 131411 Pac-Man (PD).ngc
+1E51C3DE 2097152 SNK Vs. Capcom - Card Fighters Clash - Capcom Version (J) [a1].ngc
+1EA69DB1 1048576 Pachisuro Aruze Oogoku Pocket - Delsol 2 (J) [a1].ngc
+1F065D32 2008980 Movie Converter Template by Thor (PD).ngc
+1F0DB78A 524288 Tetris by Loic Julien (PD).ngc
+1F2872ED 524288 Master of Syougi Color (J) [!].ngc
+20794875 524288 Neo-Neo! Demo by Napalm (V1.1) (PD).ngc
+20E35DB6 2097152 King of Fighters R-2 (W) [a2].ngc
+20F09880 1048576 Pocket Reversi (UE).ngc
+21E8CC15 524288 Pac-Man (W) [!].ngc
+225FD7F9 1048576 Real Casino Series - Neo Dragon's Wild (W) (V11).ngc
+226C14CB 16384 Flavor's NGPC Multi-ROM V2.0_16MB (Menu Only) (PD).ngc
+22AAB454 1048576 Real Casino Series - Neo Baccarat (W) [!].ngc
+22AC8A4A 524288 Spacies by Jim Bagley (Newer) (PD).ngc
+2436B6AD 16777216 Super 12 in 1 [p1][!].ngc
+255E574F 524288 Mauru by Soft'n Fuzzy (V0.01) (PD).ngc
+2660BFC4 2097152 King of Fighters R-1 & Melon-chan no Seichou Nikki (J) (Beta).ngc
+267BA297 1048576 Nige-ron-pa (J) [T+Eng50%].ngc
+276840D4 43442 Dynamate by Thor (V1.0EMU) (PD).ngc
+281DE628 32768 Lights! by Roger Bacon (V1.1) (PD).ngc
+2882003F 524288 Pac-Man (W) [t2].ngc
+2A63B5A5 1048576 Real Casino Series - Neo Baccarat (W) (Prototype) [a1].ngc
+2B4575DF 9769 GIQ Export Sample by Raneko (PD).ngc
+2E09C592 35818 Neotris - The Grand Carnage Demo Screen by sleipnir (PD).ngc
+2E3008FF 1048576 Cool Boarders Pocket (W) [a1].ngc
+2F2DD18E 143697 Sodchess by Thor (V1.1.0) (PD).ngc
+2F6EB991 1048576 Real Casino Series - Neo Cherry Master Color (W) [a1].ngc
+2FC4623E 4194304 Densha De GO! 2 (J) (Beta).ngc
+2FDE4595 524288 Plink! by Soft'n Fuzzy (V0.01) (PD).ngc
+30057029 172691 Slideshow (Jan 17 2003) by Thor (PD).ngc
+301DCDE1 2097152 Metal Slug - 1st Mission (W) [a3].ngc
+3090B2FD 1048576 Puyo Pop (W) (V05).ngc
+316A0D90 524288 Multi Game Menu (V1.3) (PD).ngc
+317A66D2 2097152 Neo Turf Masters (W) [!].ngc
+328555AC 4194304 SNK Vs. Capcom - The Match of The Millennium (W) [a3].ngc
+32A50499 524288 Barbarian by Loic Julien (PD).ngc
+32A78F2B 2097152 Fatal Fury F-Contact - Pocket Fighting Series (W) [h2].ngc
+32DC2AA2 1048576 Infinity Cure (J) [!].ngc
+32E4696A 2097152 Samurai Shodown! - Pocket Fighting Series (W) [M][!].ngp
+33552BEE 32768 SFX for NGPC - Sound Generator by Ivan Mackintosh (PD).ngc
+33ADD5BD 1048576 NeoGeo Cup '98 (W) [M][!].ngp
+33D15824 2097152 Last Blade, The - Beyond the Destiny (J) [h1].ngc
+346F3C46 1048576 Pachisuro Aruze Oogoku Pocket - Dekahel (J) [!].ngc
+3479A823 8482 Barbarian Invaders by Chris Ahchay (V1.01) (PD).ngc
+3515B893 2097152 SNK Vs. Capcom - Card Fighters Clash - SNK Version - Single Full Card V2 (Hack) [T+Chi1.37].ngp
+356F0849 2097152 Sonic The Hedgehog - Pocket Adventure (W) [!].ngc
+35FFEDA2 2097152 Dark Arms - Beast Buster 1999 (W) [T+ChS_ITUJUNUSA].ngc
+373E9E15 2097152 Rockman Battle & Fighters (J) [T+Eng0.10].ngc
+37C22AC9 2097152 Last Blade, The - Beyond the Destiny (J) [a1].ngc
+37CAC3F1 2097152 SNK Vs. Capcom - Card Fighters Clash 2 - Expand Edition (J) [T+Eng5-03-08_CFC2TranslationTeam].ngc
+37E0285D 2097152 Kikouseki Unitron (J) [T+EngBeta(20130329)].ngc
+37E79AFC 524288 Puzzle Tsunagete Pon! (J) [M].ngp
+3807CE0B 62000 PocketRace by Thor (V0.04pre-alpha) (PD).ngc
+3807DF4F 1048576 Biomotor Unitron (UE) [!].ngc
+39A2D185 1048576 Pachisuro Aruze Oogoku Pocket - E-Cup (J) [a1].ngc
+3AAB4A11 1048576 NeoGeo Cup '98 Plus (W) [h1].ngc
+3AF91BDA 10125 DDRng - Framework by Xenophear2 (PD).ngc
+3BA84CC0 1048576 Puzzle Link 2 (UE) [a4].ngc
+3BD88669 1048576 Biomotor Unitron (J) [t1] (HPEP Diminished).ngc
+3C174B7C 9909 Unlimited Multidirectional Scrolling Sample by Thor (PD).ngc
+3C4AF4F5 2097152 Dive Alert - Rebecca Hen (J).ngc
+3C75807E 1917732 Gears of Fate (20090528) (PD).ngc
+3CC3E269 1048576 Nige-ron-pa (J) [!].ngc
+3EA164AA 2097162 Sonic The Hedgehog - Pocket Adventure (W) [o1].ngc
+3F592E99 1048576 Memories Off Pure (J).ngc
+3F82D6F7 2097152 Squall (PD).ngc
+3FDE2A47 524288 Maze Demo by Jeff Siebold (V1.01) (PD).ngc
+411C6C56 2097152 SNK Gals Fighters (UE) [a2].ngc
+4124EFFA 524288 Multi Game Menu (V1.4) (PD).ngc
+412BE1AA 32768 Solitaire by Ivan Mackintosh (V1.0) (PD).ngc
+4453E97D 2097152 King of Fighters R-1 (W) [M][a1][!].ngp
+453FA17F 524288 Pocket Reversi (UE) [b1].ngc
+45A1B70E 524288 Shufflepuck Cafe by Loic Julien (Beta 1) (PD).ngc
+4640235C 1048576 Crush Roller (W).ngc
+4754F626 4194304 SNK Vs. Capcom - The Match of The Millennium (W) [T+Bra0.5].ngc
+47722D50 2097152 King of Fighters R-2 (W) [T+ChS_Sky Union].ngc
+4781AE84 1048576 Baseball Stars (W) [M].ngp
+47E490A2 2097152 King of Fighters R-2 (W) [a1][!].ngc
+48450325 131262 MOD Player for NGPC Sample by Thor (PD).ngc
+488D55CE 524288 Multi Game Menu (V1.2) (PD).ngc
+4939F933 1048576 Melon-chan no Seichou Nikki (J) [M].ngp
+49DB867E 1802 Lines, Triangles and Points. First Step for 3D by Thor (PD).ngc
+4A41A56E 2097152 SNK Vs. Capcom - Card Fighters Clash (J) (Beta).ngc
+4ACCF109 16733 Juno First (PD).ngc
+4B1EED05 524288 Pocket Tennis - Pocket Sports Series (W) [M][a1].ngp
+4B687E99 32768 Mines by Ivan Mackintosh (V1.0) (PD).ngc
+4C0F5AA5 4194304 SNK Vs. Capcom - The Match of The Millennium (W) [T+Bra0.5][a1].ngc
+4C2160BC 1048576 Bust-A-Move Pocket (UE) (Prototype) [a1].ngc
+4C9A92BD 2097152 Densetsu no Ogre Battle (J) [T+ChS0.5_Wong].ngp
+4D5AF0BA 39753 Puzzle Gems by Thor (V1.0) (PD).ngc
+4D8D27F0 2097152 Cool Cool Jam SAMPLE (U).ngc
+4DA8A1C0 1048576 Party Mail (J).ngc
+4DB0AB6C 1048576 Bikkuriman 2000 - Viva! Pocket Festiva! (J) [a1].ngc
+4DB31639 2097152 SNK Vs. Capcom - Card Fighters Clash 2 - Expand Edition (J) [T-EngV14.12.01].ngc
+4E3191C6 2097152 Dark Arms - Beast Buster 1999 (W) [T+Chi].ngc
+4F7FB156 2097152 Samurai Shodown! 2 - Pocket Fighting Series (W) [!].ngc
+4F9DCBFE 22279 NG Collector by Sebastian Mihai (PD).ngc
+4FA631F9 184947 Slideshow (Jan 23 2003) by Thor (PD).ngc
+4FDA5D8A 2097152 Cool Cool Jam (J) [!].ngc
+4FF91807 2097152 Metal Slug - 1st Mission (W).ngc
+5131C5DC 524288 Multi Game Menu (V1.0) (PD).ngc
+524DA4E7 2097152 Samurai Shodown! 2 - Pocket Fighting Series (W) [h2].ngc
+533EBB53 4194304 SNK Vs. Capcom - The Match of The Millennium (W) [T+Chi_JIAN TI&YULIANGMAX].ngc
+54A598A8 16594 PDROMS.com Compo 2.5 Trailer by Torlus (PD).ngc
+5687C83A 4194304 SNK Vs. Capcom - The Match of The Millennium (W) [T+ChS_YULIANGMAX&Sky Alliance].ngc
+57B26210 2097152 King of Fighters R-2 (W) [a4].ngc
+58ABA4C6 524288 V-Font by Soft'n Fuzzy (V0.01) (PD).ngc
+5912804E 524288 Fantasy World Dizzy Pocket by Soft'n Fuzzy (V0.02) (PD).ngc
+59AB1E0F 524288 Oekaki Puzzle (J).ngc
+5A053559 2097152 Neo DerbyChamp (J).ngc
+5A47ED01 32768 NeoGeo Pocket TLCS-900-H Prefetch Instruction Queue Tests (PD).ngc
+5C067579 1048576 Real Casino Series - Neo Cherry Master (W) [M][!].ngp
+5C1B9B68 131072 Anime Video (PD).ngc
+5C649D1E 1048576 Puyo Pop (W) (V06).ngc
+5D028C99 1048576 Real Casino Series - Neo Dragon's Wild (W) (V13) [!].ngc
+5DB6CB98 1048576 Puzzle Link 2 (UE) [a1].ngc
+5F3D51CB 2097152 Metal Slug - 2nd Mission (J) (Trial Version).ngc
+615F1F2F 524288 Puzzle Tsunagete Pon! Color (J).ngc
+61B14431 1910804 Bomberman by Thor (V1.1) (PD).ngc
+61D44AC1 14785 Robotron 2084 (PD).ngc
+6200C65E 1048576 Crush Roller (W) [a1].ngc
+622176CE 2097152 Sonic The Hedgehog - Pocket Adventure (W) (Demo Version).ngc
+6232DF8D 65536 Neo Geo Pocket BIOS (J).bin
+62AD82BA 32768 Unnamed Jumpy Platform Game by Roger Bacon (V20010418) (PD).ngc
+641CD839 1048576 Real Casino Series - Neo Twenty One (W) [t1] (Button for a License).ngc
+66432BF3 2105951 Cool Cool Jam (J) [b1].ngc
+66B24DE1 32768 Jumpy! by Monkey Heeded Software (PD).ngc
+67E6DC56 1048576 Picture Puzzle (UE) [!].ngc
+67F923D2 2097152 Cool Cool Jam (J) [b3].ngc
+680E2D26 2097152 Rockman Battle & Fighters (J) [T-Eng0.05_SFont].ngc
+68242322 524288 Thieves by Ivan Mackintosh (V1.0) (PD).ngc
+687C6865 2097152 SNK Vs. Capcom - Card Fighters Clash - SNK Version - Single Full Card no Shop Content V3 (Hack) [T+Chi1.39].ngp
+694CE2DC 1048576 Magical Drop Pocket (J) [a1].ngc
+6A9FFA47 2097152 SNK Gals Fighters (J).ngc
+6BC678D2 2097152 King of Fighters R-2 (W) [T+Chi_JIAN TI].ngc
+6BD202E6 165153 Movie Player Sample by Thor (PD).ngc
+6BDAA16C 524288 Mersenne Twister Random Number Generator (PD).ngc
+6C465716 1048576 Magical Drop Pocket (J).ngc
+6C7BE6B4 524288 Pac-Man (W) [T+Fre1.0_J-Yann].ngc
+6D7AE8B3 524288 Trail Blazer by Soft'n Fuzzy (V0.01) (PD).ngc
+6DF986A3 2097152 Ganbare NeoPoke Kun (J).ngc
+6DFE2A72 131072 Pac-Man (W) [b1][T+Bra_Nenhum].ngc
+6E2FD9A6 1048576 Real Casino Series - Neo Mystery Bonus (W) [a1].ngc
+6EEB6F40 65536 Neo Geo Pocket Color BIOS (JE).bin
+6F353F34 2097152 Dark Arms - Beast Buster 1999 (W) [!].ngc
+6FE5939C 8473 Barbarian Invaders by Chris Ahchay (PD) [a1].ngc
+6FF31827 524288 Pac-Man (W) [t3] (Lives).ngc
+70340F30 525178 Delta Warp (J) [b1].ngc
+7065295C 2097152 SNK Vs. Capcom - Card Fighters Clash - SNK Version (J).ngc
+709C35D6 2097152 SNK Gals Fighters (J) [t1] (Button to Increase Blood).ngc
+70F69290 12917 Dodger by Ivan Mackintosh (PD).ngc
+720266FB 2097152 SNK Gals Fighters by DDJ (Hack).ngc
+72184DE7 1048576 Magical Drop Pocket (UE).ngc
+72A34C84 2097152 Sonic The Hedgehog - Pocket Adventure (J) (Demo Version).ngc
+74454050 1048576 Baseball Stars Color (W) [h1].ngc
+760C1B3D 1048576 Magical Drop Pocket (UE) [a1].ngc
+76544C97 2097152 King of Fighters R-2 (W) (Trial Version 2).ngc
+7712F82D 1048576 Magical Drop Pocket (UE) [a2].ngc
+779E8581 2097152 Metal Slug - 1st Mission (W) [T+ChS_cholera&Sky Alliance].ngc
+77BCF6A5 524288 Uridium by Soft'n Fuzzy (V0.01) (PD).ngc
+77CAA548 2097152 Dark Arms - Beast Buster 1999 (W) [a3].ngc
+77E37BAC 2097152 King of Fighters, The - Battle De Paradise (J) [!].ngc
+78369628 2097152 Last Blade, The - Beyond the Destiny (UE) [T+Bra].ngc
+78A1361D 1048576 Bust-A-Move Pocket (UE) (Prototype).ngc
+78ACDBCB 524288 Prize Game - PP-AA01 Pusher Program (J).ngc
+78C21B5E 524288 Dokodemo Mahjong (J).ngc
+79620C3F 1048576 Shanghai Mini (W) (Prototype1).ngc
+7993E090 2097152 King of Fighters R-2 - Clark H (Hack).ngc
+7A2D7635 1048576 Bikkuriman 2000 - Viva! Pocket Festiva! (J).ngc
+7AC81E19 2097152 Samurai Shodown! - Pocket Fighting Series (W) [M][t1] (Button to Increase Blood).ngp
+7B23AF97 524288 Manic Miner by Lindon Dodd (V1.0) (PD).ngc
+7B628E3B 196608 Columns by Thor (PD).ngc
+7B629561 2097152 Rockman Battle & Fighters (J) [h1].ngc
+7F1779CD 1048576 Dynamite Slugger (J).ngc
+7FA2059E 2097152 King of Fighters R-2 (W) [a3].ngc
+80880498 1048576 Real Casino Series - Neo Baccarat (W) (Prototype).ngc
+80CE137B 2097152 SNK Vs. Capcom - Card Fighters Clash - Capcom Version (UE).ngc
+814E3A74 18007 MAXIDEMO (PD).ngc
+82510AA9 524288 Snake by Ivan Mackintosh (V1.2) (PD) [a1].ngc
+82AFA59B 39982 Pocketron by Torlus (V1.00) (PD).ngc
+8317834C 32768 SFX for NGPC - Example by Ivan Mackintosh (PD).ngc
+833F9C22 1048576 Cool Boarders Pocket (W).ngc
+83C42BDC 524288 Picture Puzzle (UE) [a1].ngc
+83DB5772 2097152 Dive Alert - Becky's Version (UE).ngc
+83EE9E3C 1048576 Real Casino Series - Neo Dragon's Wild (W) (V13) [a1].ngc
+843E6704 524288 Pac-Man (W) [T+Bra_Nenhum].ngc
+84580D66 2097152 Kikouseki Unitron (J).ngc
+84BA2760 1985809 Movie Player by Thor (PD).ngc
+84E01ED7 2097152 Fatal Fury F-Contact - Pocket Fighting Series (W) [h1].ngc
+85A6FCDA 1048576 Real Casino Series - Neo Twenty One (W) [a1].ngc
+85C7FB12 1048576 Multi Game Menu (V1.5) (PD).ngc
+85FE6AE3 1048576 Bust-A-Move Pocket (UE).ngc
+86BD2C54 2097152 Super Real Mahjong (J) [t1].ngc
+86D81B9E 44261 Dynamate by Thor (V1.1) (PD).ngc
+89410850 524288 Pocket Tennis - Pocket Sports Series (W) [M][!].ngp
+8A58F332 2964 Snake by Ivan Mackintosh (V1.0) (PD).ngc
+8A5F1646 2097152 Faselei! (UE) [T+Fre60%-v1_J-Yann].ngc
+8A88C50F 1048576 Pachisuro Aruze Oogoku Pocket - Ohanabi (J) [!].ngc
+8ADED757 2097152 Metal Slug - 1st Mission (W) [T+Chi][a1].ngc
+8AE2E7E4 1048576 NeoGeo Cup '98 (W) [M][a1].ngp
+8B1647D4 2097152 Metal Slug - 2nd Mission (W) (Beta).ngc
+8BD9C11F 2097152 Dark Arms - Beast Buster 1999 (W) [a2].ngc
+8CCB46A0 32768 Maze Demo by Jeff Siebold (V1.04_Bung) (PD).ngc
+8D0610AC 524288 Puzzle Link (UE) [a1].ngc
+8D3E6986 850488 MIX! (V1.0) (PD).ngc
+8D4BDA47 1048576 Magical Drop Pocket (J) (Beta) [a1].ngc
+8F585838 2097152 Faselei! (J).ngc
+8FE24B7C 11136 Neo-Neo! Demo by Napalm (V1.0) (PD).ngc
+90732D53 1048576 Shanghai Mini (W).ngc
+920AF0ED 1048576 Shanghai Mini (W) (Prototype2).ngc
+9217159B 2097152 SNK Vs. Capcom - Card Fighters Clash - Capcom Version (J).ngc
+9226E2F3 524288 Hardware Test (PD).ngc
+925FA626 524288 Neo-Neo! Demo by Napalm (V1.1updated) (PD).ngc
+939A9912 1048576 Real Casino Series - Neo Cherry Master Color (W) (Beta).ngc
+9401D9EB 2097197 Sonic The Hedgehog - Pocket Adventure (W) [o4].ngc
+94B63A97 2097152 SNK Vs. Capcom - Card Fighters Clash - SNK Version (UE).ngc
+94B8DEEF 56947 PocketRace by Thor (V0.03pre-alpha) (PD).ngc
+94FCFD1E 2097152 Last Blade, The - Beyond the Destiny (UE) [!].ngc
+9534D656 2105947 Cool Cool Jam (J) [b2].ngc
+960025C8 2097152 Rockman Battle & Fighters (J) [t1] (Button to Increase Blood).ngc
+96DC29F6 32768 Thieves (Bung Comp Entry) by Ivan Mackintosh (PD).ngc
+96DDFBE3 1048576 Pachi-slot Aruze Oukoku Porcano 2 (J) [!].ngc
+970C6A99 1048576 Biomotor Unitron (UE) [a1].ngc
+97C58FD0 32768 Diamond Run by Ivan Mackintosh (PD).ngc
+98ACC37A 1048576 Puzzle Tsunagete Pon! 2 (J) [a1].ngc
+9A2CFEF9 2097152 Neo Turf Masters (W) [a1].ngc
+9B73EB8B 131072 Pac-Man (W) [b1][T+Fre_J-Yann].ngc
+9C358064 3559 Bitmap Demo (PD).ngc
+9C6AF2C9 2097212 Sonic The Hedgehog - Pocket Adventure (W) [o3].ngc
+9C861E49 2097152 Rockman Battle & Fighters (J) [!].ngc
+9CE52B28 4194304 Metal Slug - 2nd Mission (W) [a1].ngc
+9D0872C1 524288 NeoDaleks! by Harry Dodgson (V2.0) (PD).ngc
+9D53B46B 2097152 SNK Vs. Capcom - Card Fighters Clash - SNK Version - Single Full Card V3 (Hack) [T+Chi1.39].ngp
+9DB398D3 2097152 King of Fighters R-1 by Tintin Machine (Hack).ngp
+9DCA6ED6 2097152 Neo Turf Masters (J) (Demo Version).ngc
+9E829B0D 1048576 Real Casino Series - Neo Twenty One (W) [a3].ngc
+9F3F5261 524288 TPaint (PD).ngc
+9F8EA963 1048576 Real Casino Series - Neo Dragon's Wild (W) (V13) [t1] (Button for a License).ngc
+9FD643EC 32768 Starfield Array Test by Roger Bacon (PD).ngc
+9FE98B78 1048576 Magical Drop Pocket (UE) [a3].ngc
+A0C0B407 1048576 Puzzle Link 2 (UE) [a2].ngc
+A0C24BFF 32768 Mr. Do! by Ivan Mackintosh (Demo) (PD).ngc
+A0C26F9B 524288 Pachisuro Aruze Oogoku Pocket - Hanabi (J) (V1.04) [!].ngc
+A1E46C55 524288 Snake by Ivan Mackintosh (V1.1) (PD).ngc
+A1F87BE6 2097179 Sonic The Hedgehog - Pocket Adventure (W) [o2].ngc
+A24DE9D1 14308 Same Game (PD).ngc
+A2BEA42D 2097152 King of Fighters R-1 (W) [M][h1].ngp
+A3A1DC4D 1572864 Flavor's NGPC Multi-ROM V1.0 (PD).ngc
+A3C89788 524288 Delta Warp (J) (Demo).ngc
+A3DD47C1 4194304 Metal Slug - 2nd Mission by DJJ (Hack).ngc
+A43C8C84 524288 Delta Warp (J) [b2].ngc
+A50390BC 2097152 Metal Slug - 1st Mission (W) [T+Chi_JIAN TI].ngc
+A52E1C82 2097152 Mezase! Kanji Ou (J) [a1].ngc
+A5FF9293 1048576 Cotton - Fantastic Night Dreams (J) [t1].ngc
+A674C3A5 1048576 Crush Roller (W) [a2].ngc
+A6DCA584 1048576 Real Casino Series - Neo Cherry Master Color (W) [!].ngc
+A73D7471 8470 Barbarian Invaders by Chris Ahchay (PD).ngc
+A7926E90 1048576 Memories Off Pure (J) [a1].ngc
+A7CF3FBE 1048576 Real Casino Series - Neo Twenty One (W) [a2].ngc
+A8ADDE81 2097152 Last Blade, The - Beyond the Destiny (J) [a2].ngc
+A9119B5A 2097152 Fatal Fury F-Contact - Pocket Fighting Series (W) [!].ngc
+ABFC15D8 1048576 Delta Warp (J) (Demo) [o1].ngc
+AC549144 4194304 Metal Slug - 2nd Mission (W) [!].ngc
+ADD4FDFF 524288 Delta Warp (J) [!].ngc
+AE2403E1 524288 Pac-Man (W) [T+Fre_J-Yann].ngc
+AE32BC39 2097152 Flavor's NGPC Multi-ROM V2.0_16MB (PD).ngc
+AEA26747 2097152 Fatal Fury F-Contact - Pocket Fighting Series (W) [h3].ngc
+AEBC149B 2097152 Cool Cool Jam (J) [b4].ngc
+B02C2BE7 2097152 SNK Gals Fighters (UE) [!].ngc
+B0C77197 1265664 King of Fighters R-1 & Melon-chan no Seichou Nikki (J) (Beta) [b1].ngc
+B173030A 4194304 SNK Vs. Capcom - The Match of The Millennium (W) [!].ngc
+B3ED231E 65536 Invaders by Tomasz Slanina (PD).ngc
+B51C3EBA 524288 Koi Koi Mahjong (J) [!].ngc
+B5A27052 32768 Syko War (Bung Comp Entry) by Mike Kasprzak (PD).ngc
+B783C372 2097152 Big Bang Pro Wrestling (W) [!].ngc
+B7C6CF0A 1494817 Another Day in Hell by Thor & Iceman (V1.1) (PD).ngc
+B82F96B8 1494933 Another Day in Hell by Thor & Iceman (PD).ngc
+B8A12409 1048576 Cotton - Fantastic Night Dreams (J).ngc
+B8FB208E 2097152 Gambare NeoPoke Kun (J) [t1].ngc
+B96CFE67 131072 Music Demo 1 by Ivan Mackintosh (PD).ngc
+B97461D7 114494 HiColor Demo by Thor (NEOPOP Version) (PD).ngc
+B98B498A 1048576 Pachisuro Aruze Oogoku Pocket - Delsol 2 (J) [!].ngc
+B98D1D40 131072 Pac-Man (W) [b2].ngc
+BA074BF6 19936 NGPC War (PD).ngc
+BA28AF89 4194304 SNK Vs. Capcom - The Match of The Millennium (W) [a1][!].ngc
+BA9CA21C 1048576 Puzzle Link 2 (UE) [a3].ngc
+BB10FE5C 2097152 King of Fighters R-2 (W) [a5].ngc
+BB16B99A 2097152 King of Fighters R-2 (W) [h1].ngc
+BC984B68 32768 Maze Demo by Jeff Siebold (V1.05) (PD).ngc
+BE47E531 2097152 Evolution - Eternal Dungeons (U).ngc
+BE4CE66B 4194304 SNK Vs. Capcom - The Match of The Millennium (W) [a4].ngc
+BEB77CCB 2097152 SNK Vs. Capcom - Card Fighters Clash - SNK Version (UE) [T+Bra1.00_Maggot].ngp
+BF6AC01B 32768 Lights! by Roger Bacon (V1.0) (PD).ngc
+BFEDEF8B 4194304 SNK Vs. Capcom - The Match of The Millennium (W) [t1].ngc
+C01AB061 1048576 Baseball Stars Color (W) [h2].ngc
+C0DA4FE9 1048576 NeoGeo Cup '98 Plus (W).ngc
+C213941D 2097152 Dive Alert - Burn Hen (J).ngc
+C2C5BCB4 2097152 Metal Slug - 1st Mission (W) [T+Chi].ngc
+C2EE1EE5 2097152 Pocket Love If (J).ngc
+C3C9992E 2097152 Mezase! Kanji Ou (J).ngc
+C3D6B28B 1048576 Pachinko Hissyou Guide Pocket Parlor (J).ngc
+C3F3E83C 524288 Puzzle Tsunagete Pon! Color (J) [a1].ngc
+C4EFEC1C 524288 Olaf Loic Julien (PD).ngc
+C55A08FA 2097152 King of Fighters R-2 (J) (Trial Version).ngc
+C56EF8C3 524288 Pachisuro Azuze Oogoku Pocket - Azteca (J).ngc
+C6E620C3 2097152 Super Real Mahjong (J) [!].ngc
+C6FB900F 1048576 Biomotor Unitron (J) (Demo Version).ngc
+C88AE86F 30521 Joust by Chris Ahchay (PD).ngc
+C94B173A 1048576 Puzzle Bobble Mini (JE) (V9).ngc
+C9551049 2097152 CPU Test by Judge_ (PD).ngc
+C95E1C90 2097152 SNK Vs. Capcom - Card Fighters Clash 2 - Expand Edition (J) [T-Eng3-19-08fixed_CFC2TranslationTeam].ngc
+C9C631CA 2097152 Cool Cool Jam (J) [T+Eng10%].ngc
+CB42CFA4 1048576 Melon-chan no Seichou Nikki (J) [M][a1].ngp
+CCBCFDA7 2097152 SNK Vs. Capcom - Card Fighters Clash 2 - Expand Edition (J) [!].ngc
+CD46BACB 32768 Timer by Ivan Mackintosh (PD).ngc
+CDB86B66 2097152 Neo Turf Masters (W) [a3].ngc
+CDCE60E3 4194304 Densha De GO! 2 (J) [a1].ngc
+CE09F534 524288 Puzzle Tsunagete Pon! (J) [M][a1].ngp
+CED44373 2097152 Gambare NeoPoke Kun (J) [h1].ngc
+CEE86997 1048576 Biomotor Unitron (J) [t2] (Maximum HPEP,Money Diminished).ngc
+CF793F75 131072 Pac-Man (W) [a1][!].ngc
+CF8CF360 2097152 Chaos 89 (PD).ngc
+CFD1C8F2 524288 Pachisuro Aruze Oogoku Pocket - Hanabi (J) (V1.02) [!].ngc
+D00EC8E1 2097152 King of Fighters R-1 (W) [M][a2][!].ngp
+D0473581 2097152 Dark Arms - Beast Buster 1999 (W) [a1][!].ngc
+D356E6F8 2097152 Samurai Shodown! 2 - Pocket Fighting Series (W) [a1].ngc
+D46CBC54 524288 Pachisuro Aruze Oogoku Pocket - Ward of Lights (J) [a1].ngc
+D5CED9E9 4194304 Densha De GO! 2 (J).ngc
+D76646AF 524288 NeoGeo Clock Demo (V000524) (PD).ngc
+D76F1A47 1048576 Magical Drop Pocket (J) (Beta).ngc
+D7BE6F2D 12398 Spacies by Jim Bagley (PD).ngc
+D8590B96 524288 Pocket Tennis Color - Pocket Sports Series (W) [!].ngc
+D9817A88 2097152 Dive Alert - Burn Hen (J) (Prototype).ngc
+DA00865A 2097152 Metal Slug - 1st Mission (W) [a1].ngc
+DA66AF99 945140 Cotton - Fantastic Night Dreams Trainer Menu by Capital (PD).ngc
+DA6F09EE 524288 Maze Demo by Jeff Siebold (V1.02) (PD).ngc
+DA7890CA 524288 Snake by Ivan Mackintosh (V1.2) (PD).ngc
+DA7EAA83 2097152 King of Fighters R-2 (W) [b1].ngc
+DB4D2B6E 2097152 SNK Vs. Capcom - Card Fighters Clash - SNK Version (J) [T+Chi1.2fix_JIAN TI].ngc
+DCE366BE 16384 Flavor's NGPC Multi-ROM V2.0BETA (Menu Only) (PD).ngc
+DCEB7E11 2097152 King of Fighters R-1 (W) [M][!].ngp
+DDE08335 2097152 Mizuki Shigeru Youkai Shashin Kan (J).ngc
+DEE47506 45056 Real Casino Series - Neo Cherry Master Color (W) (Beta) [b1].ngc
+DFD9D777 32768 Blocks by Ivan Mackintosh (PD).ngc
+E006F42F 2097152 Evolution (J).ngc
+E0E853DD 2097152 Neo Turf Masters (W) [a2].ngc
+E0EE83B4 4194304 SNK Vs. Capcom - The Match of The Millennium (W) [b1].ngc
+E13DDFA7 32768 Neo Centipede by Roger Bacon (V20010513) (PD).ngc
+E1A1A027 524288 Manic Miner by Lindon Dodd (V0.1g_Alpha) (PD).ngc
+E28FEF94 1048576 Baseball Stars Color (W) [a1][!].ngc
+E29CDBAE 8361 Adventures of Gus and Rob, The by Mickey McMurray (V2) (PD).ngc
+E2A09BB7 1048576 Puzzle Link 2 (UE) [!].ngc
+E3AE79C0 2097152 King of Fighters R-2 (W) (Trial Version).ngc
+E3B72940 524288 Pac-Man (W) [a2][!].ngc
+E3D9F38E 1048576 Puzzle Bobble Mini (JE) (V9) [a1].ngc
+E3E35D99 114341 HiColor Demo by Thor (Hardware Version) (PD).ngc
+E42D33AD 2097152 SNK Vs. Capcom - Card Fighters Clash - Capcom Version (UE) [T+Bra1.00_Maggot].ngp
+E4C559C7 20684 Flight of Ares by Drakonite (PD).ngc
+E69A6C36 524288 Mainreg Test (PD).ngc
+E69EAE3E 1048576 Puzzle Bobble Mini (JE) (V10) [!].ngc
+E705E30E 2097152 Faselei! (UE).ngc
+E70E3F1A 2097152 SNK Vs. Capcom - Card Fighters Clash - SNK Supporter Version (J) (Beta).ngc
+E79DC5B3 1048576 Real Casino Series - Neo Mystery Bonus (W) [!].ngc
+E7E5D6E8 2097152 Fatal Fury F-Contact - Pocket Fighting Series (W) [a1].ngc
+E9816E43 524288 Pachisuro Aruze Oogoku Pocket - Ward of Lights (J).ngc
+EADDE56A 524288 Pac-Man (W) [t1].ngc
+EC1BB549 442759 Sodchess by Thor (V1.0.2) (PD).ngc
+EC896DFD 524288 Fantasy World Dizzy Pocket by Soft'n Fuzzy (V0.01) (PD).ngc
+ECEE99F3 1048576 Biomotor Unitron (J).ngc
+EE2D7AB0 524288 Hi-Colour by Soft'n Fuzzy (PD).ngc
+EEEEFD6A 2097152 Densetsu no Ogre Battle (J) [!].ngc
+EF104269 39798 Puzzle Gems by Thor (V1.1) (PD).ngc
+EF676E1F 1048576 Cotton - Fantastic Night Dreams (J) [h1].ngc
+EF75081B 2097152 Dive Alert - Matt's Version (UE).ngc
+EF8FED35 2097152 Super Real Mahjong (J) [t2].ngc
+EFC87640 2097152 King of Fighters, The - Battle De Paradise - Monopoly (Hack).ngp
+F02B1A2C 524288 Simple Fractal by Tomasz Slanina (V1.1) (PD).ngc
+F05CE226 4194304 SNK Vs. Capcom - The Match of The Millennium (W) [T+Bra0.5][a2].ngc
+F15DCABC 185042 Slideshow (Mar 20 2003) by Thor (PD).ngc
+F1DB8CDE 15539 Slideshow Example by Thor (PD).ngc
+F20FF9F2 1048576 Crush Roller (W) [a3].ngc
+F212CA49 99057 HiColor Mini Slide 2 by Thor (PD).ngc
+F2284A95 2097152 Party Mail (J) (Prototype).ngc
+F25C0EC0 21879 Joust by Chris Ahchay (V0.0.0.3) (PD).ngc
+F2C352CF 524288 Simple Fractal by Tomasz Slanina (V1.0) (PD) [a1].ngc
+F33F0891 56625 PocketRace by Thor (V0.02pre-alpha) (PD).ngc
+F34D0C9B 524288 Master of Syougi (J) [M][!].ngp
+F4291C73 524289 Simple Fractal by Tomasz Slanina (Vx.x) (PD).ngc
+F4D78F12 1048576 Neo Poke Pro Yakyuu (J).ngc
+F4F6CB72 779 Hello World! (NEO Clock) (PD).ngc
+F522C68A 1982819 WAV Player Sample - 2'40' by Thor (PD).ngc
+F5A199EE 32768 NGPC Game Pack (Spacies & Asteroids) by Jim Bagley (PD).ngc
+F6130338 43289 Dynamate by Thor (V1.0HW) (PD).ngc
+F8B1C5FE 2097152 Metal Slug - 1st Mission (W) [a2].ngc
+F98722C6 524288 Neotris - The Grand Carnage by sleipnir (PD).ngc
+FB0B55B8 524288 Pocket Reversi (J).ngc
+FB1AE713 524288 Shufflepuck Cafe by Loic Julien (Beta 2) (PD).ngc
+FE95938C 524288 Puzzle Link (UE) [!].ngc
+FEFCFDDF 21534 Flight of Ares by Drakonite (PD) [a1].ngc
+FFA7E88D 1048576 Baseball Stars Color (W) [!].ngc

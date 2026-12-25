@@ -9,7 +9,7 @@ use super::settings::SettingsPage;
 use super::storage::StoragePage;
 use super::view::{Body, Hint, HomeFocus, HomeView};
 use super::world::{Knowledge, Notice, World};
-use crate::consoles::Console;
+use crate::consoles::{Console, console};
 use crate::key::Key;
 use crate::library::GameId;
 use crate::text;
@@ -58,6 +58,24 @@ impl Choices {
 }
 
 impl Home {
+    /// What it takes to come back to the same place.
+    pub(crate) fn kept(&self) -> String {
+        match &self.at {
+            At::Start => "home".to_owned(),
+            At::Recent(game) => format!("home recent {game}"),
+            At::Console(console) => format!("home console {console}"),
+        }
+    }
+
+    pub(crate) fn from_kept(text: &str) -> Self {
+        let at = match text.split_once(' ') {
+            Some(("recent", game)) => At::Recent(GameId::new(game)),
+            Some(("console", id)) => console(id).map_or(At::Start, |known| At::Console(known.id)),
+            _ => At::Start,
+        };
+        Self { at, console: None }
+    }
+
     fn focus(&self, choices: &Choices) -> HomeFocus {
         let found = match &self.at {
             At::Start => None,

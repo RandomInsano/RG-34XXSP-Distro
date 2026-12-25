@@ -134,6 +134,18 @@ pub fn read(name: &str) -> Name {
     }
 }
 
+/// Reads only the title.
+#[must_use]
+pub fn read_title(name: &str) -> Title {
+    title::title(&without_disc(name).0)
+}
+
+/// Takes the number of a disc out of a name.
+#[must_use]
+pub fn without_disc(name: &str) -> (String, Option<u8>) {
+    title::without_disc(name)
+}
+
 /// Reads the tags of a name without a disc number.
 #[must_use]
 pub fn read_traits(name: &str) -> Traits {

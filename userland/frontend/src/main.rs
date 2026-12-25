@@ -38,7 +38,7 @@ fn play(arguments: Vec<OsString>) -> ExitCode {
         return ExitCode::from(64);
     };
     match player::play(&Setup::from_environment(), session) {
-        Ok(()) => ExitCode::SUCCESS,
+        Ok(left) => ExitCode::from(left.code()),
         Err(Error::NotStarted(failure)) => ExitCode::from(failure.code()),
         Err(Error::Device(error)) => {
             eprintln!("rg-front: {error}");

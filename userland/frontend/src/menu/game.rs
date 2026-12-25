@@ -122,11 +122,13 @@ impl GamePage {
             body: Body::Game(GameView {
                 tile,
                 version: version_line(world, game),
+                copy: world.copy_of(game),
                 problem: problem(world, game),
                 progress: job.map(|job| progress(world, game, job)),
                 focus: self.place(&actions).0,
                 rows: actions.into_iter().map(|(_, row)| row).collect(),
                 room: room(world, game),
+                is_ready: world.has_disc(game, world.disc_of(game).0),
             }),
             hints,
         }
@@ -151,7 +153,7 @@ fn version_line(world: &World, game: &Game) -> String {
     }
     let count = game.versions.len();
     let is_ours = !world.is_version_chosen(game) && !world.storage.unpacked.contains_key(&game.id);
-    if count > 1 && is_ours {
+    if count > 1 && is_ours && world.copy_of(game).is_none() {
         line += &format!(", best of {count} versions");
     }
     line
@@ -294,7 +296,8 @@ fn unpacking_failed(world: &World, game: &GameId) -> bool {
             | Trouble::NotAccepted
             | Trouble::SaveUnreadable
             | Trouble::NoEmulator
-            | Trouble::Crashed,
+            | Trouble::Crashed
+            | Trouble::Frozen,
         )
         | None => false,
     }
@@ -324,6 +327,7 @@ const fn explain(trouble: Trouble) -> (&'static str, &'static str) {
         Trouble::SaveUnreadable => "This save can’t be loaded.",
         Trouble::NoEmulator => "The emulator doesn’t start.",
         Trouble::Crashed => "The game stopped by itself.",
+        Trouble::Frozen => "The game froze and was closed.",
         Trouble::Cancelled => "Unpacking was stopped.",
     };
     let help = match trouble {
@@ -336,7 +340,7 @@ const fn explain(trouble: Trouble) -> (&'static str, &'static str) {
         Trouble::NotAccepted => "Its file may be damaged.",
         Trouble::SaveUnreadable => "Choose another save, or start the game from the beginning.",
         Trouble::NoEmulator => "The system may need to be written to the card again.",
-        Trouble::Crashed => "Your saves are kept.",
+        Trouble::Crashed | Trouble::Frozen => "Your saves are kept.",
         Trouble::Cancelled => "",
     };
     (what, help)
@@ -344,8 +348,11 @@ const fn explain(trouble: Trouble) -> (&'static str, &'static str) {
 
 #[cfg(test)]
 mod tests {
-    use super::super::request::Trouble;
+    use std::collections::HashSet;
+
+    use super::super::request::{Event, Trouble};
     use super::super::try_out::TryOut;
+    use crate::copies::Finding;
 
     const TO_ALPHA: &str = "DOWN A A";
 
@@ -401,6 +408,38 @@ mod tests {
             .end(Err(Trouble::NoRoom))
             .shows(&["There isn’t enough room to unpack this."]);
         menus.press("B").shows(&["Super Nintendo | \n"]);
+    }
+
+    #[test]
+    fn a_game_that_is_there_is_looked_up_once_for_each_version() {
+        let mut menus = TryOut::new(1000, &[("snes/Alpha", 1, 30)]);
+        menus.menus.set_lists(HashSet::from(["snes".to_owned()]));
+        assert_eq!(menus.menus.check(), None);
+        menus.press(TO_ALPHA).shows(&["Alpha | USA | Checking"]);
+        let check = menus.menus.check().unwrap();
+        assert_eq!(check.version, "Alpha (U) [!]");
+        menus.press("POWER");
+        assert_eq!(menus.menus.check(), None);
+        menus.press("B");
+        let found = Event::Checked(check.clone(), Some(Finding::Verified));
+        menus.menus.handle(found);
+        menus.shows(&["Alpha | USA | Verified copy"]);
+        // It is read again at every visit, so that it is in memory.
+        assert_eq!(menus.menus.check(), Some(check));
+        menus.press("B");
+        assert_eq!(menus.menus.check(), None);
+    }
+
+    #[test]
+    fn what_cannot_be_looked_up_is_not_talked_about() {
+        let mut menus = TryOut::new(1000, &[("snes/Alpha", 1, 30)]);
+        menus.menus.set_lists(HashSet::from(["snes".to_owned()]));
+        menus.press(TO_ALPHA);
+        let check = menus.menus.check().unwrap();
+        menus.menus.handle(Event::Checked(check, None));
+        menus.shows(&["Alpha | USA\n"]);
+        menus.menus.set_lists(HashSet::new());
+        assert_eq!(menus.menus.check(), None);
     }
 
     #[test]

@@ -9,13 +9,15 @@ use super::Menus;
 use super::request::{Contents, Event, JobId, Request, Storage, Task, Trouble, Unpacking};
 use super::room::Space;
 use super::view::{
-    Body, ConsoleFocus, ConsoleView, HomeFocus, HomeView, Row, SearchFocus, SearchView, Tile, View,
+    Body, ConsoleFocus, ConsoleView, GameView, HomeFocus, HomeView, Row, SearchFocus, SearchView,
+    Tile, View,
 };
 use crate::key::Key;
 use crate::library::build::build;
 use crate::library::index;
 use crate::library::unpacked::Unpacked;
 use crate::library::{GameId, Library};
+use crate::power::Off;
 use crate::saves::{SaveState, Saves, read_name};
 use crate::settings::Settings;
 
@@ -159,10 +161,24 @@ impl TryOut {
                     let emulator = order.emulator.id;
                     format!("play {} disc {} {emulator}{state}", order.game, order.disc)
                 }
-                Request::LookAtStorage(_) | Request::SaveSettings(_) => return None,
+                Request::LookAtStorage(_) | Request::SaveSettings(_) | Request::Off(_) => {
+                    return None;
+                }
             })
         });
         texts.collect()
+    }
+
+    /// How the handheld is put away, if that was asked for.
+    pub(super) fn off(&self) -> Option<Off> {
+        let last = self.requests.last();
+        last.and_then(|request| {
+            if let Request::Off(off) = request {
+                Some(*off)
+            } else {
+                None
+            }
+        })
     }
 
     /// The screen as text: what the buttons act on is marked with `>`.
@@ -217,11 +233,7 @@ fn write_body(text: &mut String, body: &Body) {
     match body {
         Body::Home(view) => write_home(text, view),
         Body::Console(view) => write_console(text, view),
-        Body::Game(view) => {
-            writeln!(text, "{} | {}", view.tile.title, view.version).unwrap();
-            writeln!(text, "{:?} {:?} {}", view.problem, view.progress, view.room).unwrap();
-            write_rows(text, view.rows.iter(), Some(view.focus));
-        }
+        Body::Game(view) => write_game(text, view),
         Body::Versions(view) => {
             writeln!(text, "{} {}", view.tabs.join(" | "), view.tab).unwrap();
             write_rows(text, view.rows.iter(), Some(view.focus));
@@ -244,6 +256,14 @@ fn write_body(text: &mut String, body: &Body) {
         Body::Search(view) => write_search(text, view),
         Body::Text(words) => writeln!(text, "{words}").unwrap(),
     }
+}
+
+fn write_game(text: &mut String, view: &GameView) {
+    let copy = view.copy.map(|copy| format!(" | {}", copy.text()));
+    let (title, copy) = (&view.tile.title, copy.unwrap_or_default());
+    writeln!(text, "{title} | {}{copy}", view.version).unwrap();
+    writeln!(text, "{:?} {:?} {}", view.problem, view.progress, view.room).unwrap();
+    write_rows(text, view.rows.iter(), Some(view.focus));
 }
 
 fn write_home(text: &mut String, view: &HomeView) {

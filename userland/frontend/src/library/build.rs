@@ -1,12 +1,19 @@
 //! From files to games: an archive is one game with all its versions, and loose files with the same title belong
 //! together.
 
+use std::mem;
+use std::panic::resume_unwind;
+use std::thread;
+
 use super::index::{Content, FoundFile, Member};
 use super::{Game, GameId, Initial, Library, Source, Version};
 use crate::archive::base_name;
 use crate::consoles::Console;
 use crate::names::{self, Title};
-use crate::text::NaturalKey;
+use crate::text::{self, NaturalKey};
+
+/// How many parts of the work are done at the same time. The handheld has four cores; one is left for the screen.
+const PARTS: usize = 3;
 
 /// A file's name without its folder and ending.
 pub(super) fn stem(path: &str) -> &str {
@@ -42,7 +49,7 @@ struct Piece {
 
 fn pieces(file: FoundFile) -> Vec<Piece> {
     let own_name = stem(&file.path);
-    let title = names::read(own_name).title;
+    let title = names::read_title(own_name);
     let members = match &file.content {
         Content::Game => return vec![piece(&file, &title, own_name, None)],
         Content::Archive(members) => members,
@@ -62,13 +69,13 @@ fn pieces(file: FoundFile) -> Vec<Piece> {
 }
 
 fn piece(file: &FoundFile, title: &Title, name: &str, member: Option<Member>) -> Piece {
-    let name = names::read(name);
+    let (without_disc, disc) = names::without_disc(name);
     Piece {
         console: file.console,
         sorted_by: title.sorted_by.to_lowercase(),
         title: title.shown.clone(),
-        version: folder_name(&name.without_disc),
-        disc: name.disc,
+        version: folder_name(&without_disc),
+        disc,
         source: Source {
             path: file.path.clone(),
             file_size: file.size,
@@ -80,22 +87,52 @@ fn piece(file: &FoundFile, title: &Title, name: &str, member: Option<Member>) ->
 /// Puts the games of these files in order.
 #[must_use]
 pub fn build(found: Vec<FoundFile>) -> Library {
-    let mut pieces: Vec<_> = found.into_iter().flat_map(pieces).collect();
-    pieces.sort_by_cached_key(|piece| {
-        let Piece {
-            sorted_by,
-            version,
-            disc,
-            ..
-        } = piece;
-        let title = (NaturalKey::new(sorted_by), sorted_by.clone());
-        (piece.console.place(), title, version.clone(), *disc)
+    let mut pieces = in_parts(found, |files| {
+        let pieces = files.into_iter().flat_map(pieces);
+        let mut pieces: Vec<_> = pieces.map(|piece| (sort_key(&piece), piece)).collect();
+        pieces.sort_by(|(one, _), (other, _)| one.cmp(other));
+        pieces
     });
+    // Each part is in order already, which makes this quick.
+    pieces.sort_by(|(one, _), (other, _)| one.cmp(other));
+    let pieces: Vec<_> = pieces.into_iter().map(|(_, piece)| piece).collect();
     let is_same_game = |one: &Piece, other: &Piece| {
-        one.console == other.console && one.sorted_by == other.sorted_by
+        one.console.id == other.console.id && one.sorted_by == other.sorted_by
     };
-    let games = pieces.chunk_by(is_same_game).filter_map(game);
-    Library::new(games.collect())
+    let same = pieces.chunk_by(is_same_game).collect();
+    Library::new(in_parts(same, |same| {
+        let games = same.into_iter().filter_map(game);
+        let with_title = games.map(|game| (format!(" {} ", text::plain(&game.title)), game));
+        with_title.map(|(title, game)| (game, title)).collect()
+    }))
+}
+
+type SortKey = (usize, (NaturalKey, String), String, Option<u8>);
+
+fn sort_key(piece: &Piece) -> SortKey {
+    let title = (NaturalKey::new(&piece.sorted_by), piece.sorted_by.clone());
+    let version = piece.version.clone();
+    (piece.console.place(), title, version, piece.disc)
+}
+
+/// Does the work for equal parts of the items at the same time, and puts the results in the same order. A card with
+/// 60,000 games takes seconds otherwise.
+fn in_parts<T: Send, R: Send>(mut items: Vec<T>, work: impl Fn(Vec<T>) -> Vec<R> + Sync) -> Vec<R> {
+    let size = items.len().div_ceil(PARTS).max(1);
+    let work = &work;
+    thread::scope(|scope| {
+        let mut parts = Vec::new();
+        while !items.is_empty() {
+            let rest = items.split_off(size.min(items.len()));
+            let part = mem::replace(&mut items, rest);
+            parts.push(scope.spawn(move || work(part)));
+        }
+        let results = parts.into_iter().map(|part| match part.join() {
+            Ok(result) => result,
+            Err(panic) => resume_unwind(panic),
+        });
+        results.flatten().collect()
+    })
 }
 
 fn game(pieces: &[Piece]) -> Option<Game> {

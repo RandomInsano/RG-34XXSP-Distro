@@ -18,7 +18,10 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use libloading::Library;
 
+use super::library::{function, open};
 use crate::limits::{EMULATOR_MEMORY_MAX_SIZE, EMULATOR_STATE_MAX_SIZE};
+#[cfg(target_os = "linux")]
+pub(super) use callbacks::set_picture;
 use callbacks::{
     AudioBatch, AudioSample, AvInfo, Environment, InputPoll, InputState, VideoRefresh,
 };
@@ -83,6 +86,8 @@ pub enum Error {
     GameRefused,
     /// The emulator does not accept the save state.
     StateRefused,
+    /// Part of Mupen64Plus refused to do this, with this number of its own.
+    PartRefused(&'static str, i32),
 }
 
 impl fmt::Display for Error {
@@ -96,6 +101,9 @@ impl fmt::Display for Error {
             Self::GameFile(error) => write!(formatter, "the game cannot be read: {error}"),
             Self::GameRefused => formatter.write_str("the emulator does not accept this game"),
             Self::StateRefused => formatter.write_str("the emulator does not accept this state"),
+            Self::PartRefused(what, number) => {
+                write!(formatter, "Mupen64Plus refused to {what}: error {number}")
+            }
         }
     }
 }
@@ -106,6 +114,11 @@ impl From<libloading::Error> for Error {
     fn from(error: libloading::Error) -> Self {
         Self::NotAnEmulator(error)
     }
+}
+
+/// What the emulator in this program made last.
+pub fn output() -> MutexGuard<'static, Output> {
+    callbacks::output()
 }
 
 /// An emulator with a game in it.
@@ -155,11 +168,6 @@ impl Emulator {
     pub fn step(&mut self) -> MutexGuard<'_, Output> {
         callbacks::output().samples.clear();
         (self.run)();
-        callbacks::output()
-    }
-
-    /// What the last step made.
-    pub fn output(&mut self) -> MutexGuard<'_, Output> {
         callbacks::output()
     }
 
@@ -218,21 +226,6 @@ impl Emulator {
             }
         }
     }
-}
-
-/// Opens the library for good: emulators leave threads and handlers behind that would outlive it.
-fn open(path: &Path) -> Result<&'static Library, Error> {
-    // SAFETY: opening runs the library's own start-up code. The emulators come with the menus, from our build.
-    let library = unsafe { Library::new(path) }?;
-    Ok(Box::leak(Box::new(library)))
-}
-
-/// Looks up a function. `F` has to be its type in `libretro.h`: nothing checks that.
-fn function<F: Copy>(library: &'static Library, name: &CStr) -> Result<F, Error> {
-    // SAFETY: every call in this module names a function of libretro.h with the type it has there, and the library
-    // is never closed.
-    let symbol = unsafe { library.get::<F>(name) }?;
-    Ok(*symbol)
 }
 
 fn describe(library: &'static Library) -> Result<SystemInfo, Error> {
@@ -314,7 +307,7 @@ mod tests {
 
     #[test]
     fn a_missing_file_is_not_an_emulator() {
-        let result = open(Path::new("/nonexistent.so"));
+        let result = open(Path::new("/nonexistent.so")).map_err(Error::from);
         assert!(matches!(result, Err(Error::NotAnEmulator(_))));
     }
 }

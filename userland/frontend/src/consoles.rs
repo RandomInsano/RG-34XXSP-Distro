@@ -5,7 +5,7 @@
 pub struct Emulator {
     /// Its name, to show.
     pub name: &'static str,
-    /// How settings and save states name it. Never change it.
+    /// How settings and save states name it. Never change it. FAT32 has to take it as part of a file's name.
     pub id: &'static str,
     /// How it is started.
     pub program: Program,
@@ -16,8 +16,8 @@ pub struct Emulator {
 pub enum Program {
     /// By this program, from the shared library in `cores/` with the emulator's id as its name.
     Libretro,
-    /// By the separate Nintendo 64 program, with this way of drawing.
-    Nintendo64(&'static str),
+    /// By this program too, with our build of Mupen64Plus in `/opt/n64`.
+    Nintendo64,
 }
 
 /// Whether a game is one file or may be several discs.
@@ -64,7 +64,7 @@ impl Console {
     /// Its place in [`CONSOLES`].
     #[must_use]
     pub fn place(&self) -> usize {
-        let place = CONSOLES.iter().position(|console| console == self);
+        let place = CONSOLES.iter().position(|console| console.id == self.id);
         place.unwrap_or(CONSOLES.len())
     }
 
@@ -185,13 +185,13 @@ pub const CONSOLES: [Console; 18] = [
         emulators: &[
             Emulator {
                 name: "Mupen64Plus GLideN64",
-                id: "n64:gliden64",
-                program: Program::Nintendo64("gliden64"),
+                id: "n64_gliden64",
+                program: Program::Nintendo64,
             },
             Emulator {
                 name: "Mupen64Plus Rice",
-                id: "n64:rice",
-                program: Program::Nintendo64("rice"),
+                id: "n64_rice",
+                program: Program::Nintendo64,
             },
         ],
         bios: None,
@@ -345,6 +345,14 @@ mod tests {
         }
         for console in &CONSOLES {
             assert_eq!(super::console(console.id), Some(console));
+        }
+    }
+
+    #[test]
+    fn ids_of_emulators_can_be_part_of_a_file_name_on_fat32() {
+        for emulator in CONSOLES.iter().flat_map(|console| console.emulators) {
+            let is_plain = |letter: char| letter.is_ascii_alphanumeric() || letter == '_';
+            assert!(emulator.id.chars().all(is_plain), "{}", emulator.id);
         }
     }
 

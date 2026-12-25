@@ -7,6 +7,7 @@ use std::time::Duration;
 
 use super::Message;
 use super::game::Game;
+use super::session::Left;
 use crate::key::Action;
 use crate::script::{Command, Commands, save_screenshot};
 use crate::setup::Setup;
@@ -17,7 +18,7 @@ const PRESS: Duration = Duration::from_millis(50);
 /// Whatever the emulator says, the pictures of a script come at this rate.
 const STEP: Duration = Duration::from_millis(16);
 
-pub(super) fn run(setup: &Setup, game: Game, messages: &Receiver<Message>) -> io::Result<()> {
+pub(super) fn run(setup: &Setup, game: Game, messages: &Receiver<Message>) -> io::Result<Left> {
     let mut stop = stopping::listen()?;
     stop.set_nonblocking(true)?;
     let mut script = Script {
@@ -40,8 +41,9 @@ pub(super) fn run(setup: &Setup, game: Game, messages: &Receiver<Message>) -> io
             break;
         }
     }
+    let left = script.game.left();
     script.game.finish();
-    Ok(())
+    Ok(left)
 }
 
 struct Script<'a> {
@@ -82,6 +84,9 @@ impl Script<'_> {
         while self.game.is_keeping() {
             let message = self.messages.recv().map_err(io::Error::other)?;
             self.game.take(message);
+        }
+        if self.game.is_asleep() {
+            self.game.wake();
         }
         Ok(())
     }

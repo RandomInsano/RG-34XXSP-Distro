@@ -9,17 +9,22 @@ mod rows;
 pub mod saves;
 mod search;
 mod tile;
+mod turn;
 mod versions;
 
 use std::time::Duration;
 
 use super::area::{Area, SCREEN};
 use super::canvas::Canvas;
-use super::colour::{BACKGROUND, DIM, LIT, SOLID, TEXT, WARNING};
+use super::colour::{BACKGROUND, DIM, LIT, SOLID, TEXT, WARNING, tint};
+use super::motion::{Motion, Pace, Topic};
+use super::panel::PowerPanel;
 use super::shelf::Shelf;
 use super::text::{Block, Style};
 use super::widgets::{BAR_HEIGHT, Hint, MARGIN};
+use crate::library::GameId;
 use crate::menu::view::{Body, Header, Tone, View};
+use turn::{Name, Placed, Turn};
 
 const HEADER_HEIGHT: i32 = 52;
 /// The width of what is between the margins.
@@ -33,7 +38,7 @@ const MAIN: Area = Area::new(
 );
 
 /// How far the lists of a screen have moved.
-#[derive(Debug, Default)]
+#[derive(Clone, Copy, Debug, Default)]
 struct Scroll {
     down: i32,
     right: i32,
@@ -47,6 +52,22 @@ pub struct Painter {
     scroll: Scroll,
     /// What moves by itself, and since when.
     moving: (Vec<(String, String)>, Duration),
+    motion: Motion,
+    /// Which screen was painted last, if any was.
+    name: Option<Name>,
+    turn: Option<Turn>,
+    /// What the last screen showed.
+    traces: Traces,
+    power: PowerPanel,
+}
+
+/// What can only be known once a screen is painted.
+#[derive(Debug, Default)]
+struct Traces {
+    /// The games whose box art would show, but is not there.
+    lacking: Vec<GameId>,
+    /// The box art that the buttons act on.
+    chosen: Option<Placed>,
 }
 
 /// What the parts of a screen are painted with.
@@ -54,9 +75,32 @@ struct Tools<'a> {
     canvas: &'a mut Canvas,
     shelf: &'a Shelf,
     scroll: &'a mut Scroll,
+    motion: &'a mut Motion,
+    traces: &'a mut Traces,
 }
 
 impl Painter {
+    /// Nothing is on the screen yet.
+    #[must_use]
+    pub fn new(pace: Pace) -> Self {
+        Self {
+            motion: Motion::new(pace),
+            power: PowerPanel::new(pace),
+            ..Self::default()
+        }
+    }
+
+    /// The games on the screen that lack their box art.
+    #[must_use]
+    pub fn lacking(&self) -> &[GameId] {
+        &self.traces.lacking
+    }
+
+    /// Something else had the screen: the next picture comes out of the dark.
+    pub fn come_back(&mut self) {
+        self.name = None;
+    }
+
     /// Paints a screen. If something on it moves, gives the time to paint it again.
     pub fn paint(
         &mut self,
@@ -65,18 +109,65 @@ impl Painter {
         shelf: &Shelf,
         now: Duration,
     ) -> Option<Duration> {
+        self.motion.begin(now);
+        self.turn_to(canvas, view);
         if self.place != view.place {
             self.place.clone_from(&view.place);
             self.scroll = Scroll::default();
         }
         canvas.unclip();
         canvas.fill(SCREEN, BACKGROUND, SOLID);
-        header(canvas, &view.header);
+        let aside = self.motion.words(Topic::Aside, ("", &view.header.aside));
+        header(canvas, &view.header, aside);
+        self.traces = Traces::default();
         let next = self.paint_body(canvas, &view.body, shelf, now);
+        self.mix_with_old(canvas, shelf);
+        canvas.unclip();
         let hints = view.hints.iter();
         let hints: Vec<Hint<'_>> = hints.map(|hint| (hint.button, &*hint.effect)).collect();
         canvas.bottom_bar(&hints, view.battery);
-        next
+        self.power.draw(canvas, view.power.clone(), now);
+        let next = [next, self.motion.due(), self.power.due()];
+        next.into_iter().flatten().min()
+    }
+
+    /// If this is another screen than the last, that one starts to leave.
+    fn turn_to(&mut self, canvas: &mut Canvas, view: &View) {
+        let name = Name::of(view);
+        if self.name.as_ref() == Some(&name) {
+            return;
+        }
+        let now = self.motion.now();
+        let cover = self.traces.chosen.take();
+        self.turn = self.motion.moves().then(|| match &self.name {
+            Some(old) => Turn::leave(canvas, (old, &name), view.side, cover, now),
+            None => Turn::appear(now),
+        });
+        self.name = Some(name);
+        self.motion.forget();
+    }
+
+    fn mix_with_old(&mut self, canvas: &mut Canvas, shelf: &Shelf) {
+        let now = self.motion.now();
+        self.turn = self.turn.take().filter(|turn| !turn.is_over(now));
+        let new = self.traces.chosen.clone();
+        let Some(turn) = &mut self.turn else { return };
+        if let Some(lands) = turn.lift(new.as_ref()) {
+            self.motion.hold_ring(lands);
+        }
+        canvas.unclip();
+        let flying = turn.mix(canvas, &mut self.motion, new.as_ref());
+        if let Some((tile, place)) = flying {
+            canvas.clip(MAIN);
+            let mut tools = Tools {
+                canvas,
+                shelf,
+                scroll: &mut self.scroll,
+                motion: &mut self.motion,
+                traces: &mut self.traces,
+            };
+            tools.tile(&tile, place);
+        }
     }
 
     fn paint_body(
@@ -91,6 +182,8 @@ impl Painter {
             canvas,
             shelf,
             scroll: &mut self.scroll,
+            motion: &mut self.motion,
+            traces: &mut self.traces,
         };
         match body {
             Body::Home(view) => tools.home(view),
@@ -113,6 +206,11 @@ impl Painter {
     }
 }
 
+/// How far below its place a text is that has just changed.
+fn rise(fresh: f32) -> i32 {
+    (6.0 * (1.0 - fresh)).round() as i32
+}
+
 impl Tools<'_> {
     /// Only a text.
     fn words(&mut self, text: &str) {
@@ -127,7 +225,8 @@ impl Tools<'_> {
     }
 }
 
-fn header(canvas: &mut Canvas, header: &Header) {
+/// The part of `aside` that has changed lately comes from below.
+fn header(canvas: &mut Canvas, header: &Header, fresh: f32) {
     let middle = HEADER_HEIGHT / 2;
     let small = Style::regular(18, DIM);
     let aside_width = canvas.text_width(small, &header.aside).min(440);
@@ -137,8 +236,8 @@ fn header(canvas: &mut Canvas, header: &Header) {
         Tone::Trouble => WARNING,
     };
     let x = SCREEN.w - MARGIN - aside_width;
-    let aside = small.with_colour(colour);
-    canvas.text_within((x, middle), aside, &header.aside, aside_width);
+    let aside = small.with_colour(tint(BACKGROUND, colour, fresh));
+    canvas.text_within((x, middle + rise(fresh)), aside, &header.aside, aside_width);
     let title = Style::bold(26, TEXT);
     let room = x - 2 * MARGIN;
     let width = canvas.text_within((MARGIN, middle), title, &header.title, room);
@@ -156,7 +255,10 @@ fn header(canvas: &mut Canvas, header: &Header) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::menu::view::{ListRow, Row, RowsView, SearchFocus, SearchView, VersionsView};
+    use crate::menu::view::{
+        GameView, HomeFocus, HomeView, ListRow, Row, RowsView, SearchFocus, SearchView, Side, Tile,
+        VersionsView,
+    };
 
     fn view(place: &str, body: Body) -> View {
         View {
@@ -165,6 +267,9 @@ mod tests {
             body,
             hints: Vec::new(),
             battery: None,
+            depth: 1,
+            side: Side::default(),
+            power: None,
         }
     }
 
@@ -224,6 +329,72 @@ mod tests {
         assert_eq!(paint(&mut painter, &versions(9), 1000), Some(seconds(3)));
         let next = Some(Duration::from_millis(3100));
         assert_eq!(paint(&mut painter, &versions(9), 3000), next);
+    }
+
+    fn picture(painter: &mut Painter, canvas: &mut Canvas, view: &View, now: u64) -> bool {
+        let now = Duration::from_millis(now);
+        painter
+            .paint(canvas, view, &Shelf::default(), now)
+            .is_some()
+    }
+
+    fn home_and_game() -> (Body, Body) {
+        let tile = Tile {
+            game: GameId::new("nes/A"),
+            title: "A".to_owned(),
+            progress: None,
+        };
+        let home = Body::Home(HomeView {
+            recent: vec![tile.clone(); 3],
+            consoles: vec![("Nintendo".to_owned(), "3 games".to_owned()); 9],
+            focus: HomeFocus::Recent(1),
+        });
+        let game = Body::Game(GameView {
+            tile,
+            version: "USA".to_owned(),
+            copy: None,
+            problem: Some(("Damaged".to_owned(), "Copy it again.".to_owned())),
+            progress: None,
+            rows: vec![Row::new("Play", ""), Row::new("Emulator", "Other")],
+            focus: 1,
+            room: String::new(),
+            is_ready: true,
+        });
+        (home, game)
+    }
+
+    #[test]
+    fn every_movement_ends_in_the_picture_without_any() {
+        let (home, game) = home_and_game();
+        let mut painter = Painter::new(Pace::Moving);
+        let (mut canvas, mut still) = (Canvas::default(), Canvas::default());
+        let screens = [
+            (1, list(9, 0)),
+            (1, list(9, 8)),
+            (2, home.clone()),
+            (3, game),
+            (2, home),
+        ];
+        for (number, (depth, body)) in screens.into_iter().enumerate() {
+            let screen = View {
+                depth,
+                ..view(&depth.to_string(), body)
+            };
+            let start = number as u64 * 1000;
+            assert!(
+                picture(&mut painter, &mut canvas, &screen, start),
+                "{number}"
+            );
+            picture(&mut painter, &mut canvas, &screen, start + 100);
+            assert!(!picture(&mut painter, &mut canvas, &screen, start + 700));
+            let mut other = Painter {
+                scroll: painter.scroll,
+                place: painter.place.clone(),
+                ..Painter::default()
+            };
+            picture(&mut other, &mut still, &screen, 0);
+            assert!(canvas.pixels() == still.pixels(), "{number}");
+        }
     }
 
     #[test]

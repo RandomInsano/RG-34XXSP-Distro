@@ -9,6 +9,8 @@ games=; [ -x /usr/sbin/rg-games ] && games=$(rg-games state)
 export LD_LIBRARY_PATH=$D/lib GBM_BACKENDS_PATH=$D/lib/gbm __EGL_VENDOR_LIBRARY_DIRS=$D/lib/egl
 export ALSA_CONFIG_PATH=$D/data/alsa.conf SDL_VIDEODRIVER=kmsdrm SDL_AUDIODRIVER=alsa
 export HOME=${N64_HOME:-/root/.n64} XDG_RUNTIME_DIR=/run
+# With only some of a game's shaders in its cache, Mesa crashes when several threads build the rest
+export MESA_SHADER_CACHE_DISABLE=true
 export N64_SHADERS=$D/data/shaders	# which shaders each game needs: built before the game starts, not during it
 mkdir -p "$HOME"
 rom=$(readlink -f "$1"); shift

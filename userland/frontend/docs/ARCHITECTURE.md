@@ -15,6 +15,8 @@ One crate: a library with everything in it, and a small program that starts it.
 | `drive`, `files` | Where things are on the games drive, and writing them safely | done |
 | `archive/` | Listing and unpacking zip, 7z and RAR | done |
 | `library/` | From files on the drive to games and versions, which version is best, what is unpacked | done |
+| `copies` | Whether a game is a known copy, by its checksum | done |
+| `power` | The power menu, for the menus and for games | done |
 | `covers/` | Which picture of a collection belongs to a game, and making a tile of it in a program without rights | done |
 | `settings/` | Choices and history in `frontend.txt` | done |
 | `text` | Numbers, sizes, and the order of names in a list | done |
@@ -22,7 +24,7 @@ One crate: a library with everything in it, and a small program that starts it.
 | `saves` | Save states: their names, and which there are | done |
 | `draw/` | Shapes, text, pictures and enlarging a game's picture, into memory. Holds the fonts. `draw/screens/` paints the menus' views | done |
 | `sound/` | Resampling the emulators' sound, and a test tone | done |
-| `sys/` | The screen, the buttons, the sound card and libretro. The only place for `unsafe`. Only libretro and being told to stop work on a Mac too | works; the sticks were never tried |
+| `sys/` | The screen, the buttons, the sound card, libretro and Mupen64Plus (`sys/nintendo64/`). The only place for `unsafe`. Only libretro and being told to stop work on a Mac too | works; the sticks were never tried |
 
 `ci/check-conventions.sh` enforces the folder names: where `unsafe` may be, which modules may calculate without
 checks, and that `menu/` stays away from the device.
@@ -35,6 +37,10 @@ checks, and that `menu/` stays away from the device.
 - Each game runs as a separate program, so that an emulator's crash cannot take the menus with it.
 - The screen has two buffers: one is visible while the next picture is copied into the other. A picture is made in
   ordinary memory first.
+- `sys/screen/overlay` puts a small see-through picture above the screen's, on a free layer of the display chip, which
+  mixes them. The kernel takes one change of the screen at a time, so the layer and the game wait for each other's, at
+  most for one refresh. Measured above Zelda: the game shows 20 pictures a second with and without it, even when the
+  notice changes at every refresh. Only the trial `examples/try-overlay` uses it so far.
 - An emulator calls back without saying which one it is, so what it makes goes through one global value. One program
   holds one emulator, and never unloads it.
 - Card access, network and other programs run on threads other than the one that draws. The main loop sleeps on one
@@ -42,16 +48,54 @@ checks, and that `menu/` stays away from the device.
   - One thread does everything on the drive that the menus ask for, in the order they asked: a game has to be removed
     before another is unpacked into its place.
   - Each game being unpacked has a thread, and so has looking for games. Both take long.
-  - One thread looks for missing box art, except while a game runs. `wget` from the distribution fetches it, and does not
+  - Looking for games trusts names (`library/scan`). FAT finds a file by reading its folder from the start, so asking
+    each of 62,763 known files for its size took over four minutes of processor time at every start. A file that was
+    replaced under the same name is read again when it cannot be unpacked, and a damaged archive once it changes. The first
+    look at a card still takes minutes; it shows and keeps what it has as it goes.
+  - Cards hold a lot: one has 128,278 versions, 16,406 files of them for one console. So nothing goes through all games for a
+    button press or a picture. The library knows which games are a console's, and has the titles ready for a search;
+    `menu/listing` keeps the last list. On the handheld, with that card (`examples/benchmark-library`): describing the
+    home screen went from 200 to 0.1 ms, the longest list from 34 to 0.1 (12 the first time), a letter of a search from
+    257 to 34, and putting the library together, on three threads, from 6.4 to 2.4 seconds.
+  - One thread reads the game whose page is open and looks its checksum up in `/usr/share/good-games` (`copies`). It does
+    that at every visit, so that the game is in memory when it starts. Another page or a game that starts stops it.
+  - One thread looks for missing box art, except while a game runs. Games on the screen come first; the others follow
+    one a second, and after a refusal it rests for a minute. `wget` from the distribution fetches it, and does not
     check who answers. So each picture is decoded by a program of its own (`fit-cover`) that has no rights and little
     memory, and only the tile it returns is written.
   - One thread reads pictures, one waits for buttons, one looks every two seconds at the battery and the drive.
 - While a game runs, one thread does everything for each picture: a step of the emulator, enlarging, the screen, the
   sound. Writing to a full sound card waits, and that sets the pace. If the screen is still busy with the last picture,
   this one is left out, because waiting for it would leave gaps in the sound. Saves are written by another thread.
-- The menus wait while a game runs. They tell it everything through its arguments, and learn from the number it ends
-  with why it did not start.
+- Nintendo 64 games run in the same program, in our build of Mupen64Plus from `/opt/n64`. Not in its libretro version: that
+  would need the speed patches carried over and measured again.
+  - It goes on by itself, on threads of its own, and its parts play the sound and read the gamepad. So `player/machine`
+    has two kinds of console: one that is told to make each picture, and one that is told to pause and go on.
+  - It draws with the graphics chip into buffers that our screen shows without a copy. The game and the pause menu take
+    turns with the screen (`sys/nintendo64/video`), and the last picture is copied only for the pause menu and saves.
+  - It only looks at save states while the game moves, so the game goes on for one picture, unseen.
+  - It reads the buttons itself, so the pause menu goes when its button is up again, not when it is pressed.
+  - Its libraries come first for the whole program: the `frontend` script starts it with those of `/opt/n64/lib`.
+  - Mesa's shader cache is off. With only some of a game's shaders in it, Mesa crashed when several threads built the rest.
+- The menus say which game to play through its program's arguments, and learn from the number it ends with why it did not
+  start. While it runs, they do nothing but keep it company (`app/company`).
+  - They read the buttons and sticks and pass them on, over a pair of Unix sockets (`player/link`); the game's end is its
+    standard input. So an emulator that freezes cannot take the buttons away. Measured on the handheld: a press reaches
+    the game 0.3 ms after the kernel noticed it.
+  - The game answers when Menu is pressed, and every five seconds when it is asked. `app/watch` closes it when Menu is
+    held for three seconds without an answer, or after 20 seconds of silence. A game that answers shows its pause menu
+    instead, so holding Menu never costs anyone their place.
+  - A Nintendo 64 game still reads what it is played with from the kernel, through Mupen64Plus. When only its picture
+    stands still, the pause menu goes on working, and nothing closes it by itself.
+  - When the menus are gone, the game saves and ends.
 - A save state is written when the user asks, when they save and quit, and when the handheld switches off. The last two
   replace each other. A save that cannot be read stops the game from starting, as playing on would replace it.
+- Things that move (`draw/motion`) remember where they were, and a painter says when it has to paint again. When nothing
+  moves, nothing is painted. The design's endless glow of the highlight is left out for that reason.
+- While the menus run, the power button is theirs alone: `sys/buttons` takes it from the rest of the system. Without them,
+  the system switches off when it is pressed, as it always did. The first press after sleep only wakes the handheld
+  (`sys/awake`).
+- Hibernating is switching off with a note of where the user was: the open screens, the game and what was being unpacked
+  (`menu/resume`, in `frontend.txt`). It is used once, at the next start. A game goes on only if its place was saved.
 - With a script in place of the buttons, time only passes on `wait`, and the menus only see what happened in the
   background on `settle`. So the same script always gives the same pictures.

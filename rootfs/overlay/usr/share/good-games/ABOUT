@@ -1,0 +1,4 @@
+Known copies of games, by checksum: "CRC32 SIZE NAME" lines, one file for each console. Checked by rg-good.
+From the GoodTools lists of April 2016, as published by OpenGood, which gave up its rights to them (CC0 1.0):
+https://github.com/SnowflakePowered/opengood (5cbd95ef3f59)
+Made by tools/good-lists.py. These are names and checksums only, no games.

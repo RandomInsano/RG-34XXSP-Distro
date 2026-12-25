@@ -1,14 +1,18 @@
 //! Times the drawing, without a screen. Only the numbers from the handheld count (see CLAUDE.md).
 #![expect(clippy::arithmetic_side_effects, reason = "a tool for developers")]
 
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use rg_front::draw::area::{Area, SCREEN};
 use rg_front::draw::canvas::Canvas;
 use rg_front::draw::colour::{BACKGROUND, SOLID, colour};
 use rg_front::draw::enlarge::Enlarger;
+use rg_front::draw::motion::Pace;
 use rg_front::draw::picture::Picture;
+use rg_front::draw::screens::Painter;
+use rg_front::draw::shelf::Shelf;
 use rg_front::draw::widgets::Focus;
+use rg_front::menu::view::{Body, Header, ListRow, RowsView, Side, View};
 
 fn main() {
     let mut canvas = Canvas::default();
@@ -29,6 +33,41 @@ fn main() {
     let tile = pattern(128, 128);
     time("a screen of box art", || tiles(&mut canvas, &tile));
     time("a screen of rows", || rows(&mut canvas));
+    let mut change = change();
+    time("one screen changing to another", || change(&mut canvas));
+}
+
+/// Two screens that take turns every 200 ms, painted every 10 ms, so that something always moves.
+fn change() -> impl FnMut(&mut Canvas) {
+    let row = |place: usize| ListRow::new(format!("Setting {place}"), "4 GB, 1/8 of the card");
+    let screen = |depth| View {
+        depth,
+        place: depth.to_string(),
+        header: Header {
+            title: format!("Screen {depth}"),
+            ..Header::default()
+        },
+        body: Body::Rows(RowsView {
+            rows: (0..9).map(row).collect(),
+            focus: depth,
+            ..RowsView::default()
+        }),
+        hints: Vec::new(),
+        battery: Some(72),
+        side: Side::default(),
+        power: None,
+    };
+    let screens = [screen(1), screen(2)];
+    let (mut painter, shelf) = (Painter::new(Pace::Moving), Shelf::default());
+    let mut frames = 0_u32;
+    move |canvas| {
+        let [one, other] = &screens;
+        let is_first = (frames / 20).is_multiple_of(2);
+        let view = if is_first { one } else { other };
+        let now = Duration::from_millis(10) * frames;
+        painter.paint(canvas, view, &shelf, now);
+        frames += 1;
+    }
 }
 
 /// The first time is apart, as it also draws the letters that later ones reuse.

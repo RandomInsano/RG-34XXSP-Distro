@@ -169,7 +169,7 @@ fn try_emulator(screen: &mut Screen, path: &Path) -> Outcome {
         Folders::new(&std::env::temp_dir(), &std::env::temp_dir()),
     )?;
     let (pictures, samples) = {
-        let output = emulator.output();
+        let output = rg_front::sys::emulator::output();
         (output.pictures_a_second, output.samples_a_second)
     };
     let mut sound = Sound::open(whole_rate(samples))?;

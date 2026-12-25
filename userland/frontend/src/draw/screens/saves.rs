@@ -1,16 +1,21 @@
 //! The save states of a game, with a picture of each.
 
+use std::time::Duration;
+
 use super::super::area::Area;
-use super::super::colour::{DIM, FAINT, TEXT};
+use super::super::colour::{BACKGROUND, DIM, FAINT, SOLID, TEXT};
+use super::super::motion::{Highlight, Part, Topic, seen};
 use super::super::shelf::Art;
 use super::super::text::{Block, Style};
-use super::super::widgets::{Focus, MARGIN, RADIUS};
+use super::super::widgets::{MARGIN, PADDING, RADIUS, ROW_GAP};
 use super::list::List;
 use super::{MAIN, Tools, WIDTH};
 use crate::menu::view::SavesView;
 
 /// The most room for a picture.
 pub const PICTURE_SIZE: (usize, usize) = (380, 285);
+/// The picture of another save.
+const OTHER: Duration = Duration::from_millis(160);
 const RIGHT: i32 = PICTURE_SIZE.0 as i32;
 const PICTURE: Area = Area::new(
     MARGIN + WIDTH - RIGHT,
@@ -33,6 +38,10 @@ impl Tools<'_> {
         } else if is_missing {
             self.no_picture(view.shape);
         }
+        let place = view.focus.to_string();
+        let fresh = self.motion.fresh(Topic::Picture, ("", &place), OTHER);
+        self.canvas
+            .fill(PICTURE, BACKGROUND, SOLID - seen(0.35, fresh));
         let block = Block {
             width: RIGHT,
             line_height: 22,
@@ -67,32 +76,42 @@ impl Tools<'_> {
     }
 
     fn save_rows(&mut self, view: &SavesView) {
-        let area = Area::new(MARGIN, MAIN.y, WIDTH - RIGHT - 20, MAIN.h);
+        let area = Area::new(
+            MARGIN - PADDING,
+            MAIN.y,
+            WIDTH - RIGHT - 20 + PADDING,
+            MAIN.h,
+        );
         let sizes = view.rows.iter().enumerate().map(|(place, row)| {
-            let gap = if place == 0 { 0 } else { 6 };
+            let gap = if place == 0 { 0 } else { ROW_GAP };
             (gap, if row.value.is_empty() { 48 } else { 58 })
         });
-        let list = List::new(area, sizes, view.focus, &mut self.scroll.down);
+        let list = self.list(area, sizes, view.focus);
+        let highlight = self.highlight(Part::Rows, (&list, view.rows.len()), view.focus);
         self.canvas
             .clip(Area::new(0, area.y, area.right() + 4, area.h));
+        highlight.draw_with(self.canvas, list.seen(), |_| None);
+        self.save_texts(view, &list, &highlight);
+        list.fade(self.canvas);
+        self.canvas.clip(MAIN);
+    }
+
+    fn save_texts(&mut self, view: &SavesView, list: &List, highlight: &Highlight) {
         for (place, item) in list.seen() {
             let Some(row) = view.rows.get(place) else {
                 continue;
             };
-            let colours = Focus::at(place, view.focus).colours();
-            self.canvas.rounded(item, RADIUS, colours.card);
+            let colours = highlight.colours(place);
             let (label, value) = (
                 Style::regular(20, colours.text),
                 Style::regular(18, colours.dim),
             );
             let middle = item.middle() - if row.value.is_empty() { 0 } else { 12 };
-            let (x, room) = (item.x + 14, item.w - 28);
+            let (x, room) = (item.x + PADDING, item.w - 2 * PADDING);
             self.canvas
                 .text_within((x, middle), label, &row.label, room);
             self.canvas
                 .text_within((x, middle + 24), value, &row.value, room);
         }
-        list.fade(self.canvas);
-        self.canvas.clip(MAIN);
     }
 }

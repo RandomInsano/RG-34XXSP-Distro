@@ -1,18 +1,18 @@
 //! The games of a console: its recent ones, and all of them, by letter.
 
-use std::collections::BTreeSet;
+use std::rc::Rc;
 
 use super::Screen;
 use super::game::GamePage;
 use super::languages::LanguagesPage;
+use super::listing::Listing;
 use super::page::{Page, Step, hint};
 use super::view::{Body, ConsoleFocus, ConsoleView, Hint, Tile};
 use super::world::{Notice, World};
-use crate::consoles::Console;
+use crate::consoles::{Console, console};
 use crate::key::Key;
-use crate::library::choice::languages_of;
 use crate::library::{Game, GameId, Initial};
-use crate::names::language::{Language, Languages};
+use crate::names::language::Language;
 use crate::text;
 
 const RECENT_MAX: usize = 20;
@@ -43,19 +43,10 @@ pub(crate) struct ConsolePage {
 }
 
 /// The games there are to choose from now.
-struct Choices {
-    /// Every letter that games start with.
-    letters: Vec<Option<Initial>>,
-    letter: Option<Initial>,
-    recent: Vec<GameId>,
-    games: Vec<GameId>,
-    count: usize,
+struct Choices<'a> {
+    recent: Vec<&'a Game>,
+    games: Rc<Listing>,
     has_recent: bool,
-}
-
-/// Whether a game can be read in one of the user's languages. Without any, every game will do.
-fn is_readable(game: &Game, wanted: Languages, world: &World) -> bool {
-    wanted.is_empty() || languages_of(game, &world.preferences).overlaps(wanted)
 }
 
 impl ConsolePage {
@@ -69,37 +60,47 @@ impl ConsolePage {
         }
     }
 
+    /// What it takes to come back to the same place: the console, the letter or `*`, and the game.
+    pub(crate) fn kept(&self) -> String {
+        let letter = self.letter.map_or('*', Initial::letter);
+        let start = format!("console {} {letter}", self.console.id);
+        match &self.at {
+            At::Start | At::Letter(_) => start,
+            At::Recent(game) => format!("{start} recent {game}"),
+            At::Game(game) => format!("{start} game {game}"),
+        }
+    }
+
+    pub(crate) fn from_kept(text: &str) -> Option<Self> {
+        let mut words = text.splitn(4, ' ');
+        let mut page = Self::new(console(words.next()?)?);
+        page.letter = words.next()?.chars().next().and_then(Initial::from_letter);
+        let (kind, game) = (words.next(), words.next().map(GameId::new));
+        page.at = match (kind, game) {
+            (Some("recent"), Some(game)) => At::Recent(game),
+            (Some("game"), Some(game)) => At::Game(game),
+            _ => At::Start,
+        };
+        Some(page)
+    }
+
     /// Names what is listed: the console and the letter.
     pub(crate) fn place(&self) -> String {
         format!("{} {:?}", self.console.id, self.letter)
     }
 
-    fn choices(&self, world: &World) -> Choices {
-        let mut wanted = Languages::default();
-        for language in &world.preferences.languages {
-            wanted.insert(*language);
-        }
-        let games = world.library.of_console(self.console);
-        let readable = games.filter(|game| is_readable(game, wanted, world));
-        let readable: Vec<_> = readable.collect();
-        let letters: BTreeSet<_> = readable.iter().map(|game| game.initial).collect();
-        // The last game with a letter may have gone.
-        let letter = self.letter.filter(|letter| letters.contains(letter));
+    fn choices<'a>(&self, world: &'a World) -> Choices<'a> {
+        let games = world.listing(self.console, self.letter);
+        let letter = games.letter;
         let is_listed = |game: &&Game| letter.is_none_or(|letter| game.initial == letter);
         let recent = world.recent().into_iter();
         let recent = recent.filter(|game| game.console == self.console);
         let recent: Vec<_> = recent.collect();
         let has_recent = !recent.is_empty();
-        let ids = |game: &Game| game.id.clone();
         let recent = recent.into_iter().filter(is_listed).take(RECENT_MAX);
         Choices {
-            letters: std::iter::once(None)
-                .chain(letters.into_iter().map(Some))
-                .collect(),
-            letter,
-            recent: recent.map(ids).collect(),
-            count: readable.len(),
-            games: readable.into_iter().filter(is_listed).map(ids).collect(),
+            recent: recent.collect(),
+            games,
             has_recent,
         }
     }
@@ -139,50 +140,60 @@ impl ConsolePage {
         }
     }
 
-    fn choose(&mut self, focus: ConsoleFocus, choices: &Choices) -> Step {
+    fn choose(&mut self, focus: ConsoleFocus, choices: &Choices<'_>) -> Step {
         self.go(focus, choices);
         let game = match focus {
             ConsoleFocus::Nothing => None,
-            ConsoleFocus::Recent(place) => choices.recent.get(place),
-            ConsoleFocus::Game(place) => choices.games.get(place),
+            ConsoleFocus::Recent(place) => choices.recent.get(place).copied(),
+            ConsoleFocus::Game(place) => choices.games.game(place),
             ConsoleFocus::Letter(place) => {
-                let letter = choices.letters.get(place).copied().flatten();
-                let is_chosen = letter == choices.letter;
+                let letter = choices.games.letters.get(place).copied().flatten();
+                let is_chosen = letter == choices.games.letter;
                 self.letter = letter.filter(|_| !is_chosen);
                 self.column = 0;
                 None
             }
         };
-        game.map_or(Step::Stay, |id| Step::open(Screen::Game(GamePage::new(id))))
+        game.map_or(Step::Stay, |game| {
+            Step::open(Screen::Game(GamePage::new(&game.id)))
+        })
     }
 
-    fn go(&mut self, focus: ConsoleFocus, choices: &Choices) {
+    fn go(&mut self, focus: ConsoleFocus, choices: &Choices<'_>) {
         let at = match focus {
             ConsoleFocus::Nothing => None,
             ConsoleFocus::Recent(place) => {
-                let game = choices.recent.get(place).cloned();
+                let game = choices.recent.get(place).map(|game| game.id.clone());
                 if game.is_some() {
                     self.recent.clone_from(&game);
                     self.column = place.min(ACROSS.saturating_sub(1));
                 }
                 game.map(At::Recent)
             }
-            ConsoleFocus::Letter(place) => choices.letters.get(place).copied().map(At::Letter),
-            ConsoleFocus::Game(place) => choices.games.get(place).cloned().map(At::Game),
+            ConsoleFocus::Letter(place) => {
+                let letter = choices.games.letters.get(place);
+                letter.copied().map(At::Letter)
+            }
+            ConsoleFocus::Game(place) => {
+                let game = choices.games.game(place);
+                game.map(|game| At::Game(game.id.clone()))
+            }
         };
         if let Some(at) = at {
             self.at = at;
         }
     }
 
-    fn moved(&mut self, key: Key, focus: ConsoleFocus, choices: &Choices) -> ConsoleFocus {
+    fn moved(&mut self, key: Key, focus: ConsoleFocus, choices: &Choices<'_>) -> ConsoleFocus {
         match focus {
             ConsoleFocus::Nothing => focus,
             ConsoleFocus::Recent(_) if key == Key::Down => choices.chosen_letter(),
             ConsoleFocus::Recent(place) => ConsoleFocus::Recent(sideways(key, place)),
             ConsoleFocus::Letter(_) if key == Key::Up && !choices.recent.is_empty() => {
                 let last = choices.recent.iter();
-                let last = last.clone().position(|id| Some(id) == self.recent.as_ref());
+                let last = last
+                    .clone()
+                    .position(|game| Some(&game.id) == self.recent.as_ref());
                 ConsoleFocus::Recent(last.unwrap_or(self.column))
             }
             ConsoleFocus::Letter(_) if key == Key::Down => {
@@ -194,7 +205,7 @@ impl ConsolePage {
         }
     }
 
-    fn moved_in_games(&mut self, key: Key, place: usize, choices: &Choices) -> ConsoleFocus {
+    fn moved_in_games(&mut self, key: Key, place: usize, choices: &Choices<'_>) -> ConsoleFocus {
         let row = place / ACROSS;
         let start = row.saturating_mul(ACROSS);
         let own_column = place.saturating_sub(start);
@@ -232,16 +243,17 @@ impl ConsolePage {
             ConsoleFocus::Nothing | ConsoleFocus::Recent(_) | ConsoleFocus::Letter(_) => 0,
         };
         let first = row.saturating_sub(ROWS_ABOVE).saturating_mul(ACROSS);
-        let seen = choices.games.iter().skip(first);
-        let seen = seen.take(ROWS.saturating_mul(ACROSS));
-        let is_chosen = |letter: &Option<Initial>| *letter == choices.letter;
+        let end = first.saturating_add(ROWS.saturating_mul(ACROSS));
+        let seen = (first..end).filter_map(|place| choices.games.game(place));
+        let letters = &choices.games.letters;
+        let is_chosen = |letter: &Option<Initial>| *letter == choices.games.letter;
         let view = ConsoleView {
             recent: choices
                 .has_recent
-                .then(|| tiles(world, choices.recent.iter())),
+                .then(|| tiles(world, choices.recent.iter().copied())),
             count: self.count(world, &choices),
-            letters: choices.letters.iter().map(letter_name).collect(),
-            letter: choices.letters.iter().position(is_chosen).unwrap_or(0),
+            letters: letters.iter().map(letter_name).collect(),
+            letter: letters.iter().position(is_chosen).unwrap_or(0),
             total: choices.games.len(),
             first,
             games: tiles(world, seen),
@@ -256,18 +268,18 @@ impl ConsolePage {
         }
     }
 
-    fn count(&self, world: &World, choices: &Choices) -> String {
-        let total = world.library.of_console(self.console).count();
+    fn count(&self, world: &World, choices: &Choices<'_>) -> String {
+        let total = world.library.of_console(self.console).len();
         if world.preferences.languages.is_empty() {
             return text::games(total);
         }
         let languages = language_names(&world.preferences.languages, " or ");
-        let count = text::count(choices.count);
+        let count = text::count(choices.games.count);
         format!("{languages}, {count} of {}", text::count(total))
     }
 
-    fn note(&self, world: &World, choices: &Choices) -> String {
-        if choices.count > 0 {
+    fn note(&self, world: &World, choices: &Choices<'_>) -> String {
+        if choices.games.count > 0 {
             return String::new();
         }
         let languages = language_names(&world.preferences.languages, " or ");
@@ -275,21 +287,23 @@ impl ConsolePage {
     }
 }
 
-impl Choices {
+impl Choices<'_> {
     fn focus(&self, at: &At) -> ConsoleFocus {
-        let place = |games: &[GameId], id| games.iter().position(|game| game == id);
         let found = match at {
             At::Start => None,
-            At::Recent(id) => place(&self.recent, id).map(ConsoleFocus::Recent),
-            At::Letter(letter) if self.count > 0 => {
-                let mut letters = self.letters.iter();
+            At::Recent(id) => {
+                let place = self.recent.iter().position(|game| game.id == *id);
+                place.map(ConsoleFocus::Recent)
+            }
+            At::Letter(letter) if self.games.count > 0 => {
+                let mut letters = self.games.letters.iter();
                 let place = letters.position(|other| other == letter);
                 place.map(ConsoleFocus::Letter)
             }
             At::Letter(_) => None,
-            At::Game(id) => place(&self.games, id).map(ConsoleFocus::Game),
+            At::Game(id) => self.games.place(id).map(ConsoleFocus::Game),
         };
-        found.unwrap_or(match (self.recent.is_empty(), self.games.is_empty()) {
+        found.unwrap_or(match (self.recent.is_empty(), self.games.len() == 0) {
             (false, _) => ConsoleFocus::Recent(0),
             (true, false) => ConsoleFocus::Game(0),
             (true, true) => ConsoleFocus::Nothing,
@@ -298,27 +312,27 @@ impl Choices {
 
     /// The letter that is chosen, or the first game when there is no letter to choose.
     fn chosen_letter(&self) -> ConsoleFocus {
-        if self.count == 0 {
+        if self.games.count == 0 {
             return self.focus(&At::Start);
         }
-        let mut letters = self.letters.iter();
-        let place = letters.position(|letter| *letter == self.letter);
+        let mut letters = self.games.letters.iter();
+        let place = letters.position(|letter| *letter == self.games.letter);
         ConsoleFocus::Letter(place.unwrap_or_default())
     }
 }
 
-fn tiles<'a>(world: &World, games: impl Iterator<Item = &'a GameId>) -> Vec<Tile> {
-    let games = games.filter_map(|id| world.game(id));
+fn tiles<'a>(world: &World, games: impl Iterator<Item = &'a Game>) -> Vec<Tile> {
     games.map(|game| world.tile(game)).collect()
 }
 
-fn hints(focus: ConsoleFocus, choices: &Choices, world: &World) -> Vec<Hint> {
-    let letter = |place: usize| choices.letters.get(place).copied().flatten();
+fn hints(focus: ConsoleFocus, choices: &Choices<'_>, world: &World) -> Vec<Hint> {
+    let letters = &choices.games.letters;
+    let letter = |place: usize| letters.get(place).copied().flatten();
     let effect = match focus {
         ConsoleFocus::Nothing => None,
         ConsoleFocus::Recent(_) | ConsoleFocus::Game(_) => Some("Open"),
         ConsoleFocus::Letter(place) if letter(place).is_none() => Some("Show all"),
-        ConsoleFocus::Letter(place) if letter(place) == choices.letter => Some("Clear"),
+        ConsoleFocus::Letter(place) if letter(place) == choices.games.letter => Some("Clear"),
         ConsoleFocus::Letter(_) => Some("Select"),
     };
     let mut hints: Vec<_> = effect.map(|effect| hint("A", effect)).into_iter().collect();
@@ -342,8 +356,7 @@ fn sideways(key: Key, place: usize) -> usize {
 fn letter_name(letter: &Option<Initial>) -> String {
     match letter {
         None => "All".to_owned(),
-        Some(Initial::Other) => "#".to_owned(),
-        Some(Initial::Letter(letter)) => letter.to_string(),
+        Some(initial) => initial.letter().to_string(),
     }
 }
 

@@ -47,6 +47,16 @@ gunzip -c rg34xxsp-frontend.img.gz | dd bs=1m iseek=144 of=root.ext4
 ci/build-here.sh opt/frontend/lib    # -> target/aarch64-unknown-linux-gnu/release/rg-front
 ```
 
+### Installing them on the handheld
+
+With the handheld connected over USB, from the top of the repository. This builds the menus with the libraries that
+are on the handheld, so it needs no image:
+
+```sh
+tools/update-handheld.sh           # also installs changes in rootfs/overlay/
+tools/update-handheld.sh --undo    # back to before the last update
+```
+
 ### Trying the hardware
 
 `examples/try-hardware` shows a picture, plays a tone, runs an emulator and lights up each button as you press it. With
@@ -55,6 +65,14 @@ the handheld connected over USB:
 ```sh
 ci/build-here.sh opt/frontend/lib --example try-hardware
 ci/try-hardware.sh root@10.34.34.1
+```
+
+`examples/try-overlay` shows a see-through notice above a running Nintendo 64 game, on a layer of the display chip, and
+counts for how many refreshes each of the game's pictures stayed. The game has to be on the handheld already:
+
+```
+ci/build-here.sh opt/frontend/lib --example try-overlay
+ci/try-overlay.sh root@10.34.34.1 /games/roms/n64/GAME.z64
 ```
 
 ### Everything, with the emulators

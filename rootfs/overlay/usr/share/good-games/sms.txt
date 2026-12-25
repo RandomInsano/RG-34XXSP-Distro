@@ -1,0 +1,1516 @@
+00196EBA 262144 Golvellius - Valley of Doom (UE) [T+Bra_Albert Viudes Dick].sms
+001DB6D7 262144 Quartet (UE) [o1].sms
+0047B615 262144 Predator 2 (E) [!].sms
+00529114 131072 Secret Command (E) [!].sms
+0072ED54 8192 SMS BIOS V1.3 (UE).sms
+009F8630 262144 Andre Agassi Tennis (EB) [T+Bra][p1][!].sms
+00B31658 262656 Great Golf (JUE) [o1].sms
+00BEF1D7 524288 Phantasy Star (UE) (V1.2) [!].sms
+00E73541 131072 Enduro Racer (UEB) [!].sms
+00EC173A 262144 Rainbow Islands (B) [!].sms
+00ED3970 32768 Lode Runner (JEK) (SG-1000) [!].sg
+013C0A94 131072 Alex Kidd - High Tech World (UEB) [!].sms
+013E058B 262144 James Bond 007 - The Duel (E) [T+Bra_URBANO SLV].sms
+01686D67 262144 Suho Cheonsa (K).sms
+01932DF9 32768 Sindbad Mystery (JE) (SG-1000) [!].sg
+01CDA679 32768 Monaco GP (T) (SG-1000) (V1.1).sg
+01D67C0B 262144 Monica no Castelo do Dragao (B) [!].sms
+01E2C24E 262656 Alex Kidd in Miracle World (UE) (V1.1) [T+Fre1.0_Floflo].sms
+01E47AF7 14988 Joust V0.01 Alpha (PD).sms
+0243633A 32768 VRAM Copy Example (PD).sms
+026D94A4 131072 Monopoly (E) [!].sms
+0299BDA4 32768 Crappy Demo by memetic v1.00 (PD).sms
+02BC891F 40960 Challenge Derby (J) (SG-1000) (V1.0) (40K).sg
+02BD3A57 262144 Natal do Mymo (Psycho Fox Hack).sms
+02E5D66A 32768 Monaco GP (J) (SG-1000) (V1.2) (32K).sg
+03E49A73 39418 Ultima III V2006-06-04 (PD).sms
+042C36BA 16384 Sega Flipper (T) (SG-1000).sg
+04657906 16384 RehaShMS V6 by mic_ (NTSC) (PD).sms
+046EBC1B 262144 Unite Centrale de Huit Bits by Comic Bakery (PD).sms
+0473142F 262144 Slap Shot (E) (V1.1) [b1].sms
+04AE4A44 9556 Sokoban SMS V0.01 (PD).sms
+04E9C089 524288 Streets of Rage II (EB) [!].sms
+04FA0682 262656 OutRun (UJEB) [b1].sms
+05480C72 32779 SMSC Text Demo V1 by Super Majik Spiral Crew (PD) [b1].sms
+0583A9FA 49152 Home Mahjong (T) (SG-1000) (V1.1).sg
+05CDC24E 262144 G-Loc Air Battle (EBK) [!].sms
+05EA5353 262144 Kenseiden (J) [!].sms
+05F471DE 32768 ZEXALL V0.12SDSC by Maxim & Eric Quinn (PD).sms
+060D6A7C 262144 94 Super World Cup Soccer (K).sms
+0643620E 262144 Ninja Gaiden (Prototype) [T+Fre].sms
+0652B785 32768 Pretty Photo by Maxim v1.00 (PD).sms
+065E081F 262656 Rocky (JUEB) [!].sms
+0667ED9F 524288 Jurassic Park (EB) [!].sms
+06965ED9 131072 F-1 Spirit - The Way to Formula-1 (K) (Unl).sms
+06FC874E 163840 French Games 2 (J) (SF-7000).sf7
+07301F83 524288 Phantasy Star (J) (from Saturn Collection CD) [!].sms
+07306947 262144 Dynamite Duke (EB) [!].sms
+07402A75 8192 Super Magic Drive BIOS V4.1a [!].sms
+074F0893 262656 Slap Shot (E) (V1.1) [b2].sms
+0760EA93 16384 Space Invaders (T) (SG-1000).sg
+07C39BA4 32768 Happy Looser by Zoop (PD).sms
+080871D9 32768 Playpal Port Prober (PD).sms
+083C8742 131072 Hokuto no Ken (J) (VC).sms
+084CC13E 32768 Super Tank (J) (SG-1000) [!].sg
+0861BB46 524288 Phantasy Star (J) [T+Eng091_Z80 Gaiden].sms
+08707FE3 32768 Safari Race (JEK) (SG-1000).sg
+08803E45 32768 Space Oddity V.15 by Proppy & Tet (PD).sms
+08A72ED4 4116 Libc Test (Older) (PD).sms
+08BF3DE3 32768 Alibaba and 40 Thieves (K).sms
+08C9EC91 131072 Alex Kidd no Miracle World (J) [!].sms
+0918FBA0 32768 C_So! (K) (MSX Adapter).sms
+09196FC5 16384 N-Sub (E) (SG-1000).sg
+092F29D6 32768 Castle, The (J) (SG-1000).sg
+093830D8 32768 Zoom 909 (J) (SG-1000) [!].sg
+09489195 262144 Pro Wrestling (UEB) [o1].sms
+0950A312 262144 Sukeban Deka II - Shoujo Tekkamen Densetsu (J) [T+Eng1.0_Enigmaopoeia,S.Seehorn].sms
+0A9089E5 262144 Joe Montana Football (UEB) [!].sms
+0AE470E5 32768 King & Balloon (K).sms
+0B177200 49152 Video Poker v0.7 by Sket (PD).sms
+0B4BCA74 16384 Borderline (J) (SG-1000) [!].sg
+0BB99157 32768 Sega Genesis 6-Button Controller v2 by Charles MacDonald & pooraussie (PD).sms
+0BD8DA96 262144 Assault City (E) (Pad Version) [!].sms
+0C2FC2DE 262144 Tom and Jerry - The Movie (Prototype) [!].sms
+0C69D837 32768 Bomb Jack (English Logo) (K) (SG-1000).sg
+0C7366A0 262144 Speedball 2 (E) [!].sms
+0CA95637 262144 Laser Ghost (E) [!].sms
+0CB7E21F 65536 Great Ice Hockey (UJ) [!].sms
+0D0840D5 524288 R-Type (Prototype).sms
+0D159ED0 32768 Golgo 13 (J) (SG-1000) [!].sg
+0D3D510B 33280 Bank Panic (E) [!].sms
+0D41432C 262144 Castle of Illusion Starring Mickey Mouse (EB) [T+Fre1.0_Terminus].sms
+0D4828C2 32768 VRAM DMA Example (PD).sms
+0DBF3B4A 65536 Super Basketball (Demo) [!].sms
+0DE4BB6B 262656 Rodrigo O Resgate (Wonder Boy Hack) [o1].sms
+0DF8597F 262144 Basket Ball Nightmare (EB) [!].sms
+0DF8D42E 131072 Fantasy Zone (JUE) (V1.2) [T+Fre_Generation IX].sms
+0E1CC1E0 262144 Dynamite Dux (EB) [!].sms
+0E21E6CF 32768 Astro Flash (J) [p1][!].sms
+0E333B6E 262144 Miracle Warriors - Seal of the Dark Lord (UE) [!].sms
+0E463253 32768 SMS VDP Test by FluBBa v2008-03-27 (PD).sms
+0EB430FF 32768 A-Team, The Music (Prototype).sms
+0ED170C9 32768 Great Soccer (E) [!].sms
+0EE34D43 32768 XPMCK v14 - Lucifer by mic_ (PD).sms
+0F2E4F1E 131072 Cyborg Hunter (UEB) [T+Fre_Terminus].sms
+0F8287EC 819200 Street Fighter II' (B) [!].sms
+0F8A5A2A 32768 FudeBrowser - Newo (SG-1000) (PD).sg
+0FBC0916 32768 Space Oddity V.12 by Proppy & Tet (PD).sms
+0FFBCAA3 131072 Fantasy Zone (J) (V1.0).sms
+0FFDD03D 32768 Rock N' Bolt (J) (SG-1000) [!].sg
+102D5FEA 524288 James Pond II - Codename Robocod (EB) [!].sms
+1074E6D4 32768 King Kong by drHirudo V1.0 (PD).sms
+10790AB4 32768 Zippy Race (J) (SG-1000) [T+Rus_Cool-Spot].sms
+1079CE44 32768 SMSC Text Demo V1 by Super Majik Spiral Crew (PD) [b2].sms
+10B1C008 262144 Super Boy 4 (K) [b1].sms
+10CA9DD3 3710 Hello, World Test 1 (PD).sms
+10CDEBCE 32768 Champion Kendou (J) (SG-1000) [!].sg
+10ED6B57 131072 Great Baseball (UE) [!].sms
+11637350 524288 Sonic Boy 4 - Monster World (Wonder Boy in MW Hack).sms
+11645549 131072 Solomon no Kagi - Oujo Rihita no Namida (J) [!].sms
+11C1BC8A 524288 Sonic Spinball (EB) [!].sms
+11CE074C 524288 Taz in Escape From Mars (B) [!].sms
+11DB4B1D 32768 Championship Lode Runner (JA) (SG-1000) [!].sg
+11E19FB1 262144 Golvellius - Valley of Doom (UE) [T+Fre1.3_floflo].sms
+11EDF41B 49152 MSX 188-in-1 (K) [b3].sms
+11FDDFB2 262656 Shinobi (UEBK) [!].sms
+1203AFC9 32768 Ghost House (K).sms
+1232A774 8192 Magic Drive Plus BIOS [!].sms
+12706A8A 262144 Super Boy 4 (K) [b2].sms
+129D6359 16384 Nihonshi Nenpyou (J) (SC-3000).sc
+131BDB98 524800 Strider (UEBK) [!].sms
+1350E4F8 262144 Cyber Shinobi, The (EB) [!].sms
+13AC9023 262144 Cool Spot (E) [!].sms
+13D49D42 262144 California Games (UEB) [b1].sms
+13D762EB 262144 Cloud Master (UEB) [b1].sms
+144CFA14 131072 My Hero (UEB) [o3].sms
+147E02FA 524288 Asterix (EB) (V1.0) [!].sms
+148EA752 32768 Soukoban (K) (SG-1000).sg
+1533B4ED 262656 Great Football (JUEB) [o1].sms
+15576613 262144 Aerial Assault (U).sms
+155FD01F 32768 Sega BASIC Level 3 V1 (SC-3000) [b1].sc
+15668CA4 262144 Ultimate Soccer (EB) [!].sms
+156948F9 262144 Space Harrier 3D (J) [!].sms
+1575581D 262144 Shadow of the Beast (EB) [!].sms
+15A49118 262144 Vampire (Prototype) [T+Bra_Renix].sms
+15A754A3 32768 Gulkave (J) (SG-1000) [!].sg
+15D2CE33 32768 Champion Boxing (T) (SG-1000) (V1.0).sg
+160535C5 32768 Wonder Boy (JA) (SG-1000) (V1.0) [!].sg
+16249E19 32768 Satellite 7 (J) [!].sms
+16537865 32768 Dr. HELLO (K) [!].sms
+16695BA9 32768 FudeBrowser - Shurato (SG-1000) (PD).sg
+16C217C9 262144 Jornada do Mymo II (Psycho Fox Hack).sms
+16EC3575 131072 Choplifter (J) (Prototype).sms
+1712E9F1 32768 Battleships by Killer Bean 2 V1.10 (PD).sms
+172474F3 32768 Space Oddity Demo by Tetsujin (PD).sms
+1767ABBA 32768 SMS Dump 1.00 WIP by Omar Cornut (PD).sms
+178801D2 32768 Ttoriui Moheom (K).sms
+17A40E29 131072 Alex Kidd in Miracle World (U) (V1.0).sms
+17A8F966 32768 Space Oddity V.14 by Proppy & Tet (PD).sms
+17AB6883 32768 FA Tetris (K) [p1].sms
+17ECBD3B 4096 Modplay-Z80 MD (PD).sms
+17FEE94A 262144 Ninja Gaiden (Prototype) [T+Spa100_Pkt].sms
+1820C8AC 524288 Galaxy Force (U) [b1].sms
+184C23B7 32768 F-16 Fighting Falcon (U) [!].sms
+1890F407 262144 Game Box Esportes Radicais (B) [!].sms
+1898F274 32768 Girl's Garden (J) (SG-1000) [!].sg
+18A3871A 21148 Joust V0.03 Alpha (PD).sms
+18FB98A3 1048576 Jang Pung 3 (K) (Unl).sms
+191C3113 32768 Interactive Sprite Test (PD).sms
+191FFE0A 32768 GP World (J) (SG-1000) (V1.1) [!].sg
+192949D5 524288 Janggun-ui Adeul (K).sms
+19949375 40960 Pacar (J) (SG-1000) (40K).sg
+19D64680 524288 Ultima IV - Quest of the Avatar (EB) [T+Ger].sms
+1A07B7A4 32768 SMSPower Demo Build 31 by Zoop (PD).sms
+1A15DFCC 8192 SMS Prototype M404 BIOS.sms
+1A390B93 262144 Tennis Ace (EB) [!].sms
+1A9B396F 262144 Mahjong Sengoku Jidai (J) [o1].sms
+1ABF0172 32768 SMS Chip-8 V0.21 by Maxim (PD).sms
+1AE2A97D 262144 Altered Beast (UEB) (Playpal Version).sms
+1AE94122 32768 Star Jacker (J) (SG-1000) (V1.0) [!].sg
+1B10A951 262144 Bram Stoker's Dracula (E) [!].sms
+1B1D8CC2 262144 Ninja Gaiden (EB) [!].sms
+1B1EFC66 32768 Sound Test by Nicolas Warren (PD).sms
+1B312E04 262144 Taz-Mania (Prototype) [!].sms
+1B7D2A20 262144 Special Criminal Investigation (Prototype) [!].sms
+1BAE50A0 32768 Falldown by Jens Joachim V1.0 (PD).sms
+1BE4314A 131072 Alex Kidd in Miracle World (UEB) (v1.1) [T+Fre1.0_Terminus].sms
+1C04A0BC 262144 Master Smash Brothers V1.0 (Psycho Fox Hack).sms
+1C137CAB 24576 Mahjong (J) (SG-1000) (Big Title).sg
+1C5059F0 131072 Hang-On & Astro Warrior (U) [!].sms
+1C6044B0 262144 Frogger (Prototype) (GG2SMS V0.92 Hack) [o1].gg
+1CBB7BF1 262144 Battlemaniacs (B) [!].sms
+1CDD9244 524288 Phantasy Star (J) [T-Eng090_Z80 Gaiden].sms
+1CFD4618 22170 Joust V0.04 Alpha (PD).sms
+1D1A0CA3 32768 Othello (T) (SG-1000).sg
+1D1A96EF 163840 French Games 1 (J) (SF-7000).sf7
+1D38B843 34140 Maze3D V2008-01-21 (PD).sms
+1D43A351 81920 Bock's Birthday 2002 by Maxim (PD).sms
+1D6244EE 262144 Super Space Invaders (E) [!].sms
+1D6D755E 32768 Space Oddity V.16 by Proppy & Tet (PD).sms
+1D7C53BB 32768 Drol (K) (SG-1000).sg
+1DA46851 6133 Platform Game Test by Haroldo O. Pinheiro V0.2 (PD).sms
+1DDC3059 131072 Ghostbusters (UEK) [!].sms
+1DE2C2D0 131072 SDI (JK) [!].sms
+1E949D1F 131072 Kung Fu Kid (UEB) [!].sms
+1E9FCE5F 32768 SMS Chip-8 V0.1 by Maxim (PD).sms
+1ED55767 131584 World Cup Italia '90 (EB) [b1].sms
+1EE6E034 131072 Rodrigo O Resgate (Wonder Boy Hack).sms
+1F0D38C1 49152 Picross v1.01 by Maxim (2007) (PD).sms
+1F30CB32 32768 Page Frame Register Detect V2.00 by Eric R. Quinn (PD).sms
+1F736931 32768 Star Force (T) (SG-1000) (V1.0).sg
+1F8EFA1D 262144 Wolf Child (EB) [!].sms
+1FBE3106 262144 Kung Fu Kid (UEB) [o1].sms
+1FDAE719 262144 Running Battle (EB) [!].sms
+1FE4E74D 131072 Enduro Racer (UEB) [T+Bra].sms
+1FE7F34E 8628 River Strike V0.04alpha by Haroldo O. Pinheiro (PD).sms
+2055825F 131072 Great Football (JUEB) [!].sms
+205CAAE8 262144 Operation Wolf (EB) [!].sms
+207E7E99 8192 SG-1000 M2 Test Cartridge (J) (SG-1000).sg
+20F40CAE 262144 Vampire (Prototype) [!].sms
+21A21352 262144 Maou Golvellius (Prototype).sms
+21A5434F 262144 Castle of Illusion Starring Mickey Mouse (U) [T+Fre_Terminus].sms
+21DB20AE 262144 Golden Axe Warrior (UEB) [T+Ger0.82_Taurus].sms
+2210F389 262144 Alex Kidd - The Lost Stars (JUEBK) [b1].sms
+223397A1 32768 King's Valley (T) (SG-1000).sg
+22C09CFD 32768 Super Bubble Bobble (K).sms
+22CCA9BB 262144 Turma da Monica em - O Resgate (B) [!].sms
+22F2C541 262144 Masters of Combat (EB) [b1].sms
+22F4F92A 16384 Nihonshi Ninpyou (J) (SC-3000) [b1].sc
+23163A12 262144 Champions of Europe (EB) [!].sms
+23283F37 262144 Operation Wolf (EB) [T+Fre].sms
+2377FA48 131072 World Cup Italia '90 (EB) [T+Bra][p1][!].sms
+24E97200 524288 Land of Illusion Starring Mickey Mouse (EB) [!].sms
+24F5FE8C 131072 Hokuto no Ken (J) [!].sms
+25051DD5 262144 Mickey's Ultimate Challenge (B) [!].sms
+2553B745 131072 Lost Raider by vingazole & ichigobankai (V1.01) (PD).sms
+255C2560 262144 Psychic World (EB) [T+Fre].sms
+25AD7B57 524288 Phantasy Star - Hordes of Nei - Noah Version by Komrade V1.44 (PS 1.2 Hack).sms
+25EB9F80 32768 Bobble Bobble (K).sms
+261587B8 32768 Not Only Words by Maxim (V1.00) (PD).sms
+2663BF18 524288 Mortal Kombat II (EB) [!].sms
+269C1AEE 16384 Champion Soccer (T) (SG-1000).sg
+26D2862C 32768 Flicky (J) (SG-1000) (V1.1).sg
+26ECD094 32768 Black Onyx, The (J) (SG-1000) [!].sg
+26ED3D83 81920 Space Oddity V.22 by Proppy & Tet (PD).sms
+26F947D1 32768 Champion Boxing (J) (SG-1000) (V1.0) [!].sg
+2728FAA3 32768 Teddy Boy (UEB) [!].sms
+2734A9B4 32768 Blockhead by Proppy & Tet vWIP2 (PD).sms
+27B87FAD 16384 Fullscreen Palette Test Program by Charles MacDonald (PD).sms
+27CEB08F 32768 Femto VM Demo by Haroldo O. Pinheiro (PD).sms
+280876DC 32768 FudeBrowser - Skybaby's SMS List (SG-1000) (PD).sg
+283712A9 524288 Pit Fighter (E) [b1].sms
+288940CB 32768 Drol (JA) (SG-1000) [!].sg
+29220201 131072 Alex Kidd - High Tech World (UEB) [T+Ger1.00_Star-trans].sms
+294E0759 131072 Paperboy (E) (V1.0) [!].sms
+296879DD 262144 Sega World Tournament Golf (EBK) [!].sms
+29768BEA 262417 Super Kick Off (E) [b1].sms
+297EFB87 49152 SMSPower's 7th Anniversary Intro V1.00 by Nicolas Warren (PD).sms
+29822980 262144 Cosmic Spacehead (E) [!].sms
+299CBB74 131072 Astro Warrior (JUB) [!].sms
+29BC7FAD 131072 Megumi Rescue (J) [!].sms
+2A2AC7E1 131072 Sega Slide by FluBBa (v1.00) (PD).sms
+2AC001EB 131072 Great Basketball (JUEB) [!].sms
+2AEF0693 32768 FudeBrowser - Never (SG-1000) (PD).sg
+2AF9971D 262144 Wonder Boy in Monster Land (UE) (V1.1) (VC).sms
+2B264453 32768 XPMCK v18 - Lucifer by mic_ (PD).sms
+2B435FD6 131072 Klax (E) [!].sms
+2B54C82B 262144 Predator 2 (B).sms
+2B7F7447 262144 James Bond 007 - The Duel (B) [b1].sms
+2B86BCD7 524288 Mickey's Ultimate Challenge (B) [o1].sms
+2BB5F2CD 262144 Dynamite Duke (EB) [b1].sms
+2BCDB8FA 131072 Doki Doki Penguin Land - Uchuu-Daibouken (J) [!].sms
+2BE9619B 262656 Pac-Mania (E) [b1].sms
+2BEB762D 81920 Space Oddity V.20 by Proppy & Tet (PD).sms
+2C08872B 131072 Alex Kidd in Miracle World (UEB) (V1.1) (Playpal Version).sms
+2C3A433F 32768 Bomb Jack (JA) (SG-1000) [T+Rus_Cool-Spot].sms
+2C3FA788 262178 Lord of the Sword (UEB) [b2].sms
+2C61ED88 262144 Lemmings (Prototype) [!].sms
+2C7278AD 262656 Alex Kidd in Miracle World (B) (V1.1) [p1][o1].sms
+2CD7DEC7 262144 Alex Kidd in Shinobi World (UEB) [b1].sms
+2D48C1D3 262144 Back to the Future Part III (E) [!].sms
+2D7FD7EF 32768 Great Soccer (J) [!].sms
+2DB21448 262144 WWF Wrestlemania Steel Cage Challenge (U) [!].sms
+2E0A57D6 262656 Ninja, The (UE) [o1].sms
+2E31ACD2 524288 Driar by fx and ejdolf (V0.05) (PD).sms
+2EBACAFC 262656 Zillion II - The Tri Formation (JUE) [o1].sms
+2EC28526 32768 Sega Music Editor (J) (SC-3000) [!].sc
+2ECFE5F2 262144 Sega Chess (EB) [T+Spa].sms
+2F2E3BC9 131072 Zillion II - The Tri Formation (JUE) [!].sms
+2F7D2CEA 32768 SMS VDP Test by FluBBa v1.31 (PD).sms
+2FEC2B4A 524288 Winter Olympics '94 (B) (M8) [!].sms
+3003D9BD 65535 Black Onyx, The (J) (SG-1000) [T+Eng1.0Enhanced_Bruce Tomlin,S.Seehorn].sg
+301A59AA 262144 Miracle Warriors - Seal of the Dark Lord (Prototype).sms
+301CA0C6 524288 Streets of Rage (EB) [T+Fre1.0_Lord Oddeye].sms
+302DC686 524288 Mortal Kombat (EB) [!].sms
+304FE02B 32768 Snail Music Demo by Eric Quinn (PD).sms
+3084CF11 262144 Bomber Raid (JUE) [!].sms
+30AF0233 32768 Promocao Especial M.System III Compact (B) [!].sms
+30C52E5E 16384 Pacar (JE) (SG-1000) [!].sg
+30D751C2 32768 Femto VM Demo by Haroldo O. Pinheiro (2008-07-31b) (PD).sms
+31283003 40960 Sega Galaga (J) (SG-1000) (40K).sg
+314C0081 8675 Pongmaster 2 by Haroldo O. Pinheiro (PD).sms
+3157EF9C 32768 Hyper Sports (K) (SG-1000).sg
+315917D4 32768 Woody Pop - Shinjinrui no Block Kuzushi (J) [!].sms
+316727DD 32768 Teddy Boy Blues (J) [!].sms
+317F14DA 262144 Ninja Gaiden (Prototype) [T+Ger1.00_Star-trans].sms
+31A5CA6A 49152 Bock's Birthday 2004 by Maxim (PD).sms
+31B392C4 12453 Headless Ninja Volley by Haroldo O. Pinheiro v0.9 (PD).sms
+31B8040B 131072 Maze Hunter 3D (UEB) [!].sms
+31FFD7C3 524288 Castelo Ra Tin Bum (B) [!].sms
+320313EC 131072 Ninja, The (J) [!].sms
+321358A0 524288 Phantasy Star - Hordes of Nei by Komrade v1.44Lutz (PS 1.1 Hack).sms
+323F357F 131072 Loletta no Syouzou (J) [!].sms
+326587E1 40960 Pachinko (J) (SG-1000).sg
+326B7348 163840 Loriciel's Z-80 Utilities Disk (J) (SF-7000).sf7
+3274EE48 16384 Sekaishi Nenpyou (J) (SC-3000).sc
+32759751 262144 Ys (J).sms
+327A0B4C 131072 Paperboy (UB) (V1.1) [!].sms
+32DA4B0D 131072 Argos no Juujiken (J) [p1][!].sms
+32F4B791 131072 Dinosaur Dooley, The (K).sms
+332A847D 524288 NBA Jam (E) (Prototype).sms
+3396BF81 32768 Zoop's Birthday Demo 2000 by Nicolas Warran (PD).sms
+33CF8213 262656 Laser Ghost (E) [b1].sms
+33FC5CF6 32768 Shinnyushain Tooru Kun (T) (SG-1000).sg
+33FDEA7A 32768 Space Oddity V.0 by Proppy & Tet (PD).sms
+3404FCE4 32768 Circus Charlie (T) (SG-1000).sg
+34584901 524351 Aladdin (EBK) [T+Bra_Monkey].sms
+345C8BC8 8192 Chuugaku Hisshuu Eibunpou (Chuugaku 1-Nen) (J) (SC-3000).sc
+346556B9 32768 Doki Doki Penguin Land (J) (SG-1000).sg
+34D222BF 32768 Video Poker v0.6 by Sket (PD).sms
+350F7497 13924 SMS APA Demo V0.01 by Haroldo O. Pinheiro (PD).sms
+357D4F78 131072 Putt & Putter (EB) [!].sms
+357F000B 32768 SMSC Text Demo V2 by Super Majik Spiral Crew (PD).sms
+359141EF 262144 Golvellius - Valley of Doom (UE) [T+Ger1.00_Star-trans].sms
+35AF42AD 32768 Champion Golf (K) (SG-1000).sg
+35D84DC2 262144 Baku Baku Animals (B) [!].sms
+3657B285 40960 Chuugaku Hisshuu Eisakubun (Chuugaku 2-Nen) (J) (SC-3000) (40K).sc
+3658F3E0 131072 Action Fighter (UEB) [!].sms
+36F04D14 131072 Paperboy (UB) (V1.1) [t1].sms
+3727D8B2 262144 American Pro Football (E) [!].sms
+372FE6BC 32768 Champion Pro Wrestling (J) (SG-1000) [!].sg
+3793C01A 524288 Shadow Dancer - The Secret of Shinobi (EBK) [!].sms
+37A098B5 131072 Fantasy Zone (JUE) (V1.2) (VC).sms
+37FCA2EB 32768 Pitfall II - The Lost Caverns (J) (SG-1000) (V1.0) [!].sg
+382CB128 2149 Chicken Demo (PD).sms
+383E7EBD 32768 New Duel SMS WIP2 by losinggeneration (2011) (PD).sms
+3879AC1B 5836 Pongmaster by Haroldo O. Pinheiro (PD).sms
+38C53916 262144 Forgotten Worlds (EBK) [!].sms
+38E4B272 32768 ZEXALL V0.12VDP by Maxim & Eric Quinn (PD).sms
+39078689 32768 ZEXALL V0.13VDP by Maxim & Eric Quinn (PD).sms
+3932ADBC 262144 OutRun Europa (EB) [!].sms
+39540619 262144 Vampire (Prototype) [b1].sms
+395AE757 524288 Mortal Kombat 3 (B) [!].sms
+3A020F2B 131072 Ghost House (UEB) [o3].sms
+3AF7CCAD 32768 Gun.Smoke (K).sms
+3AFBCB9C 163840 French Educational Games (J) (SF-7000).sf7
+3B546026 3479 Burgers of Hanoi by smccd v1.00 (PD).sms
+3B79D63E 262144 Double Dragon (JUEBK) [b2].sms
+3B912408 32768 Ninja Princess (JA) (SG-1000) [!].sg
+3BE7F641 262144 Renegade (EB) [!].sms
+3BF8FE29 32768 Tween Demo (PD).sms
+3BF9350E 262144 Taz-Mania (Prototype) [T+Fre1.0_Langoustraduction].sms
+3CA83C04 524288 Phantasy Star (Lutz Hack).sms
+3CD816C6 131072 Ms. Pac-Man (EB) [!].sms
+3CFF6E80 262144 Casino Games (UE) [!].sms
+3D2D0F80 32768 Video Poker v0.5 by Sket (PD).sms
+3D55759B 262144 Walter Payton Football (U) [!].sms
+3D87705B 262656 Lord of the Sword (UEB) [b1].sms
+3DB74761 32768 Pitfall II - The Lost Caverns (J) (SG-1000) (V1.1) [!].sg
+3DCEE02D 16384 Space Invaders (J) (SG-1000) [T+Bra_Wolfwood].sg
+3DF9BC7D 262656 Zillion (U) (V1.1) [T+Bra_CBT][o1].sms
+3E10B246 4119 Libc Test (PD).sms
+3E1387F6 524288 X-Men - Mojo World (B) [!].sms
+3E371769 16384 N-Sub (T) (SG-1000).sg
+3E63768A 262144 Smurfs, The (EB) [!].sms
+3EBB7457 262144 Final Bubble Bobble (J) [!].sms
+3EC5E627 262144 Gain Ground (EB) [!].sms
+3EF12BAA 262144 Super Monaco GP (U) [!].sms
+3F78E5C8 32768 Pokemon Versao Vermelha (Teddy Boy Hack).sms
+3FAF4E19 262144 Mahjong Sengoku Jidai (J) [b1][o1].sms
+3FB40043 131072 Columns (Prototype).sms
+3FB8FDBA 131072 Kung Fu Kid (UEB) (Playpal Version).sms
+3FE59505 32768 Star Jacker (J) (SG-1000) (V1.2) [!].sg
+406AA0C2 262144 Super Kick Off (E) [!].sms
+4077EFD9 131072 Power Strike (UEBK) [!].sms
+41295D5D 81920 Shinobi SE Demo (PD).sms
+412D9A6B 262656 Alien Syndrome (UEB) [!].sms
+4135AE1D 524288 Shadow Dancer - The Secret of Shinobi (EBK) [b1].sms
+4184E4C4 262144 Astro Warrior (JUB) [b2].sms
+419D75D5 32768 Tanoshii Sansuu (Shougaku 5-Nen Jou) (J) (SC-3000).sc
+41C948BF 131072 Sports Pad Soccer (J) [!].sms
+41CC2ADE 32768 Micro Xevious, The (K).sms
+41E5B485 262144 Ninja Gaiden (Prototype) [T-Fre_Terminus].sms
+42012B7D 262144 Wonder Boy III - The Dragon's Trap (UEK) [T+Swe.7b_Metalhead].sms
+4213FA16 258486 Alex Kidd in Miracle World (U) (V1.0) [T+Ita1.0_Anthrax].sms
+422AA3F8 262144 Dinobasher Starring Bignose the Caveman (E) (Prototype) [f1] (Sega Mapper).sms
+426E5C8A 262144 Rampart (E) [!].sms
+428B1E7C 131072 Where in the World is Carmen Sandiego (U) [!].sms
+42FC3A6E 524288 Deep Duck Trouble Starring Donald Duck (EB) [!].sms
+434BC4B7 262144 Ninja Gaiden (EB) [T+Bra_POBRE].sms
+43600BB1 65536 Copyright Violation by Nicolas Warren (PD).sms
+43933407 262144 Wonder Boy in Monster Land (UE) [T+Fre_Crispysix].sms
+444ABB05 131072 Frogger (Prototype) (GG2SMS V0.92 Hack).gg
+445525E2 131072 Penguin Adventure (K) (Unl).sms
+458390E7 524288 Turma da Monica 3 v01 (Monster World III Hack).sms
+4587DE6E 32768 H.E.R.O. (J) (SG-1000).sg
+45C50294 262144 Jogos de Verao II (BK) [!].sms
+46340C41 524288 Cheese Cat-astrophe with Speedy Gonzales (EB) [!].sms
+464D144B 32768 Ninja Princess (T) (SG-1000).sg
+464FE40E 4314 Z80 aPLib Decompressor (200x) (PD).sms
+471CDB51 524288 Strider (UEBK) [T+Bra_Emunow][a1].sms
+472D1CE4 262144 Golden Axe Warrior (UEB) [T+Fre_Haruney].sms
+47340BE0 262144 Lucky Dime Caper, The - Starring Donald Duck (EB) [T+Fre_GIX].sms
+4752CAE7 524288 Spellcaster (UE) [!].sms
+476A079B 32768 Pitfall II - The Lost Caverns (T) (SG-1000) (V1.0) (Chinese Logo).sg
+4774556A 20936 Joust V0.02 Alpha (PD).sms
+47BD2006 262144 Space Harrier (E) [b1].sms
+47C05B0C 262144 Bram Stoker's Dracula (E) [T+Bra_TransCenter].sms
+47FA618D 49152 Mode 5 Example Program Demo (PD).sms
+481BAB2E 262656 OutRun (UJEB) [!].sms
+483394F9 262144 Fantasy Zone - The Maze (UEB) [o1].sms
+483BD1C8 262144 Shinobi (UEBK) (V1.1) [b1].sms
+4847BC91 131072 Great Golf (J) (Prototype).sms
+48651325 262144 Golfamnia (EB) [!].sms
+48806FF7 262144 Sonic The Hedgehog (UEB) [T+Fre_Terminus].sms
+48D44A13 8192 SMS BIOS v2.1 (J) [!].sms
+49007FD6 49152 Video Poker v0.8 by Sket (PD).sms
+492C7C6E 131072 Chapolim x Dracula - Um Duelo Assustador (B) [!].sms
+49790A5A 32768 Sega Mark III Port Test by Enri v0.1 (PD).sms
+49C5D8E2 262144 Master of Darkness (EB) [b1].sms
+49CAE925 32768 Zaxxon (T) (SG-1000).sg
+49D3DB2C 32768 Okamoto Ayako no Match Play Golf (J) (MV) (V1.1).mv
+49E9718B 16384 Safari Hunting (JE) (SG-1000) [!].sg
+4A21C15F 131072 Choplifter (UEB) [!].sms
+4A444668 4018 Test (PD).sms
+4A696389 32768 FudeBrowser - BrSMS (SG-1000) (PD).sg
+4A81A3EC 32768 Space Oddity V.18 by Proppy & Tet (PD).sms
+4A9B4ECB 262656 Populous (EB) [b1].sms
+4AAAD0D6 131072 World Grand Prix (E) [!].sms
+4AB3790F 524288 Streets of Rage (EB).sms
+4B051022 131072 Shooting Gallery (UEB) [!].sms
+4B065DCC 32768 ZEXALL Docs v0.15 by Maxim & Eric Quinn (PD).sms
+4B3C7752 262144 Sonic 1 SpriteRemix (Sonic 1 Hack).sms
+4B590C5F 32768 Z80 Register Display (PD).sms
+4B980452 524800 Golden Axe (UEB) [!].sms
+4BC42857 32768 TransBot (UEB) [!].sms
+4BF77EC9 440264 Cheese Cat-astrophe with Speedy Gonzales (EB) [b1].sms
+4BFD45F0 134400 Shinobi (UEBK) (V1.1) [b2].sms
+4C2F6742 262656 Time Soldiers (UEB) [!].sms
+4C48B7AC 32768 Super Tank (K) (SG-1000).sg
+4CC11DF9 262144 Alien Syndrome (J) [!].sms
+4CC95B51 524288 Kenseiden (UEB) [o1].sms
+4CD38BE4 262144 Ninja Gaiden (EB) [T+Fre_Terminus].sms
+4CDC0942 262656 Power Strike (UEBK) [o1].sms
+4CFCA0D2 262656 Kenseiden (UEB) [!].sms
+4D972A9E 32768 Ping Pong (Konami's) (T) (SG-1000).sg
+4DB35FA8 524288 Phantasy Star (UE) (V1.1) [T+Rus_Chief-Net].sms
+4E93BC8E 32768 Pitfall II - The Lost Caverns (T) (SG-1000) (V1.0) (English Logo).sg
+4E9CC98F 31233 Ultima III V2006-05-13prealpha (PD).sms
+4EACB981 32768 Rock N' Bolt (T) (SG-1000).sg
+4F1BE9FA 131072 Agigongnyong Dooly (K) (Unl).sms
+4F599483 40960 Chuugaku Hisshuu Eitango (Chuugaku 2-Nen) (J) (SC-3000) (40K).sc
+4F8D75EC 262144 Toto World 3 (K) [!].sms
+4F95660E 32768 FudeBrowser - Jiraiya (SG-1000) (PD).sg
+4FCC473B 32768 Sega Mega Drive & Genesis 6 Button Controller Test V1.0 by Charles MacDonald (PD).sms
+500AF8CB 786432 RetroCopy MusicTest (Billy Jean) V1.00 (PD).sms
+504E6ACF 262656 Shinobi (UEBK) (V1.1) [T+Bra_URBANO SLV].sms
+50A2A040 163840 Sega Disk Basic v1.0p (J) (SF-7000).sf7
+50C5ED3A 524288 Sonic The Hedgehog 2 (EB) (V1.0) (VC).sms
+5173B648 65536 KunKun & KokoKun 2 - Return of the Kun by Bock (V0.99) (PD).sms
+51D7E0B5 262144 Ghost House (UEB) [b1].sms
+52B83072 131072 Double Target - Cynthia no Nemuri (J) [!].sms
+52D3CE1F 32768 JJ's SMS OS - Keyboard Test (PD).sms
+52D68A52 163840 French Graphic Example Programs (J) (SF-7000).sf7
+52D9EAF1 262144 Double Hawk (E) [b1].sms
+5359762D 131072 Wanted (UEB) [!].sms
+53C2FEB2 524288 Strider (UEBK) [T+Bra_CBT].sms
+53CB13C1 4616 River Strike V0.01alpha by Haroldo O. Pinheiro (PD).sms
+53D50E20 81920 Bock's Birthday 2002 by Maxim (PD) [b1].sms
+54123936 262144 Michael Jackson's Moonwalker (Prototype).sms
+5420F7FF 262144 Ninja Gaiden (Prototype) [T+Fre1.0_Terminus].sms
+54307A54 131088 Penguin Land (UE) (Playpal Version).sms
+54316FEA 262144 R.C. Grand Prix (UEB) [!].sms
+545FC9BB 16384 Serizawa Hachidan no Tsumeshogi (J) (SG-1000).sg
+547DD7FD 32768 Okamoto Ayako no Match Play Golf (J) (MV) (V1.0).mv
+548AA53C 262656 Kenseiden (UEB) [T+Bra_ALVS].sms
+54A82E50 524288 Strider (UEBK) [b1][T+Bra_CBT].sms
+54D5BEC3 32768 Sindbad Mystery (JE) (SG-1000) [b1].sg
+54F68C2A 131072 Super Off-Road (E) [!].sms
+54F91CBA 524288 Sonic 2 Rebirth (Sonic 2 Hack).sms
+55B950FA 32768 RobbyIE by drHiduro (V0.30) (PD).sms
+55BF81A0 262144 Super Monaco GP (EB) (V1.1) [!].sms
+55C88828 262144 Magali no Castelo do Dragao (Monica no Castelo Hack).sms
+55CEBC08 32768 XPMCK v24 - Lucifer by mic_ (PD).sms
+563F2487 524288 Mortal Kombat (EB) [T+Bra_Guto].sms
+56476A54 32768 Seishyun Scandal (J) [b1].sms
+565C799F 49152 Xyzolog (K).sms
+56A3AEFC 262144 Castle of Illusion Starring Mickey Mouse (EB) [T+Ita0.99_darq].sms
+56ABC493 16384 Omikuji by Maechiko (SG-1000) (PD).sg
+56BD2455 131072 Doki Doki Penguin Land - Uchuu-Daibouken (J) (Prototype).sms
+56BD28D8 524288 Phantasy Star (UE) (V1.2) [T+Fre_floflo].sms
+56CC906B 262144 Michael Jackson's Moonwalker (UEBK) [!].sms
+56D85BD4 32768 Champion Billards (T) (SG-1000).sg
+5718762C 131072 Zillion (U) (V1.1) [!].sms
+573E04DD 16384 Tanoshii Sansuu (Shougaku 4-Nen Jou) (J) (SC-3000).sc
+575D0FCF 131072 Montezuma's Revenge Featuring Panama Joe (U) (Prototype).sms
+577EC227 32768 Galaxian (K).sms
+57F1545B 1048576 Virtua Fighter Animation (B) [!].sms
+580293EE 32768 Only Words by Mike Gordon (v0.1) (PD).sms
+581DCE41 16384 Chuugaku Hisshuu Eisakubun (Chuugaku 2-Nen) (J) (SC-3000).sc
+5833E1F2 32768 Fri For Fransk! by Marc Klemp V1.03 (PD).sms
+585C448A 33280 Hang-On (EB) [T+Bra].sms
+587E41D5 262144 Alex Kidd in Shinobi World (UEB) [T+Fre_Terminus].sms
+5885CE2C 49152 Ono by Maxim V1.01 (PD).sms
+5888C1F3 34757 Maze3D V2008-01-18 (PD).sms
+58B99750 32768 TransBot (Prototype).sms
+58D5FC48 262144 Blade Eagle 3D (Prototype).sms
+58FA27C6 65536 Micro Machines (E) [b1].sms
+592B8297 32768 Pause Test by FluBBa (PD).sms
+5970A12B 16384 Champion Baseball (J) (SG-1000).sg
+599901BB 819200 Street Fighter II' (B) [b2].sms
+5A1C3DDE 262144 Tecmo World Cup '93 (E) [!].sms
+5A24C7CF 24576 Congo Bongo (J) (SG-1000) (V1.1).sg
+5A6F16D2 262144 Wonder Boy III - The Dragon's Trap (UEK) (VC).sms
+5A904122 32768 Champion Golf (J) (SG-1000) (V1.1).sg
+5A917E06 32768 Shinnyushain Tooru Kun (J) (SG-1000) [!].sg
+5AC99FC4 131072 Penguin Adventure (K) [h1].sms
+5AD6EDAC 8192 SMS BIOS V1.3 (UE) [h1].sms
+5AEEE6EE 163840 Hucal SC-3000 (J) (SF-7000).sf7
+5AF8F69D 32768 Elevator Action (JK) (SG-1000) [!].sg
+5B3B922C 524288 Sonic The Hedgehog 2 (EB) (V1.0) [!].sms
+5B5F9106 262144 Nekyuu Kousien (J) [!].sms
+5B731A99 524288 Strider (UEBK) [b1].sms
+5B8E65E4 32768 Sky Jaguar (K).sms
+5B905D3F 262144 Sega Chess (EB) [T+Bra_Altieres].sms
+5BBB64DA 32768 Maze3D V2008-01-14 (PD).sms
+5BCD77ED 258486 Alex Kidd in Miracle World (UEB) (V1.1) [T+Ita1.0].sms
+5C01ADF9 32768 Hang-On (J) [!].sms
+5C0B1F0F 262144 Psychic World (EB) [!].sms
+5C19E8A5 32768 Color Check by Dave v1.00 (PD).sms
+5C205EE1 262144 Xenon 2 (E) (Image Works) [!].sms
+5C87B0AE 524288 Wonder Boy in Monster World (EK) [T+Fre_Microtrads].sms
+5CA3B6AB 262144 Jungle Book, The (EB) [T+Bra_EmuBrazil].sms
+5CA7B5C4 163840 Poseidon Wars - Space Panic - Rambo (J) (SF-7000).sf7
+5CB24C41 524288 Aladdin (UE) [T-Bra70%_lmp4444].sms
+5CB841DD 262144 Checkstate Demo by Dave (PD).sms
+5CCC1A65 131072 Speedball (E) (Virgin) [!].sms
+5D08E823 32768 Fushigi no Oshiro Pit Pot (J) [p1][!].sms
+5D5C50B3 262144 Enduro Racer (J) [!].sms
+5D634D43 262144 Rocky (JUEB) [b1].sms
+5D6DEC5E 262144 Jornada do Mymo (Psycho Fox Hack).sms
+5D8A6630 32768 Video Poker v0.4 by Sket (PD).sms
+5D9AA9A7 65536 FudeBrowser - Winnie Cooper (SG-1000) (PD).sg
+5D9F11CA 32768 Sega BASIC Level 3 V1 (SC-3000).sc
+5DABFDC3 262144 Golfamania (Prototype) [!].sms
+5DD789A2 262302 Scramble Spirits (EB) [b1].sms
+5DEF1BF5 131072 Great Golf (K).sms
+5E9448DC 32768 ZEXALL V0.13SDSC by Maxim & Eric Quinn (PD).sms
+5EB48A20 24576 Congo Bongo (J) (SG-1000) (V1.0) [!].sg
+5ED9495B 32768 Space Oddity V.01 by Proppy & Tet (PD).sms
+5EF8DBDA 262144 Dead Angle (UEB) [b1].sms
+5F1120C8 32768 Sega Mark III BG Test v0.01 by Enri (PD).sms
+5F40660D 32768 Simple Sprite Demo Release 2 by Nicolas Warren (PD).sms
+5F5D13AF 262144 California Games II (E) [b1].sms
+5F6E3412 262656 Rampage (UEB) [!].sms
+5FC74D2A 131072 Gangster Town (UEB) [!].sms
+5FD48352 131072 Fantasy Zone (T) (V1.2).sms
+5FDE25BB 16384 Tanoshii Sansuu (Shougaku 4-Nen Ge) (J) (SC-3000).sc
+60C19645 131072 Akai Koudan Zillion (J) (V1.0) [!].sms
+60D1AAAC 8016 Pongmaster by Haroldo O. Pinheiro (Older) (PD).sms
+60F30138 32768 Dragon Wang (J) (SG-1000) (V1.1).sg
+61273F35 131072 Alex Kidd in Miracle World (UEB) (V1.1) [T-Bra_CBT][a1].sms
+615D8D35 524288 Aladdin (UE) [T+Fre_GenerationIX].sms
+615D8D76 163840 Grandstand EDU & BUS Collection (J) (SF-7000).sf7
+619DD066 32768 Safari Race (E) (SG-1000).sg
+619FDE2C 262144 Mick & Mack as The Global Gladiators (EB) [t1].sms
+61B3C657 524288 DARC by Zipper v1.0 (PD).sms
+61BC1FA6 262656 Ghost House (UEB) [b1][o1].sms
+61E8806F 32768 Flashpoint (K) (Unl).sms
+61FA9EA0 8192 Guzzler (J) (MV) [!].mv
+6203EFBB 262144 Castle of Illusion Starring Mickey Mouse (EB) [b1].sms
+622010E1 32768 Sega Music Editor (E) (SC-3000) [!].sc
+6259AE57 262144 Sonic-Boy 2 - Eggman's Trap (Wonder Boy III Hack).sms
+626E30CC 65535 Black Onyx, The (J) (SG-1000) [T+Eng1.0_Bruce Tomlin,S.Seehorn].sg
+628BA710 138000 Rodrigo O Resgate (Wonder Boy Hack) [a1][o1].sms
+628BDC77 32768 Cardiac Arrest by thematrixeatsyou v1.00 (PD).sms
+62A2846F 262656 Alien Storm (EB) [!].sms
+62B21E31 32768 Champion Billards (J) (SG-1000) [!].sg
+62F0C23D 32768 My Hero (UEB) [!].sms
+634FCA3E 163840 French Electricity Utils (J) (SF-7000).sf7
+6350E649 524288 Legend of Illusion Starring Mickey Mouse (B) [!].sms
+63FC2FFC 32768 XPMCK v19 - Lucifer by mic_ (PD).sms
+6428124A 16384 RehaShMS V6 by mic_ (PAL) (PD).sms
+643B6B76 32768 Block Hole (K).sms
+643F6BFC 32768 Comical Machine Gun Joe (K).sms
+6447D4E2 32768 Space Oddity V.07 by Proppy & Tet (PD).sms
+647D8EDC 32768 Pokemon Versao Secreta (Teddy Boy Hack).sms
+64A585EB 262144 Krusty's Fun House (EB) [!].sms
+64D6AF3B 131072 Impossible Mission (EB) [!].sms
+64F7F933 32768 Maze3D V2008-01-16 (PD).sms
+652BBD1E 16384 N-Sub (JTE) (SG-1000).sg
+656D1A3E 131072 Hokuto no Ken (J) [p1][!].sms
+6586BD1F 131072 Great Golf (J) [!].sms
+65D7E4E0 131072 Fantasy Zone (JUE) (V1.2) [!].sms
+6605D36A 524288 Phantasy Star (J) [!].sms
+66388128 262144 Sagaia (EB) [!].sms
+665FDA92 131072 Columns (UEBK) [!].sms
+6687FAB9 524288 Ecco the Dolphin (EB).sms
+66A15BD9 131072 Ninja, The (UE) [!].sms
+66C125F1 32768 Artillery Master 8k by Haroldo O. Pinheiro V0.9 (PD).sms
+6700985A 262656 Ghouls 'n Ghosts (UEBK) [!].sms
+6708CC37 262656 Pac-Mania (E) [o1].sms
+673C68B8 524288 Power Strike II (EB) [b1].sms
+677E6878 16384 Champion Baseball (T) (SG-1000).sg
+679E1676 262144 Wonder Boy III - The Dragon's Trap (UEK) [!].sms
+67C2F0FF 49152 Super Boy II (K).sms
+67D2F298 163840 Froggy + Cube It Collection (J) (SF-7000).sf7
+68108314 524288 Kujaku Ou (J) [b1].sms
+6819B0C0 131072 Great Volleyball (J) [!].sms
+68408595 49152 MSX 188-in-1 (K) [b2].sms
+6841CE1D 32768 Scroll Test Program by Charles MacDonald V1.00 (PD).sms
+6846E36D 32768 Elevator Action (T) (SG-1000).sg
+6887900E 32768 Interrupt Test (PD).sms
+689F58A2 32768 Spy vs. Spy (T).sms
+68F58DF7 262144 Golden Axe Warrior (UEB) [T+Bra_ALVS].sms
+69362BF1 131072 TransBot (UEB) [o2].sms
+693C63D5 524288 Monica 3 (Wonder Boy in MW Hack).sms
+69538469 131072 Monopoly (U) [!].sms
+695A9A15 262144 Jungle Book, The (EB) [!].sms
+697925EC 32768 FudeBrowser - Chrissy M Picture by Newo (SG-1000) (PD).sg
+6979F292 32768 Cave Wanderer by thematrixeatsyou v1.00 (PD).sms
+6994770D 32768 Blockhead by Proppy & Tet v20040714 (PD).sms
+69EFD483 131072 Astro Warrior & Pit Pot (E) [!].sms
+6A16DCE4 262144 Sonic-Boy in Monster Land (Wonder Boy in ML Hack).sms
+6A5A1E39 262144 Olympic Gold (E) (M8).sms
+6A664405 262144 James 'Buster' Douglas Knockout Boxing (U) [!].sms
+6A96978D 16384 Tanoshii Sansuu (Shougaku 5-Nen Ge) (SC-3000) [!].sc
+6A9EAEF7 262144 Astro Warrior & Pit Pot (E) [b1][o1].sms
+6AD5CB3D 16384 Space Invaders (J) (SG-1000) [!].sg
+6B08B4CC 32768 XPMCK v01 - Scotland by mic_ (PD).sms
+6BD5C2BF 262144 Space Harrier 3D (UEB) [!].sms
+6C1433F9 524288 Desert Strike (E) [!].sms
+6C476AA9 32768 Pokemon Versao Amarela (Teddy Boy Hack).sms
+6C696221 262144 Dr. Robotnik's Mean Bean Machine (EB) [!].sms
+6C827520 524288 Galaxy Force (U) [!].sms
+6CC2E967 263168 Double Dragon (JUEBK) [b3].sms
+6CCB297A 16384 Chuugaku Hisshuu Eitango (Chuugaku 1-Nen) (J) (SC-3000).sc
+6D0F1673 32768 V Counter Test by Charles MacDonald V1.00 (PD).sms
+6D165047 16384 64 Color Palette Test Program by Charles MacDonald Vbeta (PD).sms
+6D309AC5 32768 Power Boggle Boggle (K).sms
+6D909857 24576 Mahjong (J) (SG-1000) (Small Title).sg
+6D94BB0E 262144 Reggie Jackson Baseball (U) [!].sms
+6DC51C01 16384 Safari Hunting (T) (SG-1000).sg
+6DE37953 32768 Space Oddity V.13 by Proppy & Tet (PD).sms
+6E1AD6FD 131072 World Cup Italia '90 (EB) [!].sms
+6EAEAD07 32768 Page Frame Register Detect V0.01 by Eric R. Quinn (PD).sms
+6EBE81BF 16384 Pachinko II (T) (SG-1000).sg
+6EDF4C12 262144 R.C. Grand Prix (UEB) [T+Bra_TMT].sms
+6F2CF48A 524288 Streets of Rage (EB) [b1].sms
+6F30434B 131072 High School! Kimengumi (J) [T-EngBeta].sms
+6F39719E 16384 Champion Soccer (J) (SG-1000).sg
+6F79E4A1 33280 Hang-On (EB) [!].sms
+6F94E5C0 32768 Dragon Wang (T) (SG-1000) (English Logo).sg
+6F9AC98F 262144 Superman (EB) [!].sms
+6F9B1CCD 32768 Star Force (T) (SG-1000) (V1.1).sg
+6FBE54B1 32768 FudeBrowser - Sandy Style Picture by Newo (SG-1000) (PD).sg
+6FD17655 16384 San-Nin Mahjong (T) (MV).mv
+6FE5BBC3 524288 Road Rash (EB) [b1].sms
+702C3E98 262144 Slap Shot (UB) (V1.2) [!].sms
+70E89681 524288 Phantasy Star (J) [T+Eng1.02_SMS Power].sms
+7163231C 262144 Basket Ball Nightmare (EB) [b1].sms
+71ABEF27 524288 Daffy Duck in Hollywood (EB) [!].sms
+71C4CA8F 131072 Impossible Mission (Prototype).sms
+720B6973 262144 Vampire (Prototype) [T+Fre1.00_Terminus].sms
+72112B75 131072 World Soccer (JUEB) [!].sms
+72420F38 262144 Addams Family, The (E) [!].sms
+72506A85 32768 SMSPower's 7th Anniversary Intro V1.03 by Nicolas Warren (PD).sms
+7253C3EC 32768 Color & Switch Test (U).sms
+72542786 40960 Monaco GP (J) (SG-1000) (V1.0) (40K) [b1].sg
+72BEC693 8192 SMS BIOS (U) (V1.0) (Prototype).sms
+732B7180 32768 Choplifter (J) (SG-1000) [!].sg
+7337ABB7 262144 Air Rescue (EBK) [b1][T+Bra_Emutrans].sms
+7338D04E 262144 Air Rescue (EBK) [T+Bra_Emutrans].sms
+73705C02 131072 Wonder Boy (UEB) (V1.1) [!].sms
+73B9D9BB 524288 Walter Payton Football (U) [o1].sms
+73CDF9DB 262656 Secret Command (E) [o1].sms
+7408EF2F 32768 AntiISDA Warrior by Ventzislav Tzvetkov (V1.01) (PD).sms
+743E0E73 32768 Space Oddity V.03 by Proppy & Tet (PD).sms
+746A8D86 32768 Choplifter (T) (SG-1000) (Chinese Logo).sg
+747E83B5 524288 Phantasy Star (K) [!].sms
+7510BCE3 524288 R-Type (JUEB) [T+Bra_Emuboarding].sms
+7522CF0A 262144 Wonder Boy in Monster Land (UE) [h1].sms
+7545D7C2 131072 Alex Kidd in Miracle World (B) (V1.1) [p1][!].sms
+75971BEF 524288 Phantasy Star (B) [!].sms
+7598CD63 65536 Jetpac by Grz- V0.3 (PD).sms
+75EB037D 262144 Choplifter (UEB) [b1][o1].sms
+75F61887 262656 Global Defense (UE) [o1].sms
+761E9396 262144 Ninja Gaiden (Prototype) [!].sms
+7654E077 163840 Kamikaze (J) (SF-7000).sf7
+767C6744 8436 River Strike V0.03alpha by Haroldo O. Pinheiro (PD).sms
+767F11B8 262144 R.C. Grand Prix (Prototype).sms
+7694ED1C 32768 SMS Cycle Counter Demo by Maxim (PD).sms
+76B86E59 262144 Superman (EB) [T+Bra_guto].sms
+76BBD33E 32768 Master Mario Bros (Teddy Boy Hack).sms
+76D6C64D 16384 007 James Bond (T) (MV) (V2.7).mv
+76E8265F 32768 Puznic (K).sms
+7704287D 262144 Prince of Persia (EB).sms
+7778E256 32768 Comic Bakery (K).sms
+77DB4704 8192 Q-bert (J) (MV) [!].mv
+77EFE84A 131072 Cyborg Z (K).sms
+783C99EA 24218 Joust V0.05 Alpha (PD).sms
+7840D45C 262144 Ultimate Soccer (EB) [b1].sms
+78A37CBC 32768 Home BASIC v1.0j (J) (SC-3000).sc
+78D7FAAB 32768 Spy vs. Spy (UE) [!].sms
+78DF344C 7431 River Strike V0.02alpha by Haroldo O. Pinheiro (PD).sms
+79482586 4194304 Coleco 20-in-1 SMS Handheld (U).sms
+796C76B4 262144 Rastan (UEB) [b1].sms
+7982AE67 262144 Smurfs Travel the World, The (E) (Prototype) (M4).sms
+79A1D911 32768 Blockhead by Proppy & Tet vWIP1 (PD).sms
+79AC8E7F 131072 Rescue Mission (UEB) [!].sms
+79BEE042 32768 Snail Game Song Music (PD).sms
+79EC738B 262144 Wonder Boy III - The Dragon's Trap (UEK) [T+Fre].sms
+7A47AE9F 262144 Castle of Illusion Starring Mickey Mouse (U) [T+Ita0.99_darq][b1].sms
+7AB2946A 131072 Sapo Xule S.O.S. Lagoa Poluida (B) [!].sms
+7ABC70E9 131072 Family Games (JK) [!].sms
+7B27202F 262144 American Baseball (EB) [!].sms
+7B2EF6ED 32768 VRAM Fill Example (PD).sms
+7B369892 131072 World Grand Prix (UBK) [!].sms
+7BA54510 131072 Zillion (E) (V1.2).sms
+7C28703A 524288 Ecco the Dolphin - Tides of Time (B).sms
+7C400E3B 40960 Tanoshii Sansuu (Shougaku 4-Nen Jou) (J) (SC-3000) (40K).sc
+7C603987 32768 Choplifter (T) (SG-1000) (English Logo).sg
+7C663316 8192 Champion Tennis (JE) (SG-1000) [!].sg
+7C7D4397 32768 Dragon Wang (T) (SG-1000) (Chinese Logo).sg
+7CBD4432 32768 SALY V1.00 by Marc Klemp (PD).sms
+7CC2A20B 32768 DCEvolution.net Intro by Ventzislav Tzvetkov, Maze & Apathy V1.00 (PD).sms
+7CC3E837 262144 Taz-Mania (EB) [!].sms
+7CE06FCE 32768 F-16 Fighting Falcon (J) [!].sms
+7CE4CEDA 32768 ZEXALL V0.15VDP by Maxim & Eric Quinn (PD).sms
+7CFFC3A1 262656 Kenseiden (UEB) [T-Pol1.0fix_devilfox].sms
+7D2280A5 32768 Cavelon by Timo Brueggmann V2 (PD).sms
+7D7CE80B 524288 Wonder Boy in Monster World (EK) [!].sms
+7DB5B0FA 524288 Dynamite Headdy (B) [!].sms
+7DBDE57E 32768 SMS VGM Player V0.45 by Maxim (PD).sms
+7E0EF8CB 262144 Super Racing (J) [!].sms
+7E15A103 32768 KunKun & KokoKun by Bock (PD).sms
+7E319213 524288 Sonic The Hedgehog 2 (EBK) (V2.2) (VC).sms
+7E5839A0 262144 Championship Hockey (E) [!].sms
+7E811F8D 524288 Mickey's Ultimate Challenge (B) [o2].sms
+7E9D87FC 131072 Monopoly (Prototype).sms
+7EDF5065 32768 Lethal Weapon 3 Music (Prototype) [a1].sms
+7F25DECA 32768 Star Jacker (JE) (SG-1000) (V1.1) [!].sg
+7F3AFE58 262144 Wimbledon II (EB) [!].sms
+7F3E1DF8 524288 Mortal Kombat (EB) [T+Fre97%_Arkames].sms
+7F4F28C6 524288 Phantasy Star (UE) (V1.2) [b1].sms
+7F51EF65 163840 Sega SC-3000 Disk BASIC v1.1p (J) (SF-7000).sf7
+7F6D0DF6 262144 Lucky Dime Caper, The - Starring Donald Duck (Prototype).sms
+7F7B568D 262144 Super Golf (E) (Prototype).sms
+7F7F009D 32768 Circus Charlie (K) (SG-1000).sg
+80EB1FFF 131072 Summer Games (Prototype).sms
+80F94F99 262144 Mickey's Ultimate Challenge (B) [b1].sms
+8132AB2C 262144 Tensai Bakabon (J) [!].sms
+8167CCC4 131072 Putt & Putter (Prototype) [!].sms
+81BFF9BB 524288 Wonder Boy in Monster World (Prototype) [!].sms
+81C3476B 262144 SMS2 BIOS (Sonic The Hedgehog) (E) [!].sms
+81E6A219 65536 VG Fighter v1.0 by vingazole (PD).sms
+82038AD4 131072 ALF (UB) [!].sms
+8212B754 524288 Robocop versus The Terminator (EB) [!].sms
+8231C5E6 262656 Black Belt (UE) [o1].sms
+82384140 262144 Gain Ground (EB) [T+Bra_Renix].sms
+825E1AAE 32768 Choplifter (T) (SG-1000) (No Logo).sg
+82A38EF8 262144 Fantasy Zone (JUE) (V1.2) [o1].sms
+82AE5ACD 131072 Nine Pixels by Nicolas Warren (v1.00) (PD).sms
+82C12E96 8019 Pongmaster by Haroldo O. Pinheiro (PD) [a2].sms
+82C4E3E5 32768 C_So! (T) (SG-1000).sg
+82EF2A7D 262144 Ottifants, The (EB) [!].sms
+82EFDA3C 524288 Desert Strike (E) [b2].sms
+82FDA895 131072 Montezuma's Revenge Featuring Panama Joe (U) [!].sms
+8312C429 262144 Wonder Boy in Monster Land (Prototype).sms
+8370F6CD 262144 Double Hawk (E) [!].sms
+83958998 32768 H.E.R.O. (T) (SG-1000).sg
+83F0EEDE 131072 Street Master (K).sms
+845BBB22 16384 Sega Galaga (T) (SG-1000).sg
+84665648 32768 Great Soccer (T) [!].sms
+84AD5AE4 32768 Comical Machine Gun Joe (T).sms
+84E45C25 262144 Cloud Master (UEB) [T+Fre100].sms
+85060847 32768 Paws 32K Intro by An!mal (PD).sms
+8507216B 16384 Chuugaku Hisshuu Eitango (Chuugaku 2-Nen) (J) (SC-3000).sc
+85307975 163840 Super Jeux Yeno Examples (J) (SF-7000).sf7
+8572D73A 40960 Monaco GP (J) (SG-1000) (V1.0) (40K).sg
+857C53E7 65536 KunKun & KokoKun 2 - Return of the Kun by Bock (V0.92) (PD).sms
+85CFC9C9 262144 Taito Chase H.Q. (E) [!].sms
+861B6E79 262144 Assault City (EB) (Light Phaser Version) [!].sms
+8640E7E8 32768 Three Dragon Story, The (K).sms
+86723E16 32768 Femto VM Demo by Haroldo O. Pinheiro (2008-06-20) (PD).sms
+868419B5 32768 Champion Golf (J) (SG-1000) (V1.0).sg
+86C1320A 262144 California Games (UEB) [T+Bra_TMT].sms
+86D6384E 262144 Final Bubble Bobble (J) [T+Spa100_pkt].sms
+86F49AE9 131072 Chouon Senshi Borgman (J) (Prototype).sms
+86F60EF6 524288 Treinamento Do Guerreiro Lobo (Wonder Boy in MW Hack) [a1].sms
+871562B0 131072 Maze Walker (JK) [!].sms
+87475035 524288 Mick & Mack as The Global Gladiators (EB) [o1][b1].sms
+87619AC2 32768 Hyper Sports (T) (SG-1000).sg
+87783C04 524288 Chuck Rock II - Son of Chuck (B) [!].sms
+87AABDFE 819200 Street Fighter II' (B) [b1].sms
+87AB46F8 16384 Elite Gaiden V0.1.8 by Ricardo Bittencourt (PD).sms
+87B9ECB8 32768 Satellite 7 (J) [p1][!].sms
+87BF8A47 262144 Captain Silver (JE) [b1].sms
+8813514B 262144 Excellent Dizzy Collection, The (UE) (M5) (Prototype).sms
+88578A3B 7844 Sokoban SMS V0.02 Alpha (PD).sms
+885FA64D 16384 San-Nin Mahjong (J) (MV).mv
+8872F23F 262144 Golden Axe Warrior (UEB) [T+Bra_Emuboarding].sms
+887D9F6B 262144 Ace of Aces (E) [!].sms
+88AA8CA6 131072 Where in the World is Carmen Sandiego (B).sms
+890E83E4 262144 Sapo Xule O Mestre do Kung Fu (B) [!].sms
+8938B5C8 131072 Alex Kidd in Miracle World (UEB) (V1.1) [T+Bra_CBT].sms
+89A34C5B 49152 MSX 188-in-1 (K) [b1].sms
+89B79E77 442368 Dallyeora Pigu-Wang (K).sms
+89BAFEC5 32768 Soukoban (K) (SG-1000) (IQ Logo).sg
+89E98A7C 32768 Great Baseball (J) [!].sms
+8A098A14 32768 SMSC Text Demo V2 by Super Majik Spiral Crew (PD) [b2].sms
+8A296A3E 131072 High School! Kimengumi (J) [T+Eng1.00_SMSPower].sms
+8A3ED944 262144 Bomber Raid (JUE) [b1].sms
+8ABB04FD 32768 Space Oddity V.08 by Proppy & Tet (PD).sms
+8AEB574B 262144 Indiana Jones and the Last Crusade (U) [!].sms
+8B24A640 262144 Fire & Ice (B) [!].sms
+8B40F6BF 524288 Gaegujangi Kkachi (K).sms
+8B43D21D 262144 Air Rescue (EBK) [!].sms
+8B4CA9E4 262144 Air Rescue (EBK) [b1].sms
+8B5E6E1B 32768 Tanoshii Sansuu (Shougaku 6-Nen Jou) (J) (SC-3000).sc
+8C0D8D02 163840 Sega Base v1.0 (J) (SF-7000).sf7
+8C9D5BE8 524288 Asterix (EBA) (V1.1).sms
+8CBEF0C1 262144 Wonder Boy in Monster Land (UE) [!].sms
+8CC9B324 524288 Treinamento Do Guerreiro Lobo (Wonder Boy in MW Hack).sms
+8D23587F 262144 James Bond 007 - The Duel (E).sms
+8D3D6BFF 262144 Shanghai (UE) [o1].sms
+8D43EA95 131072 Great Volleyball (UEB) [!].sms
+8DA5C93F 131072 Summer Games (E) [!].sms
+8DAE576E 524288 Mick & Mack as The Global Gladiators (EB) [o1].sms
+8E565270 262144 Master of Darkness (EB) [T+Ita1.0_Michele Di Somma].sms
+8E9B0F4B 262656 My Hero (UEB) [o1].sms
+8EAECBFA 131072 Alex Kidd in Miracle World (U) (V1.0) [T+Bra_URBANO SLV].sms
+8ECD201C 262144 Blade Eagle 3D (JUEB) [!].sms
+8EDF7AC6 131072 SMS BIOS V3.4 (Hang-On) (F) [!].sms
+8EFC77BC 16384 Sega Flipper (JE) (SG-1000) [!].sg
+8F03B610 81920 Digger Ball v0.01no_explosions by Aypok (PD).sms
+8F0E826A 32768 CWP (Custom Wave) by Sebastian V20110508 (PD).sms
+8F6EFE98 3701 Test Old (PD).sms
+8FAA486C 131072 ALF (UB) [T+Fre0.95_Emulation-151].sms
+8FB75994 131072 Circuit, The (J) [!].sms
+8FC6FEF9 32768 Teddy Boy e Geraldinho (B) (Geraldinho Hack).sms
+8FEFF688 262144 James Bond 007 - The Duel (B) [!].sms
+90160849 16384 007 James Bond (J) (MV) (V2.7).mv
+9039DB33 32768 Space Oddity V.02 by Proppy & Tet (PD).sms
+903AAD36 131072 Cyborg Hunter (UEB) [T+Bra].sms
+905467E4 32768 Zaxxon (J) (SG-1000) [!].sg
+908E7524 131072 Cyborg Hunter (UEB) [!].sms
+908FF25C 262144 Spider-Man vs. the Kingpin (UEB) [!].sms
+90BFD088 8192 Super Magic Drive BIOS V3 [!].sms
+912D92AF 262144 Wimbledon (E) [!].sms
+914D3FC4 131072 World Games (Prototype) [!].sms
+9190A56F 262656 Choplifter (UEB) [o1].sms
+9195C34C 131072 Super Boy 3 (K).sms
+91A0FC4E 131072 Global Defense (Prototype) [!].sms
+91E93385 131072 SMS BIOS V2.4 (Hang-On & Safari Hunt) (B) [!].sms
+91F4B50A 49152 ToToTEK SMS-PRO Multi Menu v1.5 (PD).sms
+922954C6 32768 Happy Looser by Zoop (PD) [b1].sms
+922C5468 32768 Soukoban (JA) (SG-1000) [!].sg
+92D2C75B 262144 Psycho Fox (UEB) [T+Bra_Tamanduon].sms
+93141463 262144 Masters of Combat (EB) [!].sms
+93CA8152 524288 T2 - The Arcade Game (E) [!].sms
+942ADF84 32768 GP World (JT) (SG-1000) (V1.0).sg
+944BED08 195674 Alex Kidd in Miracle World (UEB) (V1.1) [T+Fre].sms
+945F7847 32768 Sindbad Mystery (T) (SG-1000).sg
+946B8C4A 131072 Great Ice Hockey (UJ) [o1].sms
+947DB11A 131072 Rodrigo O Resgate (Wonder Boy Hack) [a1].sms
+949348FB 32768 Tower of Sokoban by Killer Bean 2 (PD).sms
+94B4E09A 189896 Great Golf (JUE) [o2].sms
+94FEE07B 262144 Marble Madness (E) [b1].sms
+95256919 262144 Hook (Prototype) [T+Bra_ALVS].sms
+953F42E1 262144 Castle of Illusion Starring Mickey Mouse (EB) [!].sms
+953FC2B2 32768 Wonder Boy (T) (SG-1000) (V1.1).sg
+9549FCE4 131072 Dragon Crystal (EB) [!].sms
+954D8F26 32768 Choplifter (K) (SG-1000).sg
+955A009E 262144 Hoshi wo Sagasite... (J) [!].sms
+956C416B 32768 Geraldinho (B).sms
+9598E030 712 Testsnd (PD).sms
+95B9EA95 262144 PGA Tour Golf (E) [!].sms
+95CBF3DD 32768 Great Tennis (J).sms
+95D86B45 262656 Aztec Adventure - The Golden Road to Paradise (JUE) [o1].sms
+95D917DD 163840 Olympiades (J) (SF-7000).sf7
+95F54C15 524800 Golden Axe (UEB) [b1].sms
+96B3F29E 1048576 Sonic Blast (B) [!].sms
+96CA6902 32768 Ghouls 'n Ghosts Demo (U).sms
+96E75F48 262144 Tecmo World Cup '92 (Prototype for '93) [!].sms
+96FB4D4B 262144 Master of Darkness (EB) [!].sms
+975106B6 40960 Chuugaku Hisshuu Eisakubun (Chuugaku 1-Nen) (J) (SC-3000) (40K).sc
+978C2927 524800 After Burner (JUEB) [!].sms
+979263D8 262144 Power Strike II (JE) (GG2SMS V1.0 Hack).gg
+97993479 262144 Psycho Fox (UEB) [!].sms
+97B38E8A 65536 Klax (E) [b2].sms
+97B89878 131072 SMS Cast - A Tribute to Loose Logic by Bock v1.00 (PD).sms
+97D03541 1048576 Samgukji III (K).sms
+97E5BB7D 262144 Smurfs Travel the World, The (E) (M4) [!].sms
+97F8DCC8 32768 Damiana by Heliophobe (PD) [a1].sms
+980FDC4B 32768 Zoom Effect #1_3 by Charles MacDonald (PD).sms
+981E36C1 16384 Sega Galaga (J) (SG-1000) [!].sg
+983E17E4 32768 Tetracycline Release 2 by Nicolas Warren (PD).sms
+98E4AE4A 131072 Great Golf (JUE) [!].sms
+993FDDF9 163840 102 Example Programs for Yeno (J) (SF-7000).sf7
+9943FC2B 32768 Zoom 909 (T) (SG-1000).sg
+996B2A07 131072 Mahjong Sengoku Jidai (Prototype).sms
+99985AD9 65536 My Hero (UEB) [o2].sms
+99B590D5 262144 Alex Kidd in Shinobi World (UEB) [b2].sms
+99BA12CD 262656 Alex Kidd in Miracle World (UEB) (V1.1) [o1].sms
+99C3DE21 32768 Dragon Wang (J) (SG-1000) (V1.0).sg
+9A023763 32768 Space Oddity V.05 by Proppy & Tet (PD).sms
+9A1ECFEC 32768 Ghost House (UEB) [T+Bra_Leo].sms
+9A608327 262144 Sapo Xule vs. os Invasores do Brejo (B).sms
+9A8B28EC 262144 Scramble Spirits (EB) [!].sms
+9ACA67FB 262144 Frogger (Prototype) (GG2SMS V0.91 Hack) [o1].gg
+9AEFE664 262144 Pat Riley Basketball (Prototype) [!].sms
+9B1B1BEA 131072 Samsung Gam-Boy 2 BIOS (Alex Kidd in Miracle World) (K) [f1].sms
+9B1F566E 524288 Spellcaster (UE) [T+Fre].sms
+9B700645 262144 Psychic World (EB) [T+Ger1.00_Star-trans].sms
+9BAFD9E9 16384 Chuugaku Hisshuu Eisakubun (Chuugaku 1-Nen) (J) (SC-3000).sc
+9BB3B5F9 524288 FIFA International Soccer (B) [!].sms
+9BE3C6BD 32768 Hang-On II (JK) (SG-1000).sg
+9C3D96B9 524288 Aladdin (Prototype WITH - Jan 23, 1994).sms
+9C4F03AC 262144 Michael Jackson's Moonwalker (UEBK) [b1].sms
+9C5BAD91 131072 Samsung Gam-Boy 2 BIOS (Alex Kidd in Miracle World) (K).sms
+9C7497FF 40960 Yamato (J) (SG-1000) (40K).sg
+9C99ED7B 131072 Alex Kidd no Miracle World (J) [T+Fre_Terminus].sms
+9CC4AE7C 262144 Sonic's Edusoft (Prototype) [h1].sms
+9CED34A7 262144 Hook (Prototype) [!].sms
+9D549E08 32768 Comical Machine Gun Joe (J) [!].sms
+9D5A2845 262144 Ninja Gaiden (Prototype) [T+Fre][b1].sms
+9D79ED79 32768 Rodrigo 2 em - Mate O Leonardo (Teddy Boy Hack).sms
+9D91AB78 32768 Cabbage Patch Kids (T) (SG-1000).sg
+9D98FE7F 262144 Wonder Boy in Monster Land (UE) [T+Spa_Fran].sms
+9D9D0A5F 262144 Zool (E) [!].sms
+9DFA67EE 32768 Teddy Boy Blues (J) [p1][!].sms
+9EB1AA4F 131072 High School! Kimengumi (J) [!].sms
+9ED8341A 524288 Mortal Kombat II (EB) [b1].sms
+9EF590F5 131072 Astro Warrior (JUB) (Playpal Version).sms
+9F10E7F8 64604 Alex Kidd in Miracle World (B) (V1.1) [p1][b1].sms
+9F28E5F4 524288 California Games (UEB) [o1].sms
+9F951756 262144 Robocop 3 (EB) [!].sms
+9FB7D63B 131072 Ninja, The (J) [b1].sms
+A0154E51 32768 SMS Chip-8 V1.11 by Maxim (PD).sms
+A0440666 262144 SMS 3-D Demo v1.00 by Chris Covell (PD).sms
+A05258F5 131072 Wonsiin (K) [p1].sms
+A0587800 524288 Spellcaster (UE) [T+Fre][a1].sms
+A06D065C 32768 NanoWars 8k by Haroldo O. Pinheiro v0.7 (PD).sms
+A0BF829B 32768 Tetracycline Release 4 by Nicolas Warren (PD).sms
+A0CF8B15 131072 World Cup Italia '90 (U) (Sample).sms
+A109A6FE 524288 Power Strike II (EB) [!].sms
+A11B791C 32768 Blockhead by Proppy & Tet v20041016 (PD).sms
+A120B77F 131072 Hang-On & Safari Hunt (Prototype).sms
+A1541944 524288 Phantasy Star (UE) (V1.2) [b3].sms
+A1710F13 262144 Lucky Dime Caper, The - Starring Donald Duck (EB) [!].sms
+A18BFE77 262144 Cloud Master (UEB) [T+Bra_Renix].sms
+A1D6D963 262144 Super Monaco GP (Prototype 1).sms
+A200B487 163840 Grandstand Games Collection (J) (SF-7000).sf7
+A20290B6 524288 Winter Olympics '94 (E) (M8) [!].sms
+A249FA9D 131072 Gokuaku Doumei Dump Matsumoto (J) [!].sms
+A28218FE 262144 Kenseiden (UEB) [T+Fre].sms
+A29995A7 131072 Alex Kidd in Miracle World (UE) (V1.1) [T+Fre1.0_Terminus].sms
+A2A60BC8 131072 World Games (EB) [!].sms
+A2C3FC97 32768 Soukoban (T) (SG-1000).sg
+A2C45B61 16384 Exerion (J) (SG-1000) [!].sg
+A2FF09B9 262144 Tom and Jerry - The Movie (EB) [b1].sms
+A2FF5A9E 32768 SMSPower's 7th Anniversary Intro V1.03 by Nicolas Warren (PD) [a1].sms
+A3C80EE3 524288 R-Type (JUEB) [T+Bra_Emuboarding][a1].sms
+A3E97D04 32768 Tetracycline Release 1 by Nicolas Warren (PD)_.sms
+A3EF13CB 262144 Zaxxon 3-D (JUE) [!].sms
+A463DDFA 32768 Zoom Effect #1_1 by Charles MacDonald (PD).sms
+A46E3C73 32768 SC-3000 BASIC III V1.0 (SC-3000).sc
+A4852757 262144 Captain Silver (JE) [!].sms
+A48BA2CB 32768 LD19 Practice Game by thematrixeatsyou (PD).sms
+A4AC35D8 524288 Galaxy Force (EB) [!].sms
+A51376FE 262144 Golvellius - Valley of Doom (UE) [!].sms
+A5233205 262656 Fantasy Zone II - The Tears of Opa-Opa (UE) [!].sms
+A53677B3 262144 Golden Axe Warrior (UEB) [T+Spa100_pkt].sms
+A577CE46 262144 Micro Machines (E) [!].sms
+A57CAD18 131072 Speedball (E) (Image Works) [!].sms
+A581402E 32768 64 Color Palette Test Program by Charles MacDonald V1.00 (PD).sms
+A5F61363 32768 Champion Kendou (T) (SG-1000).sg
+A627D440 16384 Hustle Chummy (JK) (SG-1000) [!].sg
+A6308D64 262656 Altered Beast (UEB) [!].sms
+A64898CE 262144 George Foreman's KO Boxing (EB) [!].sms
+A66D26CF 65536 Super Bioman I (K).sms
+A67F2A5C 1048576 4 Pak All Action (A).sms
+A6933E55 262144 Sonic vs. os Mauniks (Psycho Fox Hack).sms
+A6BF8F9E 524288 World Cup '94 (UE) [!].sms
+A6FA42D0 131072 Galactic Protector (J) [!].sms
+A71BC542 32768 Spy vs. Spy (JK) [h1].sms
+A77F996F 33280 Hang-On (EB) [T-Bra].sms
+A79AED1B 81920 Space Oddity V.19 by Proppy & Tet (PD).sms
+A7B1DA17 163840 Sega Logo V1.0e (J) (SF-7000) [!].sf7
+A8061AEF 262144 Sega Chess (EB) [!].sms
+A82411E0 32768 RehaShMS V4 by mic_ (NTSC) (PD).sms
+A8B5B57F 40960 007 James Bond (J) (MV) (V2.6).mv
+A8C5B0B3 163840 French Musique (J) (SF-7000).sf7
+A908CFF5 524288 Space Gun (E) [!].sms
+A93DF954 163840 French Board Games (J) (SF-7000).sf7
+A95013D3 32768 Fri For Fransk! by Marc Klemp V1.02 (PD).sms
+A957B2F8 32768 Battleships by Killer Bean 2 V1.00 (PD).sms
+A986542B 262144 Vigilante (UEB) [T+Fre_Terminus].sms
+A9ABF006 524288 Phantasy Star (UE) (V1.2) [T+Rus_Chief-Net].sms
+AA21BDF1 524288 Cloud Master (UEB) [o1].sms
+AA4D4B5A 524288 Pit Fighter (B).sms
+AA7D6F45 262144 Lord of the Sword (J) [!].sms
+AAB67EC3 131072 Shanghai (UE) [!].sms
+AB1DA8A6 16384 Pop Flamer (T) (SG-1000).sg
+AB260100 131072 World Soccer (JUEB) [b1].sms
+ABD48AD2 262144 Poseidon Wars 3D (UEB) [!].sms
+ABDF3923 1048576 Sitio do Picapau Amarelo (B) [!].sms
+AC4F0A5C 16384 Space Armor (J) (v2.0) (MV).mv
+AC56104F 262144 Terminator 2 - Judgment Day (E) [!].sms
+AC6009A7 262144 California Games (UEB) [!].sms
+AC7F95B4 32768 Doki Doki Penguin Land (J) (SG-1000) [b1].sms
+ACEC894D 262144 Indiana Jones and the Last Crusade (Prototype).sms
+AD0FF4F1 32768 Page Frame Register Detect V1.00 by Eric R. Quinn (PD).sms
+AD19C0A0 163840 Complete Arcade Pack Collection, The (J) (SF-7000).sf7
+AD300BD9 32768 VIK 01 by L.i.N. (PD).sms
+AD31C5FF 32768 SMS Boot Loader by Bock v0.9 (PD).sms
+AE4A28D7 262144 Danan - The Jungle Fighter (EB) [!].sms
+AE4F92CF 32768 Uranai Angel Cutie (J) (SC-3000).sc
+AE705699 131072 Ashura (J) [!].sms
+AEACFCA7 262144 Double Dragon (K).sms
+AED594A2 32768 Blockhead by Proppy & Tet v20040807 (PD).sms
+AED9AAC4 131072 Alex Kidd in Miracle World (UEB) (V1.1) [!].sms
+AEDF3BDF 524288 Sonic Chaos (EB) [!].sms
+AF29BBA8 32768 Snake by Rick Skrbina v1.0 (SG-1000) (PD).sg
+AF2ABB95 131072 Gauntlet (EB) [b1].sms
+AF4F14BC 32768 Othello (J) (SG-1000).sg
+AFD29460 262144 Ys - The Vanished Omens (UEB) [T+Fre_Crispysix].sms
+B003F4EB 262144 Tom and Jerry - The Movie (EB) [b2].sms
+B0131D77 32768 Sega Tween by Ben Ryves (3D) (PD).sms
+B0234E12 32768 Hyper Sports 2 (T) (SG-1000).sg
+B09E2E6D 32768 Congo Bongo (J) (SG-1000) (V1.0) [b2].sg
+B0C7B310 32768 Bomb Jack (Korean Logo) (K) (SG-1000).sg
+B0DDCBA0 524288 Defenders of Oasis - SMS Conversion (Hack).sms
+B0F6E716 32768 Woody Pop for ControlPad (Hack).sms
+B0FC4577 524288 Buggy Run (EB) [!].sms
+B12CC8EC 262656 Zillion (U) (V1.1) [o1].sms
+B137007A 262144 Desert Speedtrap - Starring Road Runner and Wile E. Coyote (EB) (M5).sms
+B13DF647 131072 Sukeban Deka II - Shoujo Tekkamen Densetsu (J) [!].sms
+B154EC38 262144 Batman Returns (EB) [!].sms
+B1A03ABD 32768 XPMCK v12 - Lucifer by mic_ (PD).sms
+B1CBEC5A 16384 S_Sniper by Maechiko (SG-1000) (PD).sg
+B1DA6A30 262144 Super Wonder Boy Monster World (J) (V1.0) [!].sms
+B20CC036 32769 SMSC Text Demo V2 by Super Majik Spiral Crew (PD) [b1].sms
+B2724428 32768 Safari Race (T) (SG-1000).sg
+B2801B0C 131072 Great Volleyball (UEB) [b1].sms
+B2A58776 524288 Phantasy Star (UE) (V1.1) [T+Fre1.0Beta_Floflo].sms
+B2D3CDC3 131072 Choplifter (UEB) [T+Bra_Renix].sms
+B2F41AD6 262144 Shinobi (UEBK) (V1.1) [b3].sms
+B3007DB7 262656 Thunder Blade (UEB) [!].sms
+B33817AE 131072 Alex Kidd in Miracle World (UEB) (V1.1) [T+Fre][a1].sms
+B33E2827 262144 Ys - The Vanished Omens (UEB) [!].sms
+B3768A7A 524288 Bonkers Wax Up! (B) [!].sms
+B377D6E1 40960 N-Sub (J) (SG-1000) (40K).sg
+B37C3EA8 131072 Pop Breaker (J) (GG2SMS V1.0 Hack).gg
+B3A8291A 32768 Magical Tree (T) (SG-1000).sg
+B3B5D047 262144 California Games (UEB) [T+Bra_Emuboarding].sms
+B3E5986E 32768 AntiISDA Warrior by Ventzislav Tzvetkov (V1.02) (PD).sms
+B4584DDE 262144 Incredible Crash Dummies, The (EB) [!].sms
+B4D14C1C 32768 XPMCK v15 - Lucifer by mic_ (PD).sms
+B4DFB825 32768 Bank Panic (E) [p1][!].sms
+B519E833 262144 Sonic The Hedgehog (UEB) [!].sms
+B52D60C8 524288 Ultima IV - Quest of the Avatar (EB) [!].sms
+B5A9F824 131072 World Grand Prix (Prototype).sms
+B5C84A32 16384 Exerion (T) (SG-1000).sg
+B5CE862F 262144 Hoshi wo Sagasite... (J) [T+Eng1.0_Filler,Hungdongs].sms
+B60492D5 32768 Okamoto Ayako no Match Play Golf (T) (MV) (V1.1).mv
+B618B144 262144 Alien 3 (EB) [!].sms
+B6523C5B 131072 Fantasy Zone (JUE) (V1.2) (Playpal Version).sms
+B65A093F 16384 Yamato (T) (SG-1000).sg
+B672AE7A 262144 Berlin no Kabe (J) (GG2SMS V1.0 Hack).gg
+B67CEB76 262144 Mick & Mack as The Global Gladiators (EB) [!].sms
+B67EA1C4 32768 Sega Music Editor (E) (SC-3000) [b1].sc
+B746A6F5 131072 Global Defense (UE) [!].sms
+B7FC033D 32768 Drol (T) (SG-1000).sg
+B7FE0A9D 131072 King's Quest - Quest for the Crown (Prototype).sms
+B80A74A1 49152 Bock's Birthday 2007 by Maxim (PD).sms
+B81F6FA5 131072 Captain Silver (U) [!].sms
+B840A446 524288 Pit Fighter (E) [!].sms
+B846B52A 32768 Star Force (J) (SG-1000) [!].sg
+B876FC74 524288 Road Rash (EB) [!].sms
+B87E1B2B 262144 Spy vs. Spy (U) (Display-Unit Cart) [!].sms
+B89CC547 131072 Global Defense (UE) (Playpal Version).sms
+B8B58B30 8192 Space Slalom (J) (SG-1000).sg
+B8CFFA0F 262656 Double Dragon (JUEBK) [!].sms
+B8E2FEBC 262144 Psycho Fox (UEB) [T+Fre_Terminus].sms
+B8F0915A 262144 Strider II (UB) [!].sms
+B936F761 32768 Master Zelda (Teddy Boy Hack) [a1].sms
+B9635AC4 32768 Girl's Garden (T) (SG-1000).sg
+B9664AE1 262144 Fantastic Dizzy (E) [!].sms
+B97E110A 32768 Zoom Effect #1_2 by Charles MacDonald (PD).sms
+B990269A 131072 Strider Demo (Prototype).sms
+B995B4F0 262144 Super Boy 4 (K).sms
+B9DB4282 262144 Castle of Illusion Starring Mickey Mouse (U) [!].sms
+B9FDF6D9 262144 Haja no Fuuin (J) [!].sms
+B9FF4974 32768 Mode 5 Example Program (PD).sms
+BA09A0FD 32768 Hyper Sports (J) (SG-1000) [!].sg
+BA327B42 87079 Radical Rat SMS V1.00 by TmEE (PD).sms
+BA3BDEAE 262656 Ghouls 'n Ghosts (UEBK) [T+Fre_Terminus].sms
+BAE431A4 262144 World Soccer (JUEB) [o1].sms
+BAE75805 131072 Argos no Juujiken (J) [!].sms
+BB0F1930 32768 Yie Ar Kung-Fu (T) (SG-1000).sg
+BB351118 131072 Klax (E) [b1].sms
+BB54B6B0 524288 R-Type (JUEB) [!].sms
+BB8AA4D6 32768 Space Oddity V.10 by Proppy & Tet (PD).sms
+BBA74147 262144 Zaxxon 3-D (Prototype).sms
+BBC237C0 262144 Jornada do Mymo (Psycho Fox Hack) [a1].sms
+BBD87D8F 8192 Space Mountain (J) (MV) [!].sg
+BBDA65F0 131072 Rambo - First Blood Part 2 (U) [!].sms
+BBE02270 131072 Astro Warrior (JUB) [b1].sms
+BC05774F 32768 Happy 10! v1.10 by Mikael Degerfalt (PD).sms
+BC5D20DF 32768 Zippy Race (J) (SG-1000) [!].sg
+BC6AC56D 65536 Rental Car V0.06 by Aypok and PlayGeneration (2011) (PD).sms
+BC823A89 24576 Mahjong (T) (SG-1000).sg
+BCD19BC6 33272 Hang-On (EB) [T-Bra_TMT][b1].sms
+BCD91D78 32768 Seishyun Scandal (J) [p1][!].sms
+BCF441A5 32768 Zippy Race (T) (SG-1000).sg
+BCFBFC67 131072 Mahjong Sengoku Jidai (J) [!].sms
+BD24D27B 32768 Flicky (J) (SG-1000) (V1.0) [!].sg
+BD274327 32768 SMS Sprite Test (PD).sms
+BD43FDE4 32768 Bank Panic (T) (SG-1000).sg
+BD610939 32768 Castle of Illusion Starring Mickey Mouse Rolling Demo (U).sms
+BD6ED9B6 32768 Derpy's Mail by Aypok (PD).sms
+BD6F2C92 65536 TransBot (UEB) [o3].sms
+BDB6CF0E 32768 Ninja Princess (JA) (SG-1000) [T+Eng1.0_Goldenband].sg
+BDC05652 32768 Champion Ice Hockey (J) (SG-1000).sg
+BDD034EE 131072 Cyborg Hunter (UEB) [T+Ita1.00].sms
+BDFB09F6 131072 Pop Breaker (J) (GG2SMS V1.1 Hack).sms
+BE31D63F 262144 Flash, The (EB) [!].sms
+BE53243A 163840 Yeno Draw (Side 2) (J) (SF-7000).sf7
+BE57A9A5 131072 Pac-Mania (E) [!].sms
+BE7ED0EB 32768 C_So! (J) (SG-1000).sg
+BE8A3D4C 131072 Fantasy Zone - The Maze (UEB) (Playpal Version).sms
+BE9A7071 524288 Incredible Hulk, The (EB) [!].sms
+BEA27D5C 131072 Opa Opa (JK).sms
+BEB27666 163840 SF7 Cart Games (J) (SF-7000).sf7
+BEDDF80E 262144 Space Harrier (JU) [!].sms
+BF0411AD 262144 Maou Golvellius (J).sms
+BF5A994A 49152 Super Boy I (K).sms
+BF6C2E37 524288 Ferias Frustradas do Picapau (B).sms
+BF6F3E5F 262144 Marble Madness (E) [!].sms
+BF7B7285 262144 Tom and Jerry - The Movie (EB).sms
+BFA31C6F 28899 PSG Sample Test by Haroldo O. Pinheiro (2006) (PD).sms
+BFEE193C 32768 Code 38 - Volume I by Furrtek & L.i.N. (PD).sms
+C07CB738 81920 Bock's Birthday 2003 by Maxim (PD).sms
+C0C16FA7 40960 Champion Baseball (J) (SG-1000) (40K).sg
+C0CE19B1 262144 Thunder Blade (J) [!].sms
+C0E1EBC4 131072 Paperboy (E) (V1.0) [t1].sms
+C0E25D62 262144 California Games II (E) [!].sms
+C0F3CE7E 32768 Ghost House (J) [!].sms
+C106C923 32768 Chack'n Pop (J) (SG-1000) [T+Eng1.02_Goldenband].sg
+C10FCE39 262144 E-SWAT - City Under Siege (UEB) [!].sms
+C13896D5 262144 Alex Kidd - The Lost Stars (JUEBK) [!].sms
+C148868C 262144 Alien Syndrome (Prototype).sms
+C172A22C 262144 Rainbow Islands (E) [!].sms
+C19430CE 262144 Battle Out Run (EB) [!].sms
+C1B5D4F9 524288 Phantasy Star - Hordes of Nei - Noah Version by Komrade V1.44 (PS 1.1 Hack).sms
+C1E699DB 32768 Great Baseball (J) [p1][!].sms
+C264580F 32768 Line Interrupt Test #1 by Charles MacDonald (PD).sms
+C28E542F 262144 Ninja Gaiden (EB) [T+Ger].sms
+C2FEE1E4 32768 Winnie Cooper (SG-1000) (PD).sg
+C30E690A 524288 Chuck Rock II - Son of Chuck (E) [!].sms
+C352C7EB 524288 Lion King, The (EB) [!].sms
+C3E7C1ED 32768 Ghost House (Prototype) [!].sms
+C4AB363D 131072 Hokuto no Ken (T).sms
+C4BB1676 262144 E-SWAT - City Under Siege (UE) [!].sms
+C4C53226 32768 F-16 Fighting Falcon (T).sms
+C4CA6878 49152 Digger Chan by Aypok (PD).sms
+C4CA84A3 262144 Alex Kidd in Shinobi World (UEB) [T+Bra_URBANO SLV].sms
+C4D5EFC5 524288 Earthworm Jim (B) [!].sms
+C5083000 131072 Hang-On & Safari Hunt (UK) [b1].sms
+C547EB1B 262144 Rastan (UEB) [!].sms
+C576C058 262144 Cyber Shinobi, The (EB) [T+Fre].sms
+C5A67B95 16384 Othello Multivision BIOS (MV).mv
+C5B7339A 32768 Video Poker v0.3 by Sket (PD).sms
+C5B73614 32768 Space Oddity V.17 by Proppy & Tet (PD).sms
+C5F014DC 40960 Challenge Derby (J) (MV) (V1.1) (40K).mv
+C63E7B0A 262144 Taz-Mania (Prototype) [T+Bra1.0_EmuBrazil][p1][!].sms
+C660FF34 262144 New Zealand Story, The (E) [!].sms
+C6611C84 131072 Great Golf (JUE) (MegaTech) [!].sms
+C6E5192F 32768 Champion Ice Hockey (T) (SG-1000).sg
+C722FB42 262144 Fantasy Zone II - The Tears of Opa-Opa (J) [!].sms
+C73D60D3 163840 DiskCartGames (J) (SF-7000).sf7
+C795182D 32768 Astro Flash (J) [!].sms
+C7A1FDEF 262144 Populous (EB) [!].sms
+C7B80122 65536 Sega MastWr Menu v1.0 (PD).sms
+C7DED988 262144 Golden Axe Warrior (UEB) [!].sms
+C7EE8EA8 524288 Phantasy Star (UE) (V1.2) (VC).sms
+C7F3DA07 32768 Rodrigo 2 em - Mate O Papai Noel - Versao de Natal (Teddy Boy Hack).sms
+C804943F 262144 R.H.W. 2000 (Psycho Fox Hack).sms
+C81C3061 262144 Dragon - The Bruce Lee Story (E) [T+Bra99%_Guto].sms
+C8718D40 524288 Aladdin (EBK) [!].sms
+C88A5064 262144 Dragon - The Bruce Lee Story (E) [!].sms
+C91551DA 16384 Challenge Derby (J) (MV) (V1.0).mv
+C93BD0E9 262144 Slap Shot (E) (V1.0) [!].sms
+C945F35B 131072 Pac-Man (J) (Partial GG2SMS by Chris Covell Hack).gg
+C94C2B4E 262144 Ninja Gaiden (EB) [T+Spa100_Pkt].sms
+C95E0CC2 524288 Streets of Rage (EB) [T+Fre_1.0].sms
+C96FCD19 131072 Choplifter (UEB) [b1].sms
+C98E8E96 163840 Crocky & BASIC Level IIIB (J) (SF-7000) [b1].sf7
+C9A449B7 262144 World Class Leaderboard (EB) [!].sms
+C9A6217A 32768 FudeBrowser - How Do They Do That With HTML (SG-1000) (PD).sg
+C9D1AE7D 49152 Home Mahjong (J) (SG-1000) (V1.0).sg
+C9D7A460 81920 Space Oddity V.21 by Proppy & Tet (PD).sms
+C9DBF936 262144 Home Alone (E) [!].sms
+C9DD4E5F 32768 Woody Pop (K).sms
+C9EE4A8D 32768 Bock's Birthday 2011 II by Maxim (PD).sms
+CA082218 32768 Pooyan (K).sms
+CA270F40 32768 AntiISDA Warrior by Ventzislav Tzvetkov (V1.00) (PD).sms
+CA500A43 262144 Wonder Boy III D.C. (Wonder Boy III Hack).sms
+CA558CA8 262656 Astro Warrior & Pit Pot (E) [o1].sms
+CA5C78A5 262144 Flintstones, The (EB) [!].sms
+CA860451 131072 Makai Retsuden (J) [!].sms
+CA99CEFA 262656 OutRun (UJEB) [b2].sms
+CABD451B 32768 Hang-On II (T) (SG-1000) (English Logo).sg
+CB09F355 524288 Line of Fire (EBK) [!].sms
+CB5D369B 262144 Sagaia (EB) [b1].sms
+CB6F3D1A 524800 Strider (UEBK) [T+Bra_Emunow].sms
+CB72A916 49152 Picross v1.00 by Maxim (2007) (PD).sms
+CBA16C6E 163840 Gold Miner-Cyco Bikes Collection (J) (SF-7000).sf7
+CBE40C4C 32768 ZEXALL V0.15SDSC by Maxim & Eric Quinn (PD).sms
+CC92058A 262144 Cool Spot (E) [b1].sms
+CCB2CAB4 32768 Felipe em Acao (B).sms
+CD0666A7 32768 Flicky (T) (SG-1000).sg
+CDA3A335 32768 Bomb Jack (English Logo) (T) (SG-1000).sg
+CDA61B4D 49152 OPLROM Demo (MSX-SMS Dual Systems Binary) (PD).sms
+CDE13FFB 524288 Heroes of the Lance (EB) [!].sms
+CE8CE10C 131072 Zillion (E) (V1.2) [T+Fre1.0_Terminus].sms
+CF4A09EA 131072 SMS BIOS (Alex Kidd in Miracle World) (UE) [!].sms
+CF97932D 262656 Basket Ball Nightmare (EB) [b2].sms
+CF9F0A7F 262208 Ninja, The (UE) [o2].sms
+CFAE7E9B 262144 Ghouls 'n Ghosts (UEBK) [T+Bra_Guto].sms
+CFB4BD7B 262144 James 'Buster' Douglas Knockout Boxing (Prototype).sms
+D06E0071 524288 Aladdin (Prototype OUT - Jan 23, 1994).sms
+D0C3DF3F 32768 Super Tank (T) (SG-1000).sg
+D0D18E70 32768 Tanoshii Sansuu (Shougaku 6-Nen Ge) (J) (SC-3000).sc
+D0E919BD 32768 Pokemon Versao Azul (Teddy Boy Hack).sms
+D11D32E4 524288 Kujaku Ou (J) [!].sms
+D1341667 81920 Digger Ball v0.01 by Aypok (PD).sms
+D155C2F8 262144 Psychic World (EB) [T+Ita1.00_darq].sms
+D164FDE7 262144 Master Mega Man (Wonder Boy in ML Hack).sms
+D1A7B1AA 262144 Olympic Gold (KB) (M8).sms
+D1CC08EE 262144 Simpsons, The - Bart vs. the Space Mutants (EB) [!].sms
+D23B0E3E 40960 Space Armor (J) (v1.0) (MV) (40K).mv
+D2417ED7 262144 Alex Kidd in Shinobi World (UEB) [!].sms
+D29889AD 131072 Fantasy Zone - The Maze (UEB) [!].sms
+D3223DD4 262144 Bomber Raid (JUE) [T+Fre1.0_Terminus].sms
+D33B296A 262144 Slap Shot (E) (V1.1) [!].sms
+D3639E45 16384 Elite Gaiden V0.1 by Ricardo Bittencourt (PD).sms
+D37BDA49 32768 Chack'n Pop (J) (SG-1000).sg
+D3AA5894 262144 Pokemon Master V2.0 (Psycho Fox Hack).sms
+D3C52B09 262144 Guerreiro Lobo V2.0 (Wonder Boy III Hack).sms
+D3E6EAA6 65536 Ghost House (UEB) [o2].sms
+D40D03C7 262144 Gain Ground (Prototype).sms
+D41B9A08 32768 Spy vs. Spy (JK) [!].sms
+D4B8F66D 524288 Star Wars (EB) [!].sms
+D4C473B2 8192 Chuugaku Hisshuu Eibunpou (Chuugaku 2-Nen) (J) (SC-3000).sc
+D4C8C6D7 32768 Flicky (J) (SG-1000) (V1.0) [b1].sg
+D4F3904A 262144 Ninja Gaiden (Prototype) [T+Fre1.0_Floflo].sms
+D4F59AFB 262144 Marble Madness (E) [T+Spa100_sinister].sms
+D57E9069 32768 Space Oddity V.11 by Proppy & Tet (PD).sms
+D58E94B4 32768 RehaShMS V3 by mic_ (NTSC) (PD).sms
+D5925ACD 8672 Pongmaster 2 by Haroldo O. Pinheiro (Older) (PD).sms
+D5C9B2E8 131072 Alex Kidd - High Tech World (UEB) [T+Fre_G.Etoile].sms
+D5D25156 131072 Shanghai (Prototype).sms
+D5E919C1 32768 LinkWord (A) (SC-3000).sc
+D5F040A5 131072 SMS RPG v0.24 (PD).sms
+D5FDB4A3 16384 Space Armor (JT) (v2.0) (MV).mv
+D60BF70E 524288 Phantasy Star - Hordes of Nei by Komrade v1.44Lutz (PS 1.2 Hack).sms
+D62F520A 262656 TransBot (UEB) [o1].sms
+D654CFAD 32768 SMSC Basic Demo by Super Majik Spiral Crew (PD) [b1].sms
+D6A8DD98 32768 Sprite and Priority Test Program by Charles MacDonald (PD).sms
+D6AA063E 524288 Streets of Rage II (EB) [T+Fre1.0_Lord Oddeye].sms
+D6F2BFCA 524288 Sonic The Hedgehog 2 (EBK) (V2.2).sms
+D6F43DDA 262144 OutRun 3D (EB) [!].sms
+D70C0465 524288 Sonic The Hedgehog 2 - Sweet Relief (v1.0) by Ambil (Hack).sms
+D7416B83 524288 Mercs (EB) [!].sms
+D7508041 49152 Teddy Boy Blues (J) (EP-MyCard).sms
+D76810B8 8192 SF-7000 Initial Program Loader ROM (J) (SF-7000).sf7
+D778F3FE 262656 Bonanza Bros (EB) [!].sms
+D78C600D 49152 ToToTEK Menu Boot - SG-1000 Mode by Chris Covell (PD).sms
+D78F44AE 262656 Space Harrier (E) [!].sms
+D79E51A8 262144 Lucky Dime Caper, The - Starring Donald Duck (EB) [T+Bra].sms
+D7D01766 131072 Alex Kidd in Miracle World (UE) (V1.1) [T-Bra_CBT].sms
+D81A72CE 32768 Chack'n Pop (T) (SG-1000).sg
+D85A05E8 524288 Operation Wolf (EB) [o1].sms
+D87316F6 32768 #gscept Intro by blindio (PD).sms
+D8A87095 32768 Bank Panic (J) (SG-1000).sg
+D8C4165B 131072 Aleste (J) [!].sms
+D8F2F1B9 262144 Submarine Attack (UE) [!].sms
+D9096263 262144 Sonic's Edusoft (Prototype).sms
+D9190956 131072 Gauntlet (EB) [!].sms
+D91B340D 131072 Action Fighter (J) [!].sms
+D953BDB7 32768 Lode Runner (T) (SG-1000).sg
+DA2D57F3 32768 Monaco GP (J) (SG-1000) (V1.1) (32K).sg
+DA375ABD 524288 Spellcaster (UE) [h1].sms
+DA3A2F57 131072 Black Belt (UE) [!].sms
+DA50B88E 32768 SMS Paint Beta2 (PD).sms
+DA5A7013 262144 Rambo III (UEBK) [!].sms
+DA7762AF 524288 Wonder Boy III - The Dragon's Trap (UEK) [o1].sms
+DA9BE8F0 131072 Pro Yakyuu Pennant Race, The (J) [!].sms
+DABC7C0E 131072 Zillion (U) (V1.1) [T+Bra_CBT].sms
+DABCC054 32768 Ghost House (J) [p1][!].sms
+DAC00A3A 131072 Cyber Shinobi, The (Prototype).sms
+DB48B5EC 262144 Ghouls 'n Ghosts (UEBK) [T+Bra][p1][!].sms
+DB6404BA 16384 Pop Flamer (JE) (SG-1000) [!].sg
+DBBF4DD1 32768 New Boggle Boggle (K).sms
+DBC88D37 131072 Radical Rat SMS V0.3 by TmEE (PD).sms
+DC0860E7 262208 OutRun (UJEB) [o1].sms
+DC2A88CB 524288 Time Soldiers (UEB) [o1].sms
+DC3B45BD 131072 Hokuto no Ken (J) [T+Fre1.0_Terminus].sms
+DC4383CC 32768 Congo Bongo (J) (SG-1000) (V1.0) [b1].sg
+DC477A0D 262144 Berlin no Kabe (J) (GG2SMS V1.1 Hack).gg
+DCA0C49E 262144 Jungle Book, The (EB) [T+Bra][p1][!].sms
+DCD38617 524288 Castelo Ra Tin Bum (B) [b1].sms
+DD0E2927 524288 Chuck Rock (EB) [!].sms
+DD4A661B 8192 Terebi Oekaki (J) (SG-1000) [!].sg
+DD6277FB 131072 Alex Kidd - High Tech World (UEB) [T+Bra_GamesBR].sms
+DD6817A0 16384 Pacar (T) (SG-1000).sg
+DD74BCF1 32768 E.I. - Exa Innova (K).sms
+DD7ADBCC 262144 Super Monaco GP (Prototype 2).sms
+DDA01774 32768 FudeBrowser - BrMSX (SG-1000) (PD).sg
+DDA0619B 32768 FudeBrowser - Goatse Picture by Newo (SG-1000) (PD).sg
+DDCB708B 32768 Gulkave (K) (SG-1000).sg
+DDDB3DD8 32768 Draw Poker by Mike Beaver (PD).sms
+DE6CC6E6 32768 FudeBrowser - Expo SALT Logo (SG-1000) (PD).sg
+DE9F8517 524288 Ultima IV - Quest of the Avatar (Prototype) [!].sms
+DEA77D43 524288 Aladdin (UE) [T+Rus_ALLiGaToR].sms
+DEB213FE 32768 Bomb Jack (Chinese Logo) (T) (SG-1000).sg
+DEBB2E3A 262144 Choplifter (UEB) [b2].sms
+DEF9B14E 524288 Asterix and the Secret Mission (E) [!].sms
+DF0BD4B8 32768 SMS VDP Test by FluBBa v2008-02-22 (PD).sms
+DF162201 32768 Star Jacker (T) (SG-1000) (V1.1).sg
+DF8C8F76 524288 Desert Strike (E) [b1].sms
+DFA2AE07 131071 Enduro Racer (UEB) [b1].sms
+DFB0B161 262144 Vigilante (UEB) [!].sms
+DFCFF7F8 131072 Twenty Three vs. Ten by Stefan Zackrisson v1.10 (PD).sms
+DFE369FA 32768 TRG by Sebastian v1.20_2011-05-02 (PD).sms
+E02FC973 32768 Good Advice by Nicolas Warren (V1.0) (PD).sms
+E030E66C 131072 Parlour Games (UE) [!].sms
+E041F33E 32768 Bock's Birthday 2011 by Charles MacDonald (PD).sms
+E05E3D2B 151688 Jornada do Mymo (Psycho Fox Hack) [b1].sms
+E08173BA 8192 Super Magic Drive BIOS V3.1G.sms
+E0B1AFF8 262144 Super Smash TV (E) [!].sms
+E0F34FA6 131072 Quartet (UE) [!].sms
+E0FDBC32 262656 Choplifter (UEB) [b3].sms
+E11CD680 32768 SMS Chip-8 V0.2 by Maxim (PD).sms
+E1222575 49152 Ono by Maxim V1.00 (PD).sms
+E15BA28B 262208 Master Mega Man (Wonder Boy in ML Hack) [o1].sms
+E167A561 131072 Hang-On & Safari Hunt (UK) [!].sms
+E1714A88 524288 TV Colosso As Aventuras da (B).sms
+E1C4A4C3 7068 Platform Game Test by Haroldo O. Pinheiro V0.3 (PD).sms
+E1FFF1BB 262144 Shinobi (JB) (V1.0) [!].sms
+E239ED95 262144 Casino Games (UE) [b2].sms
+E2956DD0 163840 Yeno Draw (Side 1) (J) (SF-7000).sf7
+E29C4016 32768 Master Zelda (Teddy Boy Hack).sms
+E2D9560A 32768 Space Oddity V.06 by Proppy & Tet (PD).sms
+E2E2CC24 131072 Soko Master by Haroldo Oliveira Pinheiro (2007) (PD).sms
+E2F7193E 262144 Dead Angle (UEB) [!].sms
+E2FCB6F3 131072 Wonder Boy (JIK) [!].sms
+E2FD5201 16384 Yamato (JEK) (SG-1000).sg
+E316C06D 131072 Nemesis (K).sms
+E31CE477 262656 Astro Warrior (JUB) [b1][o1].sms
+E3D5CE9A 262144 Terminator, The (B).sms
+E3EC5B2D 262144 Renegade (EB) [T+Bra_Emuboarding].sms
+E4163163 262144 Arcade Smash Hits (E) [!].sms
+E421E466 131072 Chouon Senshi Borgman (J) [!].sms
+E42E4998 131072 Sports Pad Football (U) [!].sms
+E4A65E79 524288 Phantasy Star (UE) (V1.1) [!].sms
+E4B7C56A 262144 Hwarang Ui Geom (K).sms
+E51F3D1B 131072 Zillion (U) (V1.1) [T+Fre_Terminus].sms
+E5374022 524288 Trivial Pursuit (E) [!].sms
+E54AF03B 6122 Platform Game Test by Haroldo O. Pinheiro V0.1 (PD).sms
+E5FA2FAB 262144 Bomber Raid (JUE) [T+Bra_TMT].sms
+E5FF50D8 262144 Back to the Future Part II (EB) [!].sms
+E6795C53 32768 Fushigi no Oshiro Pit Pot (J) [!].sms
+E68BC7D6 32768 Lode Runner I (K) (SG-1000).sg
+E79BB689 131072 SMS BIOS V4.4 (Missile Defense 3-D).sms
+E7E0F0E3 49152 Home Mahjong (J) (SG-1000) (V1.1).sg
+E7F62E6D 262144 Cloud Master (UEB) [!].sms
+E80EE900 524800 Phantasy Star (UE) (V1.2) [b2].sms
+E8215C2E 131072 Marksman Shooting - Trap Shooting - Safari Hunt (E) [!].sms
+E82D6DF3 1048576 Sonic 2 Remixed v0.01 by Ravenfreak (Hack).sms
+E843BA7E 262144 Bubble Bobble (EBK) [!].sms
+E890331D 524288 Ayrton Senna's Super Monaco GP II (EBK) [!].sms
+E8B82066 262144 Ys - The Vanished Omens (Demo) (U).sms
+E8E6CAC4 163840 SegaWord 3 (J) (SF-7000).sf7
+E8EA842C 131072 Marksman Shooting - Trap Shooting (UB) [!].sms
+E8F0344D 32768 Wonder Boy (J) (SG-1000) (V1.1).sg
+E94784F2 262144 Treinamento Do Mymo (B).sms
+E959E820 262144 Jungle Book, The (EB) [b1].sms
+E988C541 32768 RobbyIE by drHiduro (V0.31) (PD).sms
+E98A111E 32768 Hang-On II (T) (SG-1000) (Chinese Logo).sg
+EA0F2691 32768 Bomb Jack (JA) (SG-1000) [!].sg
+EA3D0D59 81920 Space Oddity V.23 by Proppy & Tet (PD).sms
+EA5C3A6F 262144 Dinobasher Starring Bignose the Caveman (E) (Prototype) [!].sms
+EA73FFD4 163840 Music (J) (SF-7000).sf7
+EA766665 32768 SMS Palette by Omar Cornut (PD).sms
+EAD53688 32768 RehaShMS V4 by mic_ (PAL) (PD).sms
+EAEBF323 32768 F-16 Fighter (UE) [!].sms
+EB032DB7 262656 Kenseiden (UEB) [T+Pol1.1_devilfox].sms
+EB71247B 32768 Lethal Weapon 3 Music (Prototype).sms
+EB808158 8192 Guzzler (T) (MV).mv
+EBC2BFA1 262144 Miracle Warriors - Seal of the Dark Lord (UE) [b1].sms
+EBE45388 262144 Spider-Man - Return of the Sinister Six (EB) [!].sms
+EC0B862C 32768 Champion Ice Hockey (K) (SG-1000).sg
+EC2DA554 524288 GP Rider (EB) [!].sms
+EC726C0D 262144 Xenon 2 (E) (Virgin) [!].sms
+EC788661 262144 F1 Championship (EB) [!].sms
+EC95EBCB 32768 Championship Lode Runner (T) (SG-1000).sg
+ECC18147 524288 Streets of Rage (EB) [T-Fre].sms
+ECF491CF 262144 Aerial Assault (EB) [!].sms
+ED15F21E 131072 Klax (E) [b3].sms
+ED169D59 32768 Headbreak For a Scroller by Furrtek & L.i.N. (PD).sms
+ED7A0928 163840 SF7 Music (J) (SF-7000).sf7
+ED850911 131072 Lost Raider by vingazole & ichigobankai (V1.00) (PD).sms
+ED9A19B6 262144 Time Soldiers (UEB) [T+Bra_Emunow].sms
+EDA91464 32768 Space Oddity V.09 by Proppy & Tet (PD).sms
+EDC5C012 262144 Terminator, The (E) [!].sms
+EE2C29BA 16384 SMS Store Display Unit BIOS (U).sms
+EEAD16C7 7626 Canyon Racer V0.01alpha by Haroldo O. Pinheiro (PD).sms
+EEEAAEE5 524288 Taito Chase H.Q. (E) [o1].sms
+EEFE22DE 524288 Phantasy Star (J) [b1].sms
+EF3D4C50 6832 Pongmaster by Haroldo O. Pinheiro (PD) [a1].sms
+EF88FCAA 262656 Zillion (U) (V1.1) [b1][o1].sms
+EFBA05FC 32768 Robot Finds Kitten by thematrixeatsyou v1.00 (PD).sms
+EFD5E016 32768 XPMCK v02 - Scotland by mic_ (PD).sms
+EFE38D40 163840 GamesCart Collection (J) (SF-7000).sf7
+F06F2CCB 32768 Eagles 5 (K).sms
+F0BA2BC6 32768 Seishyun Scandal (J) [!].sms
+F0F35C22 262144 20-em-1 (B) [!].sms
+F0F53C64 131072 Bock's Birthday 2006 by Charles MacDonald (PD).sms
+F0F81241 131072 Zillion II - The Tri Formation (JUE) [b1].sms
+F13E118D 262144 Xenon 2 (E) (Virgin) [b1].sms
+F14A8546 262656 Miracle Warriors - Seal of the Dark Lord (UE) [b2].sms
+F1506565 40960 Congo Bongo (J) (SG-1000) (V1.1) (40K).sg
+F19F7548 32768 GP World (T) (SG-1000) (V1.0).sg
+F1EE83CF 262656 Wonder Boy (UEB) (V1.1) [o1].sms
+F1F8FF2D 32768 Ghost House (UEB) [!].sms
+F34FE006 262656 Ghost House (UEB) [o1].sms
+F369B2D8 262144 Lemmings (EBK) [!].sms
+F40FA5D6 524288 Music Station by Ricardo Bittencourt V1.6 (PD).sms
+F424AD15 262144 Golden Axe Warrior (UEB) [T+Bra].sms
+F42E145C 524288 Ren & Stimpy - Quest for the Shaven Yak, The (B) [!].sms
+F46264FE 131072 Fantasy Zone (Prototype) (V1.1).sms
+F499034D 262144 Andre Agassi Tennis (EB) [!].sms
+F4B3A7BD 262144 Ariel - The Little Mermaid (B).sms
+F4F78B76 32768 Orguss (J) (SG-1000) [!].sg
+F5C368F4 262656 Lord of the Sword (UEB) [!].sms
+F5D98348 131072 Frogger (Prototype) (GG2SMS V0.91 Hack).gg
+F61874C9 32768 Robbyie by Ventzislav Tzvetkov v0.999 (PD).sms
+F6552DA8 524288 Penguin Land (UE) [o1].sms
+F691F9C7 32768 Sega BASIC Level 2 A (SC-3000).sc
+F69C331A 524288 Aladdin (EBK) [T+Bra_Imp4444].sms
+F6AD7B1D 262144 Fire & Forget II (E) [!].sms
+F6B2370A 262144 Simpsons, The - Bart vs. the World (EB) [!].sms
+F6FAB48D 262144 Dick Tracy (UEB) [!].sms
+F7294EE1 262144 Bubble Bobble (EBK) [T+Fre].sms
+F76D5CEE 262144 Double Hawk (Prototype).sms
+F7EAF75A 262144 Fantasy Zone II - The Tears of Opa-Opa (UE) [b1].sms
+F7EB94C5 24576 Congo Bongo (T) (SG-1000) (V1.1).sg
+F8144914 262208 Alex Kidd in Miracle World (UEB) (V1.1) [o2].sms
+F8176918 131072 Sensible Soccer (E) [!].sms
+F87D50FD 32768 Pongmaster 4k by Haroldo O. Pinheiro (PD).sms
+F89AF3CC 131072 Knightmare II - The Maze of Galious (K).sms
+F8B2AC1D 32768 Champion Boxing (J) (SG-1000) (V1.1).sg
+F8C3D4F4 32768 Sonic-Boy 3 - Eggman's Room (Teddy Boy Hack).sms
+F8D33BC4 131072 King's Quest - Quest for the Crown (U) [!].sms
+F927F41C 33280 Super Tennis (UE) [!].sms
+F964F356 262144 Casino Games (UE) [b1].sms
+F97C47A0 32768 Sega Tween by Ben Ryves (Normal) (PD).sms
+F97E9875 131072 Penguin Land (UE) [!].sms
+F9B7D26B 524288 Asterix and the Great Rescue (EB) [!].sms
+F9C81FE1 8192 Kagaku (Gensokigou Master) (J) (SC-3000).sc
+F9DBB533 131072 Alex Kidd - BMX Trial (J) [!].sms
+FA8B5F3D 524288 Wonder Boy in Monster World (Prototype) [b1].sms
+FA8E4CA0 262144 Special Criminal Investigation (E) [!].sms
+FA9649F5 262144 Renegade (EB) [T+Fre1.0_Terminus].sms
+FAA2C8DB 262656 Double Dragon (JUEBK) [b1].sms
+FAC09AF4 262144 Monica no Castelo do Dragao (B) [b1].sms
+FB14F1CF 524288 Sonic Chaos (EB) [b1].sms
+FB7C7BF8 131072 Pac-Man (J) (GG2SMS V0.91 Hack).gg
+FB9F8F63 32768 RehaShMS V3 by mic_ (PAL) (PD).sms
+FBB0A92A 262144 Slap Shot (Prototype).sms
+FBC66CBF 262144 New Zealand Story, The (E) [b1].sms
+FBDE42D3 131072 Pro Wrestling (UEB) [!].sms
+FBDE8C25 32768 Space Oddity V.04 by Proppy & Tet (PD).sms
+FBE5CFBB 131072 Missile Defense 3-D (UEB) [!].sms
+FBF96C81 262144 Blade Eagle 3D (JUEB) [T+Bra].sms
+FC259738 262144 Blade Eagle 3D (JUEB) [T+Bra_TMT].sms
+FC2E8CFA 131072 Zillion (U) (V1.1) [T+Bra_POBRE].sms
+FC531C7A 32768 New Duel SMS WIP by losinggeneration (2011) (PD).sms
+FC628D0D 32768 Exerion (K) (SG-1000).sg
+FC79B585 524288 After Burner (JUEB) [b1].sms
+FCD537D6 524288 Space Harrier (JU) [o1].sms
+FCEFD481 32768 Damiana by Heliophobe (PD).sms
+FD069AAE 253952 Pro Wrestling (UEB) [b1].sms
+FD603AEA 32768 Tetracycline Release 3 by Nicolas Warren (PD).sms
+FD76AD99 40960 Sega Flipper (J) (SG-1000) (40K).sg
+FD7CB50A 16384 Pachinko II (J) (SG-1000) [!].sg
+FD981232 131072 Choplifter (U) (Prototype).sms
+FDAB876A 262144 Heavyweight Champ (E) [!].sms
+FDC095BC 32768 Doki Doki Penguin Land (T) (SG-1000).sg
+FE38661A 49152 ToToTEK Menu Boot - SMS Mode by Chris Covell (PD).sms
+FEF68275 524288 James Pond II - Codename Robocod (EB) [b1].sms
+FF0F9323 262144 Time Soldiers (UEB) [T+Bra_CBT].sms
+FF3DA2C1 163840 SC-3000 BASIC IIIb V1.0 (J) (SF-7000).sf7
+FF435469 32768 Choplifter (J) (SG-1000) (Prototype) [!].sg
+FF4FE5FE 32768 VRAM IO Example Program (PD).sms
+FF614EB3 131072 Aztec Adventure - The Golden Road to Paradise (JUE) [!].sms
+FF67359B 32768 DataStorm by Haroldo O. Pinheiro (PD).sms
+FF6E23B0 262144 World Grand Prix (E) [o1].sms
+FFC4EE3F 49152 Magical Kid Wiz (T) (SG-1000).sg
+FFCF390E 32768 Sprite Multiplex Demo (03012005) by Charles MacDonald (PD).sms
+FFDBCD97 163840 Sega Disk Basic v1.0p with Yeno Demo (J) (SF-7000).sf7
+FFF63B0B 131072 Anmitsu Hime (J) [!].sms
+FFF835BD 524288 Monopoly (U) [o1].sms

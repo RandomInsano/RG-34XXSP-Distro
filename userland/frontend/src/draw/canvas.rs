@@ -60,6 +60,9 @@ impl Canvas {
 
     /// Fills a rectangle.
     pub fn fill(&mut self, area: Area, colour: Pixel, opacity: Opacity) {
+        if opacity == 0 {
+            return;
+        }
         for y in area.y.max(0)..area.bottom().min(SCREEN.h) {
             let row = self.row(area.x, y, area.w);
             if opacity == SOLID {
@@ -84,14 +87,19 @@ impl Canvas {
 
     /// Fills a rectangle with round corners.
     pub fn rounded(&mut self, area: Area, radius: i32, colour: Pixel) {
+        self.faint_card(area, radius, (colour, SOLID));
+    }
+
+    /// The same, partly see-through.
+    pub(super) fn faint_card(&mut self, area: Area, radius: i32, (colour, seen): (Pixel, Opacity)) {
         let radius = radius.min(area.h / 2).min(area.w / 2);
         let Area { x, y, w, h } = area;
-        self.fill(Area::new(x, y + radius, w, h - 2 * radius), colour, SOLID);
+        self.fill(Area::new(x, y + radius, w, h - 2 * radius), colour, seen);
         for row in 0..radius {
             for y in [y + row, area.bottom() - 1 - row] {
-                self.fill(Area::new(x + radius, y, w - 2 * radius, 1), colour, SOLID);
+                self.fill(Area::new(x + radius, y, w - 2 * radius, 1), colour, seen);
                 for column in 0..radius {
-                    let opacity = corner(column, row, radius);
+                    let opacity = part(corner(column, row, radius), seen);
                     self.dot(x + column, y, colour, opacity);
                     self.dot(area.right() - 1 - column, y, colour, opacity);
                 }
@@ -101,6 +109,17 @@ impl Canvas {
 
     /// Draws a frame with round corners, just inside the area.
     pub fn ring(&mut self, area: Area, radius: i32, thickness: i32, colour: Pixel) {
+        self.faint_ring(area, radius, thickness, (colour, SOLID));
+    }
+
+    /// The same, partly see-through.
+    pub(super) fn faint_ring(
+        &mut self,
+        area: Area,
+        radius: i32,
+        thickness: i32,
+        (colour, seen): (Pixel, Opacity),
+    ) {
         let inner = area.grown(-thickness);
         let inner_radius = (radius - thickness).max(1);
         for y in area.y..area.bottom() {
@@ -113,7 +132,8 @@ impl Canvas {
                 }
                 let outside = u32::from(inside(area, radius, x, y));
                 let hole = u32::from(inside(inner, inner_radius, x, y));
-                self.dot(x, y, colour, (outside * (255 - hole) / 255) as u8);
+                let opacity = (outside * (255 - hole) / 255) as u8;
+                self.dot(x, y, colour, part(opacity, seen));
                 x += 1;
             }
         }
@@ -134,6 +154,11 @@ impl Canvas {
             }
         }
     }
+}
+
+/// This part of an opacity.
+fn part(opacity: Opacity, seen: Opacity) -> Opacity {
+    (u32::from(opacity) * u32::from(seen) / 255) as Opacity
 }
 
 /// How much of a pixel lies inside a rounded rectangle.

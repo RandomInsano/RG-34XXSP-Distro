@@ -1,6 +1,6 @@
 //! A libretro emulator that `test.py` puts in place of the real ones. It plays any file that starts with `GAME`: a
 //! square on a plain background, which the direction pad moves. START writes the square's place into the cartridge's
-//! memory, and SELECT makes the emulator crash.
+//! memory, SELECT makes the emulator crash, and L3 makes it freeze.
 #![expect(
     unsafe_code,
     reason = "this is the other side of a C interface, for tests"
@@ -25,6 +25,7 @@ const SAMPLES: usize = 546;
 // Buttons, as libretro.h numbers them.
 const SELECT: c_uint = 2;
 const START: c_uint = 3;
+const L3: c_uint = 14;
 const DIRECTIONS: c_uint = 4; // up, down, left, right
 
 type Environment = extern "C" fn(c_uint, *mut c_void) -> bool;
@@ -208,6 +209,9 @@ fn run() {
     if is_down(SELECT) {
         std::process::abort();
     }
+    if is_down(L3) {
+        freeze();
+    }
     let directions = [0, 1, 2, 3].map(|i| u32::from(is_down(DIRECTIONS + i)));
     console.place = moved(console.place, directions);
     console.steps += 1;
@@ -224,6 +228,12 @@ fn run() {
     let picture = picture(&console);
     video(picture.as_ptr().cast(), 160, 144, WIDTH * 2);
     batch([[0; 2]; SAMPLES].as_ptr(), SAMPLES);
+}
+
+fn freeze() -> ! {
+    loop {
+        std::thread::sleep(std::time::Duration::from_secs(1));
+    }
 }
 
 fn moved([x, y]: [u32; 2], [up, down, left, right]: [u32; 4]) -> [u32; 2] {

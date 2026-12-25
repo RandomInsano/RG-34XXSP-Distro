@@ -1,0 +1,296 @@
+007CD5F2 2252 Switching CRAM Palettes by DevSter (PD) (32X).32x
+01198528 425194 Sonic The Hedgehog 32X by drx (Nov 17 2007) (PD) (32X).32x
+029106F5 2097152 After Burner Complete (E) (32X) [!].32x
+02933D44 3145728 Star Wars Arcade (U) (Prototype - Sep 18, 1994) (32X).32x
+02D37B32 77884 Hot Chick Drawn Without the SH2s for Hardware by DevSter (PD) (32X).32x
+03F9F674 4196 DevSter Owns! Text Demo (PD) (32X).32x
+061C0CF2 2097152 Zaxxon's Motherbase 2000 (JU) (Prototype - Feb 21, 1995) (32X).32x
+067E780B 1048576 Star Wars Arcade (U) (32X) [b1].32x
+078371C1 2794984 Wolfenstein 3D Shareware 32X by Chilly Willy (beta5) (32X).32x
+08F601E1 131072 Mars Sample Program - Egypt (JU) (32X) [b1].32x
+0908E888 3145728 Virtua Racing Deluxe (J) (32X) [!].32x
+0A075812 1690952 Motocross Championship (Prototype - Oct 12, 1994) (32X).32x
+0B58F6A5 3136724 36 Great Holes Starring Fred Couples (JU) (Prototype - Nov 23, 1994) (32X).32x
+0BC7018D 3145728 NFL Quarterback Club (W) (32X) [!].32x
+102678B3 3760828 Doom (Prototype - Sep 14, 1994) (32X).32x
+10D4A078 2097152 Star Wars Arcade (Prototype - Aug 30, 1994) (32X).32x
+118A011C 2097152 Star Wars Arcade (U) (Prototype - Sep 12, 1994) (32X).32x
+12991053 3145728 Doom (U) (Prototype - Sep 27, 1994) (32X).32x
+1344F08B 2097152 Zaxxon's Motherbase 2000 (JU) (Prototype - Mar 31, 1995) (32X).32x
+14E5C575 3145728 Tempo (JU) (32X) [!].32x
+14EAC7A6 4194304 Toughman Contest (W) (32X) [!].32x
+14F43E14 3145728 Knuckles' Chaotix (JU) (Prototype 0213 - Feb 13, 1995, 07.30) (32X).32x
+150A0DFD 3145728 Star Wars Arcade (U) (Prototype - Sep 16, 1994) (32X).32x
+1559541E 3136712 36 Great Holes Starring Fred Couples (Prototype - Nov 05, 1994) (32X).32x
+1890FEE3 3474596 Wolfenstein 3D by Chilly Willy (Alpha1) (32X).32x
+19F8FA8F 23208 Super-X Raycasting Engine Test 2 by Fonzie (PD) (32X).32x
+1A80522C 3436 32X Fire by mic (PD) (32X).32x
+1B394D4F 4648 Rotating Pixel Skipping XOR Palette Demo by DevSter (PD) (32X).32x
+1C4C13F3 4194304 Virtua Fighter (JU) (Prototype - Jul 21, 1995) (32X).32x
+204044C4 2097152 After Burner Complete (JU) (32X) [!].32x
+208332FD 3145728 Doom (JU) (32X) [!].32x
+20C49183 1736076 Motocross Championship (U) (Prototype - Oct 24, 1994) (32X).32x
+20CA53EF 3145728 Kolibri (W) (32X) [!].32x
+20FAF0C3 2097152 Zaxxon's Motherbase 2000 (JU) (Prototype - Mar 10, 1995) (32X).32x
+211085CE 4194304 Mortal Kombat II (E) (32X) [!].32x
+22074B2A 2076060 Spear of Destiny Shareware 32X by Chilly Willy (beta2) (32X).32x
+2221C701 533958 Sonic The Hedgehog 32X by drx (V1.0pureport) (PD) (32X).32x
+22D7C906 2097152 Darxide (E) (M4) (32X) [!].32x
+24057310 2097152 Shadow Squadron (Prototype - Feb 06, 1995) (32X).32x
+25AEA73C 4194304 Virtua Fighter (E) (32X) [!].32x
+25BDDE61 2097152 Shadow Squadron (Prototype - Mar 02, 1995) (32X).32x
+26522E04 3162112 Virtua Racing Deluxe (E) (32X) [b1].32x
+27F14B5F 3145728 Virtua Racing Deluxe (E) (32X) [!].32x
+29DCE257 3145728 Spider-Man - Web of Fire (W) (32X) [!].32x
+2AF60167 3145728 Metal Head (E) (M2) (32X) [b1].32x
+2C2DC4DF 1624764 Motocross Championship (U) (Prototype - Oct 18, 1994) (32X).32x
+2C65FA40 2097152 Space Harrier (JU) (Prototype - Sep 20, 1994) (32X).32x
+2D09B919 3507720 Doom (Prototype - Sep 21, 1994) (32X).32x
+2EA0FF81 3145728 Metal Head (Prototype - Nov 14, 1994) (32X).32x
+2ECE26DB 3145728 36 Great Holes Starring Fred Couples (JU) (Prototype - Nov 26, 1994) (32X).32x
+2F16B44A 2621440 Star Wars Arcade (U) (32X) [!].32x
+3193FB54 546246 Sonic The Hedgehog 32X by drx (V1.0enhanced) (PD) (32X).32x
+323C2935 3145728 36 Great Holes Starring Fred Couples (JU) (Prototype - Dec 02, 1994) (32X).32x
+3302B1A1 3145728 Metal Head (JU) (Prototype - Dec 13, 1994) (32X).32x
+3316C17B 17128 Super-X Raycasting Engine Test 1 by Fonzie (PD) (32X).32x
+34BF7C6D 3145728 36 Great Holes Starring Fred Couples (E) (Prototype - Dec 13, 1994) (32X).32x
+34C6A769 3145728 Star Wars Arcade (U) (Prototype - Sep 15, 1994) (32X).32x
+36A294E0 4194304 Knuckles' Chaotix (JU) (Prototype 1229 - Dec 30, 1994, 15.31) (32X).32x
+36B1708E 3136712 36 Great Holes Starring Fred Couples (Prototype - Nov 07, 1994) (32X).32x
+37A79C9C 3090528 36 Great Holes Starring Fred Couples (Prototype - Oct 26, 1994) (32X).32x
+37F78D3D 2097152 Motocross Championship (U) (Prototype - Nov 11, 1994) (32X).32x
+385ED8C7 1644464 Motocross Championship (U) (Prototype - Oct 19, 1994) (32X).32x
+3893DCFE 3145728 36 Great Holes Starring Fred Couples (JU) (Prototype - Dec 21, 1994) (32X).32x
+38D09772 3145728 36 Great Holes Starring Fred Couples (JU) (Prototype - Nov 28, 1994) (32X).32x
+38DD7411 599768 Mars Sample Program - Gnu Sierra (JU) (32X) [b1].32x
+398BCB98 3145728 Metal Head (Prototype - Nov 21, 1994) (32X).32x
+3ADFA7C9 3625464 Wolfenstein 3D by Chilly Willy (Alpha2) (32X).32x
+3AE0E83B 3454568 Doom - 24 Level Expansion v1.0 by Saxman & Nuxius (Hack) (32X).32x
+3B88F987 4194304 Virtua Fighter (32X) (Prototype - Jun 30, 1995).32x
+3D1D1191 76840 Hot Chick Spinning Slower Demo by DevSter (PD) (32X).32x
+3F30C0D2 3145728 36 Great Holes Starring Fred Couples (JU) (Prototype - Dec 03, 1994) (32X).32x
+41D63572 3145728 Knuckles' Chaotix (E) [!] (32X).32x
+41E2D54D 3145728 36 Great Holes Starring Fred Couples (JU) (Prototype - Nov 30, 1994) (32X).32x
+4307D738 4194304 Knuckles' Chaotix (JU) (Prototype 1227 - Dec 27, 1994, 10.28) (32X).32x
+447D44BE 2097152 Zaxxon's Motherbase 2000 (JU) (32X) [!].32x
+45C8254B 2395028 Spear of Destiny Shareware 32X by Chilly Willy (beta3) (32X).32x
+468AD032 4194304 Knuckles' Chaotix (JU) (Prototype 119 - Jan 19, 1995, 07.04) (32X).32x
+468F156C 2048 Mars Initial & Security Program v1.0 (32X).32x
+46970275 2045468 Motocross Championship (U) (Prototype - Nov 01, 1994) (32X).32x
+46A88625 4194304 Virtua Fighter (32X) (Prototype - May 30, 1995).32x
+476D29B0 3145728 Metal Head (JU) (Prototype - Dec 07, 1994) (32X) [a1].32x
+4821DE9C 3454568 Doom - 24 Level Expansion Addendum v1.1 by Saxman & Nuxius (Hack) (32X).32x
+48399BC5 3145728 Doom RR (JU) (Prototype - Feb 15, 1995) (32X).32x
+48CC1645 3145728 Tempo (Prototype - Jan 21, 1995) (32X).32x
+48EF9EE9 2097152 Shadow Squadron (Prototype - Feb 22, 1995) (32X).32x
+4E7AC3D4 4696 Back and Forth Rotating XOR Palette by DevSter (PD) (32X).32x
+4FFCF4B2 19044 DevSter's GALAXIAN! (PD) (32X).32x
+5226EF71 3136712 36 Great Holes Starring Fred Couples (Prototype - Nov 10, 1994) (32X).32x
+531DC46C 2403672 Spear of Destiny Shareware 32X by Chilly Willy (beta5) (32X).32x
+5369D23F 3145728 Metal Head (JU) (Prototype - Dec 09, 1994) (32X).32x
+53734E3A 3145728 Doom (E) (32X) [!].32x
+542AD12E 524288 32X Sample Program - Celtic - PWM Test (U) (32X).32x
+5523EA78 4194304 Knuckles' Chaotix (JU) (Prototype 0111 - Jan 12, 1995, 09.36) (32X).32x
+573DA3CB 2401688 Spear of Destiny Shareware 32X by Chilly Willy (beta4) (32X).32x
+57AFC1AC 2621440 Star Wars Arcade (E) (Prototype - Oct 07, 1994) (32X).32x
+5856082D 2097152 Zaxxon's Motherbase 2000 (JU) (Prototype - Mar 03, 1995) (32X).32x
+58962105 2097152 Shadow Squadron (Prototype - Mar 13, 1995) (32X).32x
+59107472 1843436 Motocross Championship (U) (Prototype - Oct 28, 1994) (32X).32x
+59325FFD 546246 Sonic 32x Plus by MarkeyJester (PD) (32X).32x
+5AAB9259 2786356 Wolfenstein 3D Shareware 32X by Chilly Willy (beta3) (32X).32x
+5BDBAAE1 17456 Mars Sample Program - Texture Test (JU) (32X) [b1].32x
+5BDD86D3 2097152 Star Wars Arcade (Prototype - Sep 09, 1994) (32X).32x
+5CAC3587 2097152 Space Harrier (E) (32X) [!].32x
+5EA52F22 2097152 Soulstar X (Prototype) (32X) [o2].32x
+5F0DF42C 655360 Mars Sample Program - Gnu Sierra (JU) (32X).32x
+5FF9EAB9 2097152 Motocross Championship (U) (Prototype - Nov 08, 1994) (32X).32x
+6074F26C 2516793 Star Wars Arcade (J) (Prototype - Sep 30, 1994) (32X).32x
+60C49E4D 2097152 Shadow Squadron (UE) (32X) [!].32x
+6182E821 4194304 Doom (E) (Prototype - Oct 02, 1994) (32X).32x
+61833503 4194304 WWF Wrestlemania Arcade (W) (32X) [!].32x
+622A34A5 3001124 36 Great Holes Starring Fred Couples (Prototype - Oct 11, 1994) (32X).32x
+635B92F3 3145728 Blackthorne (U) (32X) [b1].32x
+6364B44C 3145728 Virtua Racing Deluxe (E) (32X) [h1C].32x
+63DB2FB0 2097152 Motocross Championship (U) (Prototype - Nov 07, 1994) (32X).32x
+646D5C47 4194304 Doom (Prototype - Sep 06, 1994) (32X).32x
+6472BAE4 5242880 Soulstar X (Prototype) (32X) [o5].32x
+66D2C48F 3145728 T-MEK (W) (32X) [!].32x
+6726C100 1057122 36 Great Holes Starring Fred Couples (Prototype - Jul 06, 1994 REV1.x) (32X).32x
+6A364BCE 4194304 Virtua Fighter (JU) (Prototype - Jul 17, 1995) (32X).32x
+6B39E714 3335370 Sonic in Chaotix (Knuckles' Chaotix Hack) (32X).32x
+6B656643 3136724 36 Great Holes Starring Fred Couples (JU) (Prototype - Nov 22, 1994) (32X) [a1].32x
+6B7994AA 4194304 NBA Jam Tournament Edition (W) (32X) [!].32x
+6D0775F3 3145728 Tempo (JU) (Prototype - Feb 06, 1995) (32X) [a1].32x
+6DE1BC75 3145728 World Series Baseball '95 (U) (32X) [!].32x
+6E12D410 2045624 Motocross Championship (U) (Prototype - Nov 04, 1994) (32X).32x
+6E2BCC9F 3145728 Tempo (JU) (Prototype - Feb 04, 1995) (32X).32x
+6E626839 4194304 Virtua Fighter (E) (32X) [b1].32x
+6E99C291 3519728 Sonic in Chaotix - Revision 2 (Knuckles' Chaotix Hack) (32X).32x
+6EBB3EDA 3145728 Virtua Racing Deluxe (Prototype - Aug 22, 1994) (32X).32x
+6EF99202 3145728 36 Great Holes Starring Fred Couples (E) (32X) [!].32x
+6F1572F9 3145728 Doom RR (JU) (Prototype - Feb 21, 1995) (32X).32x
+711AC299 3664972 Wolfenstein 3D by Chilly Willy (Alpha3) (32X).32x
+73B25607 76840 Hot Chick Spinning Demo by DevSter (PD) (32X).32x
+7682FE72 2517297 Star Wars Arcade (E) (Prototype - Sep 29, 1994) (32X).32x
+773C0A85 4194304 Mortal Kombat II (JU) (32X) [!].32x
+7896B62E 3145728 Virtua Racing Deluxe (U) (32X) [!].32x
+797485D8 1048576 Soulstar X (Prototype) (32X).32x
+7A02C17B 3145728 Tempo (JU) (Prototype - Jan 24, 1995) (32X).32x
+7A72C939 3145728 Brutal Unleashed - Above the Claw (U) (32X) [!].32x
+7B32E440 3145728 Knuckles' Chaotix (JU) (Prototype 0202 - Feb 07, 1995, 15.25) (32X).32x
+7B58141C 4194304 Cosmic Carnage (Prototype - Sep 21, 1994) (32X).32x
+7B716175 3145728 Knuckles' Chaotix (JU) (Prototype 210 - Feb 10, 1995, 06.28) (32X).32x
+7BFE49A3 3145728 Tempo (Prototype - Dec 29, 1994) (32X).32x
+7C0587F6 85888 32X Babe Picture by Fonzie (PD) (32X) [a1].32x
+7C7BE6A2 3145728 Cosmic Carnage (JU) (32X) [!].32x
+7D345252 4016 32X Color by mic (PD) (32X).32x
+7DCC1C18 3102248 Doom (Prototype - Sep 01, 1994) (32X).32x
+7EEC3665 2097152 Shadow Squadron (Prototype - Mar 06, 1995) (32X).32x
+7FCE8C27 4600 Rotating No Background Fill XOR Palette Demo by DevSter (PD) (32X).32x
+8024E082 464518 Sonic The Hedgehog 32X by drx (Nov 18 2007) (PD) (32X).32x
+816B0CB4 85888 32X Babe Picture by Fonzie (PD) (32X).32x
+817B7656 77144 Hot Chick with Genesis VDP Overlay by DevSter (PD) (32X).32x
+82E82660 2621440 Star Wars Arcade (E) (32X) [!].32x
+83C95D93 5944 32X Cube by mic (PD) (32X).32x
+84251F0A 76376 Green Rotating No Stretching XOR Palette Demo by DevSter (PD) (32X).32x
+86637AE4 3145728 Tempo (JU) (Prototype - Jan 26, 1995) (32X).32x
+86A318DE 3145728 Virtua Racing Deluxe (U) (Prototype - Aug 29, 1994) (32X).32x
+86E7F989 2097152 Space Harrier (JU) (32X) [!].32x
+87C52042 2478748 Wolfenstein 3D by Chilly Willy (beta1) (32X).32x
+87FBDBD7 3145728 Knuckles' Chaotix (E) [f1] (32X).32x
+88DA5A5C 4194304 Soulstar X (Prototype) (32X) [o4].32x
+8B7BC8A4 3145728 Metal Head (JU) (Prototype - Dec 02, 1994) (32X).32x
+8D0713CE 3136724 36 Great Holes Starring Fred Couples (JU) (Prototype - Nov 21, 1994) (32X).32x
+8D1CBC38 262144 36 Great Holes Starring Fred Couples (E) (32X) [b1].32x
+8D757B51 3894824 Doom (Prototype - Sep 09, 1994) (32X).32x
+8DF6401C 4194304 Virtua Fighter (32X) (Prototype - Jun 15, 1995).32x
+8E7BFC7C 2517257 Star Wars Arcade (E) (Prototype - Sep 23, 1994) (32X).32x
+8EB7CD2C 4194304 WWF RAW (W) (32X) [!].32x
+8F4F6479 3145728 36 Great Holes Starring Fred Couples (JU) (Prototype - Nov 28, 1994) (32X) [a1].32x
+8F7260FB 4194304 Mars Check Program V1.0 (JU) (32X).32x
+8FA32086 3145728 36 Great Holes Starring Fred Couples (JU) (Prototype - Nov 19, 1994) (32X) [a1].32x
+90692A18 2097152 Zaxxon's Motherbase 2000 (JU) (Prototype - Mar 06, 1995) (32X).32x
+91106A69 3136928 36 Great Holes Starring Fred Couples (Prototype - Nov 01, 1994) (32X).32x
+936C3D27 3145728 BC Racers (W) (32X) [c][!].32x
+938F4E1D 148836 Hot Chick in High Quality 15BPP by DevSter (PD) (32X).32x
+93BC18FF 525958 Sonic The Hedgehog 32X by drx (RC1) (PD) (32X).32x
+93D4B0A3 381220 32X Qinter Demo by Fonzie (PD) (32X).32x
+941351AA 4664 Optimized Rotating XOR Palette Demo by DevSter (PD) (32X).32x
+945168FF 2076220 Spear of Destiny Shareware 32X by Chilly Willy (beta1) (32X).32x
+95469138 616212 32X Test4 (PD) (32X).32x
+955CF84A 3145728 Doom RR (JU) (Prototype - Mar 07, 1995) (32X).32x
+96918CAB 3674392 Wolfenstein 3D by Chilly Willy (Alpha4) (32X).32x
+969C80D4 262144 Mars Sample Program - Egypt (JU) (32X).32x
+97DBB427 533958 Sonic The Hedgehog 32X by drx (RC3) (PD) (32X).32x
+9861E21F 2516513 Star Wars Arcade (J) (Prototype - Oct 05, 1994) (32X).32x
+98C25033 5688 Rotating XOR Palette Demo by DevSter (PD) (32X).32x
+99F38344 3145728 Virtua Racing Deluxe (U) (Prototype - Sep 05, 1994) (32X).32x
+9B2AD63F 24576 Mars Sample Program - Texture Test (JU) (32X).32x
+9C5011B0 3145728 36 Great Holes Starring Fred Couples (JU) (Prototype - Nov 29, 1994) (32X).32x
+9CAA28EB 3145728 Soulstar X (Prototype) (32X) [o3].32x
+9E9CF092 524288 YETI3D Demo (PD) (32X).32x
+9F3FDBC2 3145728 Cosmic Carnage (E) (32X) [!].32x
+A0343749 3145728 Metal Head (Prototype - Nov 18, 1994) (32X).32x
+A1EF9787 2097152 Zaxxon's Motherbase 2000 (JU) (Prototype - Feb 27, 1995) (32X).32x
+A21C5761 2097152 Motocross Championship (JU) (32X) [!].32x
+A2DA35FD 65536 Mars Sample Program - SOJ (JU) (32X).32x
+A2EBC91C 3145728 Tempo (JU) (Prototype - Feb 07, 1995) (32X).32x
+A63B0636 3145728 36 Great Holes Starring Fred Couples (E) (Prototype - Dec 14, 1994) (32X).32x
+A653A183 3145728 Star Wars Arcade (J) (Prototype - Oct 03, 1994) (32X).32x
+ABC3EB89 3145728 Doom (Prototype - Sep 23, 1994) (32X).32x
+AC6CF708 1661296 Motocross Championship (U) (Prototype - Oct 20, 1994) (32X).32x
+ADFD5BC6 2097152 Zaxxon's Motherbase 2000 (JU) (Prototype - Mar 15, 1995) (32X).32x
+AE3364E9 2097152 Motocross Championship (E) (32X) [!].32x
+AE61F5B1 3474596 Wolfenstein 3D Beta by Chilly Willy (32X).32x
+AFF06BFF 3145728 Knuckles' Chaotix (JU) (Prototype 213B - Feb 13, 1995, 06.46) (32X).32x
+AFF4D320 4194304 Virtua Fighter (JU) (Prototype - Jul 25, 1995) (32X).32x
+B06178DF 3145728 ECCO The Dolphin CinePak Demo (JU) (32X).32x
+B099E5F6 3145728 Knuckles' Chaotix (JU) (Prototype 208 - Feb 08, 1995, 11.17) (32X).32x
+B0BB29EB 2097152 Star Wars Arcade (Prototype - Sep 01, 1994) (32X).32x
+B554596F 4194304 Doom (Prototype - Sep 16, 1994) (32X).32x
+B5A34562 525958 Sonic The Hedgehog 32X by drx (Jan 11 2008) (PD) (32X).32x
+B5DE9626 4194304 Virtua Fighter (JU) (32X) [!].32x
+B5E82F07 3145728 36 Great Holes Starring Fred Couples (JU) (Prototype - Nov 27, 1994) (32X).32x
+B9AE1316 3145728 Doom (Prototype - Sep 25, 1994) (32X).32x
+BA0A1108 3145728 Knuckles' Chaotix (JU) (Prototype 214 - Feb 14, 1995, 06.46) (32X).32x
+BB712DB3 66132 Fuboy - Gameboy Emulator by mic (v2009-01-31) (PD) (32X).32x
+BCAF23FD 3136712 36 Great Holes Starring Fred Couples (Prototype - Nov 08, 1994) (32X).32x
+BF9B8376 3145728 Metal Head (E) (M2) (32X) [!].32x
+BFDA1FE5 1024 32X SH-2 Slave BIOS (U) (32X).bin
+BFE27F56 3145728 Cosmic Carnage (JU) (Prototype - Oct 05, 1994) (32X).32x
+C00AF920 2621440 Star Wars Arcade (E) (Prototype - Oct 06, 1994) (32X).32x
+C073149F 3145728 36 Great Holes Starring Fred Couples (JU) (Prototype - Dec 19, 1994) (32X).32x
+C1630E9D 229068 Mars Sample Program - Runlength Mode Test (JU) (32X) [b1].32x
+C32D34AA 1572864 Soulstar X (Prototype) (32X) [o1].32x
+C6428BB2 3400 XOR Palette Demo by DevSter (PD) (32X).32x
+C652C802 2045120 Motocross Championship (U) (Prototype - Nov 03, 1994) (32X).32x
+C65693AF 2097152 Zaxxon's Motherbase 2000 (JU) (Prototype - Feb 10, 1995) (32X).32x
+C680F253 2478748 Wolfenstein 3D Shareware 32X by Chilly Willy (beta1) (32X).32x
+C6867772 3145728 Cosmic Carnage (JU) (Prototype - Oct 04, 1994) (32X).32x
+C6A8582B 2097152 Star Wars Arcade (Prototype - Sep 07, 1994) (32X).32x
+C7102C53 2048 32X SH-2 Master BIOS (U) (32X) [a1].bin
+C8E826D2 533958 Sonic The Hedgehog 32X by drx (RC3) (PD) (32X) [a1].32x
+C9E11BD7 141508 Mars Sample Program - Egypt (JU) (32X) [b2].32x
+CA0DE10E 2097152 Shadow Squadron (Prototype - Feb 13, 1995) (32X).32x
+CBD33FC7 3001124 36 Great Holes Starring Fred Couples (Prototype - Oct 17, 1994) (32X).32x
+CBD3FC56 1572864 Virtua Hamster (U) (32X) (Prototype) [!].32x
+CBF2F87E 77144 Hot Chick in VDP Mode 2 by DevSter (PD) (32X).32x
+CC0334BB 3145728 36 Great Holes Starring Fred Couples (E) (Prototype - Dec 21, 1994) (32X).32x
+CCB9FEAD 3136712 36 Great Holes Starring Fred Couples (Prototype - Nov 16, 1994) (32X).32x
+CD54AC37 2097152 Virtua Hamster (U) (32X) (Prototype) [o1].32x
+CEFEF428 2045684 Motocross Championship (U) (Prototype - Nov 02, 1994) (32X).32x
+CF89175F 3145728 Cosmic Carnage (JU) (Prototype - Sep 28, 1994) (32X).32x
+D0B0B842 3145728 Knuckles' Chaotix (JU) (32X) [!].32x
+D1A60A47 3145728 Blackthorne (U) (32X) [!].32x
+D261A6C3 3136712 36 Great Holes Starring Fred Couples (Prototype - Nov 03, 1994) (32X).32x
+D3D0A2FE 3145728 36 Great Holes Starring Fred Couples (JU) (32X) [!].32x
+D4166241 3145728 Cosmic Carnage (Prototype - Sep 06, 1994) (32X).32x
+D4AE89DA 4648 Backward Rotating XOR Palette Demo by DevSter (PD) (32X).32x
+D4F5484B 4194304 Virtua Fighter (JU) (Prototype - Jul 24, 1995) (32X).32x
+D581910D 77788 Hot Chick Drawn Without the SH2s for Emulators by DevSter (PD) (32X).32x
+D61FEBC0 4194304 X-Men - Mind Games (U) (Prototype) (32X).32x
+D62AE235 3145728 Knuckles' Chaotix (JU) (Prototype 1207 - Dec 07, 1994, 07.15) (32X).32x
+D630E343 262144 Mars Sample Program - Runlength Mode Test (JU) (32X).32x
+D8977863 3145728 Knuckles' Chaotix (JU) (32X) [f1].32x
+D8B04C24 3145728 Cosmic Carnage (JU) (Prototype - Oct 07, 1994) (32X).32x
+DA1026C8 3136736 36 Great Holes Starring Fred Couples (JU) (Prototype - Nov 19, 1994) (32X).32x
+DA9C93C9 74588 Hot Chick by DevSter (PD) (32X).32x
+DC4C7C27 3136712 36 Great Holes Starring Fred Couples (JU) (Prototype - Nov 18, 1994) (32X).32x
+DC5628BA 2467793 Star Wars Arcade (U) (Prototype - Sep 13, 1994) (32X).32x
+DD9708B9 2097152 Star Trek - Starfleet Academy Bridge Simulator (U) (32X) [!].32x
+DD9C46B8 2048 32X SH-2 Master BIOS (U) (32X).bin
+DE99C9CE 3145728 Metal Head (JU) (Prototype - Dec 20, 1994) (32X).32x
+DECFC4AE 4194304 Virtua Fighter (E) (32X) [b2].32x
+E075ECE6 4696 Green Rotating XOR Palette Demo by DevSter (PD) (32X).32x
+E1E98CAC 3136724 36 Great Holes Starring Fred Couples (JU) (Prototype - Nov 22, 1994) (32X).32x
+E2502FE6 3145728 Tempo (JU) (Prototype - Feb 06, 1995) (32X).32x
+E39BA17F 4194304 36 Great Holes Starring Fred Couples (Prototype - Oct 18, 1994) (32X).32x
+E483498B 3145728 Cosmic Carnage (JU) (Prototype - Oct 11, 1994) (32X).32x
+E4DE7625 4194304 Sangokushi IV (J) (32X) [!].32x
+E6804742 2792984 Wolfenstein 3D Shareware 32X by Chilly Willy (beta4) (32X).32x
+E6DD4F0C 78384 Hot Chick Zoom Shot by DevSter (PD) (32X).32x
+E78A4D28 4194304 Primal Rage (W) (32X) [!].32x
+E92B36C5 2097152 Zaxxon's Motherbase 2000 (JU) (Prototype - Feb 23, 1995) (32X).32x
+E95D7F57 3145728 Knuckles' Chaotix (JU) (Prototype 209 - Feb 09, 1995, 08.25) (32X).32x
+ECFE5A0F 3145728 36 Great Holes Starring Fred Couples (JU) (Prototype - Dec 06, 1994) (32X).32x
+EF5553FF 3145728 Metal Head (JU) (M2) (32X) [!].32x
+EFC980FE 2504513 Star Wars Arcade (U) (Prototype - Sep 14, 1994) (32X).32x
+EFE307FF 2045684 Motocross Championship (U) (Prototype - Nov 02, 1994) (32X) [a1].32x
+EFFBD7FB 2478588 Wolfenstein 3D Shareware 32X by Chilly Willy (beta2) (32X).32x
+F00CCEEE 462336 32X Sample Program - Celtic - PWM Test (U) (32X) [b1].32x
+F04F4366 3145728 Cosmic Carnage (JU) (Prototype - Sep 26, 1994) (32X).32x
+F2758266 77144 Hot Chick in VDP Mode 3 by DevSter (PD) (32X).32x
+F3163D21 1608792 Motocross Championship (Prototype - Oct 17, 1994) (32X).32x
+F3977117 58584 Mars Sample Program - SOJ (JU) (32X) [b1].32x
+F4E9B846 2621440 Star Wars Arcade (J) (32X) [!].32x
+F79A7182 525958 Sonic The Hedgehog 32X by drx (RC2) (PD) (32X).32x
+F9126F15 3145728 Pitfall (U) (32X) [!].32x
+FA0FC326 3145728 Metal Head (JU) (Prototype - Dec 07, 1994) (32X).32x
+FB14A7C8 3145728 FIFA International Soccer 96 (UE) (M6) (32X) [c][!].32x
+FBABB416 87892 BasiEgaXorz - Scrolling Anime Pic by Devster (PD) (32X).32x
+FCDF44A0 3904 32X Kolor by mic (PD) (32X).32x
+FCE4C8C7 2097152 Stellar Assault 32X (J) (32X).32x
+FD07DB46 4194304 xRick for Sega 32x by Chilly Willy (v30-04-2011) (32X).32x
+FD7FEDB2 2097152 Shadow Squadron (Prototype - Mar 13, 1995) (32X) [a1].32x
+FF795FDC 2097152 R.B.I. Baseball 95 (U) (32X) [!].32x
+FFE279CC 3090536 36 Great Holes Starring Fred Couples (Prototype - Oct 24, 1994) (32X).32x

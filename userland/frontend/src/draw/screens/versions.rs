@@ -3,9 +3,10 @@
 use std::time::Duration;
 
 use super::super::area::Area;
-use super::super::colour::{CARD, DIM, LIT, SOLID, TEXT, WHITE};
+use super::super::colour::{BACKGROUND, CARD, DIM, LIT, SOLID, TEXT, WHITE};
+use super::super::motion::{FILL, Highlight, Part, Topic, Track, seen};
 use super::super::text::{Block, Style};
-use super::super::widgets::{Focus, MARGIN, RADIUS};
+use super::super::widgets::{MARGIN, PADDING, ROW_GAP, Value};
 use super::list::List;
 use super::{MAIN, Tools, WIDTH};
 use crate::menu::view::VersionsView;
@@ -15,6 +16,9 @@ const LIST_TOP: i32 = MAIN.y + 6 + 44 + 8;
 const LIST_HEIGHT: i32 = MAIN.y + MAIN.h - LIST_TOP;
 const LINE: i32 = 23;
 const NOTE_GAP: i32 = 10;
+
+/// Another kind of version, or the notes of another one.
+const OTHER: Duration = Duration::from_millis(160);
 
 /// Notes that do not fit move by themselves: they wait, move, wait and start again.
 const STEP: Duration = Duration::from_millis(100);
@@ -37,12 +41,19 @@ fn moved(more: i32, since: Duration) -> (i32, Duration) {
     (far.min(more), STEP * wait as u32)
 }
 
+const NOTE: Block = Block {
+    width: NOTES_WIDTH,
+    line_height: LINE,
+    max_lines: 9,
+};
+
 impl Tools<'_> {
     /// Gives the time until something moves.
     pub(super) fn versions(&mut self, view: &VersionsView, since: Duration) -> Option<Duration> {
         let bar = Area::new(MARGIN, MAIN.y, WIDTH, 6);
         self.canvas.rounded(bar, 3, CARD);
         let done = WIDTH * i32::from(view.percent.min(100)) / 100;
+        let done = self.motion.slide(Track::Bar, done, FILL);
         self.canvas.rounded(Area { w: done, ..bar }, 3, LIT);
         self.tabs(view);
         self.version_rows(view);
@@ -65,68 +76,72 @@ impl Tools<'_> {
     }
 
     fn version_rows(&mut self, view: &VersionsView) {
-        let area = Area::new(MARGIN, LIST_TOP, WIDTH - NOTES_WIDTH - 20, LIST_HEIGHT);
+        let tab = view.tab.to_string();
+        let fresh = self.motion.fresh(Topic::Tab, ("", &tab), OTHER);
+        let below = (8.0 * (1.0 - fresh)).round() as i32;
+        let width = WIDTH - NOTES_WIDTH - 20 + PADDING;
+        let area = Area::new(MARGIN - PADDING, LIST_TOP + below, width, LIST_HEIGHT);
         let hidden = if view.hidden.is_empty() { 0 } else { 1 };
-        let gap = |place| if place == 0 { 0 } else { 6 };
+        let gap = |place| if place == 0 { 0 } else { ROW_GAP };
         let rows = (0..view.rows.len()).map(|place| (gap(place), 50));
-        let sizes = rows.chain((0..hidden).map(|_| (8, LINE)));
+        let sizes = rows.chain((0..hidden).map(|_| (6, LINE)));
         // The last version brings the line about hidden ones into view.
         let is_last = view.focus + 1 == view.rows.len();
-        let focus = if is_last {
-            view.focus + hidden
-        } else {
-            view.focus
-        };
-        let list = List::new(area, sizes, focus, &mut self.scroll.down);
-        self.canvas
-            .clip(Area::new(0, LIST_TOP, area.right() + 4, LIST_HEIGHT));
+        let more = if is_last { hidden } else { 0 };
+        let list = self.list(area, sizes, view.focus + more);
+        let highlight = self.highlight(Part::Rows, (&list, view.rows.len()), view.focus);
+        let clip = Area::new(0, LIST_TOP, area.right() + 4, LIST_HEIGHT);
+        self.canvas.clip(clip);
+        let cards = list.seen().filter(|(place, _)| *place < view.rows.len());
+        highlight.draw_with(self.canvas, cards, |_| None);
+        self.version_texts(view, &list, &highlight);
+        list.fade(self.canvas);
+        self.canvas.fill(clip, BACKGROUND, SOLID - seen(0.0, fresh));
+        self.canvas.clip(MAIN);
+    }
+
+    fn version_texts(&mut self, view: &VersionsView, list: &List, highlight: &Highlight) {
         for (place, item) in list.seen() {
             let Some(row) = view.rows.get(place) else {
                 let style = Style::regular(18, DIM);
-                let at = (item.x, item.middle());
-                self.canvas.text_within(at, style, &view.hidden, item.w);
+                let at = (MARGIN, item.middle());
+                let room = item.w - PADDING;
+                self.canvas.text_within(at, style, &view.hidden, room);
                 continue;
             };
-            let colours = Focus::at(place, view.focus).colours();
-            self.canvas.rounded(item, RADIUS, colours.card);
+            let colours = highlight.colours(place);
             let label = Style::regular(20, colours.text);
-            self.canvas
-                .label_and_value(item, &row.label, &row.value, (label, 18, colours.dim));
+            let value = Value::new(&row.value, 18, colours.dim);
+            self.canvas.label_and_value(item, &row.label, label, &value);
         }
-        list.fade(self.canvas);
-        self.canvas.clip(MAIN);
     }
 
     fn notes(&mut self, notes: &[(String, String)], since: Duration) -> Option<Duration> {
         let x = MARGIN + WIDTH - NOTES_WIDTH;
         let area = Area::new(x, LIST_TOP + 4, NOTES_WIDTH, LIST_HEIGHT - 14);
-        let block = Block {
-            width: NOTES_WIDTH,
-            line_height: LINE,
-            max_lines: 9,
-        };
         let (tag_style, style) = (Style::bold(18, LIT), Style::regular(18, TEXT));
         let mut height = 0;
         for (_, text) in notes {
-            height += LINE + self.canvas.paragraph_height(style, block, text) + NOTE_GAP;
+            height += LINE + self.canvas.paragraph_height(style, NOTE, text) + NOTE_GAP;
         }
         let more = height - NOTE_GAP - area.h;
-        let (far, wait) = if more > 0 {
-            moved(more, since)
-        } else {
-            (0, STEP)
-        };
+        let wait = (more > 0).then(|| moved(more, since));
+        let far = wait.map_or(0, |(far, _)| far);
         self.canvas.clip(area);
         let mut y = area.y - far;
         for (tag, text) in notes {
             self.canvas
                 .text_within((x, y + LINE / 2), tag_style, tag, NOTES_WIDTH);
             y += LINE;
-            y += self.canvas.paragraph((x, y), style, block, text) + NOTE_GAP;
+            y += self.canvas.paragraph((x, y), style, NOTE, text) + NOTE_GAP;
         }
         self.canvas.fade_edges(area, far, height - NOTE_GAP);
+        let tags: String = notes.iter().map(|(tag, _)| &**tag).collect();
+        let fresh = self.motion.fresh(Topic::Notes, ("", &tags), OTHER);
+        self.canvas
+            .fill(area, BACKGROUND, SOLID - seen(0.35, fresh));
         self.canvas.clip(MAIN);
-        (more > 0).then_some(wait)
+        wait.map(|(_, wait)| wait)
     }
 }
 

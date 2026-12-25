@@ -1,9 +1,10 @@
 //! The home screen: recent games, and the consoles in two rows.
 
 use super::super::area::Area;
-use super::super::colour::TEXT;
+use super::super::colour::{CARD as CARD_COLOUR, TEXT};
+use super::super::motion::{GLIDE, Highlight, Part, Track};
 use super::super::text::{Block, Style};
-use super::super::widgets::{Focus, Follow, MARGIN, RADIUS};
+use super::super::widgets::{Colours, Follow, MARGIN};
 use super::{MAIN, Tools};
 use crate::menu::view::{HomeFocus, HomeView};
 
@@ -41,19 +42,29 @@ impl Tools<'_> {
         };
         let start = place(focus.unwrap_or_default());
         let scroll = follow.to(0, (start, start + CARD.0));
-        for (i, (name, count)) in consoles.iter().enumerate() {
+        let scroll = self.motion.slide(Track::Consoles, scroll, GLIDE);
+        let area = |i: usize| {
             let y = top + (i % ROWS) as i32 * (CARD.1 + GAP);
-            let area = Area::new(place(i) - scroll, y, CARD.0, CARD.1);
-            if !area.is_visible() {
-                continue;
+            Area::new(place(i), y, CARD.0, CARD.1)
+        };
+        let highlight = focus.map_or(Highlight::NONE, |focus| {
+            let highlight = self.motion.highlight((Part::Consoles, focus), area(focus));
+            highlight.moved(-scroll, 0)
+        });
+        let cards = (0..consoles.len()).map(|i| {
+            let area = area(i);
+            (i, Area::new(area.x - scroll, area.y, area.w, area.h))
+        });
+        let cards: Vec<_> = cards.filter(|(_, area)| area.is_visible()).collect();
+        highlight.draw_with(self.canvas, cards.iter().copied(), |_| Some(CARD_COLOUR));
+        for (i, area) in cards {
+            if let Some((name, count)) = consoles.get(i) {
+                self.console_card(area, (name, count), highlight.colours(i));
             }
-            self.console_card(area, (name, count), Focus::among(i, focus));
         }
     }
 
-    fn console_card(&mut self, area: Area, (name, count): (&str, &str), focus: Focus) {
-        let colours = focus.colours();
-        self.canvas.rounded(area, RADIUS, colours.card);
+    fn console_card(&mut self, area: Area, (name, count): (&str, &str), colours: Colours) {
         let block = Block {
             width: CARD.0 - 20,
             line_height: 23,

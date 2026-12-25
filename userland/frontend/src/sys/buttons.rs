@@ -10,7 +10,7 @@ pub use crate::key::Action;
 use crate::key::Key;
 
 /// What the kernel calls each button. Its letters stand for places on another gamepad: A is on the right here.
-const CODES: [(KeyCode, Key); 17] = [
+const CODES: [(KeyCode, Key); 18] = [
     (KeyCode::BTN_DPAD_UP, Key::Up),
     (KeyCode::BTN_DPAD_DOWN, Key::Down),
     (KeyCode::BTN_DPAD_LEFT, Key::Left),
@@ -28,6 +28,7 @@ const CODES: [(KeyCode, Key); 17] = [
     (KeyCode::BTN_MODE, Key::Menu),
     (KeyCode::BTN_THUMBL, Key::L3),
     (KeyCode::BTN_THUMBR, Key::R3),
+    (KeyCode::KEY_POWER, Key::Power),
 ];
 
 /// The sticks: left across and down, then right.
@@ -46,16 +47,18 @@ const DEAD_ZONE: i16 = 4000;
 pub enum Change {
     /// To a button.
     Button(Key, Action),
-    /// To a stick: which direction, as in [`AXES`], and how far it is now.
+    /// To a stick: which direction, as in `AXES`, and how far it is now.
     Stick(usize, i16),
 }
 
-/// The buttons and sticks, for as long as this value lives. Other programs still see them too.
+/// The buttons and sticks, for as long as this value lives. Other programs still see them too, but not the power button.
 #[derive(Debug)]
 pub struct Buttons {
     device: Device,
     /// The lowest and highest number of each direction of the sticks.
     ranges: [(i32, i32); 4],
+    /// While this is open, the power button does nothing else, such as switching off.
+    power: Option<Device>,
 }
 
 impl Buttons {
@@ -74,7 +77,12 @@ impl Buttons {
             .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "there are no buttons"))?;
         device.set_nonblocking(true)?;
         let ranges = ranges(&device);
-        Ok(Self { device, ranges })
+        let power = power_button();
+        Ok(Self {
+            device,
+            ranges,
+            power,
+        })
     }
 
     /// Sleeps until something happens to them.
@@ -83,7 +91,12 @@ impl Buttons {
     ///
     /// When the buttons are gone.
     pub fn wait(&self) -> io::Result<()> {
-        retry_on_intr(|| poll(&mut [PollFd::new(&self.device, PollFlags::IN)], None))?;
+        let devices = [Some(&self.device), self.power.as_ref()].into_iter();
+        let devices = devices
+            .flatten()
+            .map(|device| PollFd::new(device, PollFlags::IN));
+        let mut devices: Vec<_> = devices.collect();
+        retry_on_intr(|| poll(&mut devices, None))?;
         Ok(())
     }
 
@@ -93,14 +106,38 @@ impl Buttons {
     ///
     /// When the buttons are gone.
     pub fn changes(&mut self) -> io::Result<Vec<Change>> {
-        match self.device.fetch_events() {
-            Ok(events) => Ok(events
-                .filter_map(|event| change(event.destructure(), self.ranges))
-                .collect()),
-            Err(error) if error.kind() == io::ErrorKind::WouldBlock => Ok(Vec::new()),
-            Err(error) => Err(error),
+        let mut changes = Vec::new();
+        for device in [Some(&mut self.device), self.power.as_mut()]
+            .into_iter()
+            .flatten()
+        {
+            match device.fetch_events() {
+                Ok(events) => {
+                    changes.extend(
+                        events.filter_map(|event| change(event.destructure(), self.ranges)),
+                    );
+                }
+                Err(error) if error.kind() == io::ErrorKind::WouldBlock => {}
+                Err(error) => return Err(error),
+            }
         }
+        Ok(changes)
     }
+}
+
+/// Takes the power button for this program alone. If that fails, the system goes on switching off with it.
+fn power_button() -> Option<Device> {
+    let (_, mut device) = evdev::enumerate().find(|(_, device)| {
+        let keys = device.supported_keys();
+        keys.is_some_and(|keys| {
+            keys.contains(KeyCode::KEY_POWER) && !keys.contains(KeyCode::BTN_SOUTH)
+        })
+    })?;
+    let result = device.set_nonblocking(true).and_then(|()| device.grab());
+    result
+        .map_err(|error| eprintln!("rg-front: the power button: {error}"))
+        .ok()?;
+    Some(device)
 }
 
 fn ranges(device: &Device) -> [(i32, i32); 4] {
@@ -173,7 +210,7 @@ mod tests {
     #[test]
     fn repeats_and_other_keys_are_ignored() {
         assert_eq!(change_for(KeyCode::BTN_EAST, 2), None);
-        assert_eq!(change_for(KeyCode::KEY_POWER, 1), None);
+        assert_eq!(change_for(KeyCode::KEY_VOLUMEUP, 1), None);
     }
 
     #[test]

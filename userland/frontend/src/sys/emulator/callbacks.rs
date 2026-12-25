@@ -156,6 +156,15 @@ pub(super) fn output() -> MutexGuard<'static, Output> {
     OUTPUT.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
+/// Takes a picture of the whole screen, from an emulator that does not call back.
+#[cfg(target_os = "linux")]
+pub(in crate::sys) fn set_picture(pixels: Vec<Pixel>) {
+    let mut output = output();
+    output.width = crate::draw::SCREEN_WIDTH;
+    output.shape = 1.5;
+    output.pixels = pixels;
+}
+
 fn settings() -> MutexGuard<'static, Vec<(&'static CStr, &'static CStr)>> {
     SETTINGS.lock().unwrap_or_else(PoisonError::into_inner)
 }

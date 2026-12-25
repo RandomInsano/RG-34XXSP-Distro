@@ -132,7 +132,7 @@ exec cat '{web}'"${{address##*/}}" 2>/dev/null
 def start(script, battery=72, **more):
     """Buttons by their names; other commands as `wait=500` or `hold=UP=500`."""
     commands = [word.replace("=", " ") if "=" in word or word == "settle" else f"key {word}" for word in script.split()]
-    environment = dict(os.environ, RG_GAMES=GAMES, RG_ROOT=ROOT, RG_SHOTS=SHOTS, RG_CACHE=TOP + "/rg-cache",
+    environment = dict(os.environ, RG_GAMES=GAMES, RG_ROOT=ROOT, RG_SHOTS=SHOTS, RG_CACHE=TOP + "/rg-cache", RG_LISTS=TOP + "/lists",
                        RG_BATTERY=str(battery), RG_NOW=str(NOW), TZ="UTC", **more)
     process = subprocess.Popen([ROOT + "/frontend"], stdin=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=environment)
     process.stdin.write("\n".join(commands) + "\n")
@@ -261,6 +261,47 @@ def switching_off():
     check("switching off saves the user's place", is_right, states())
 
 
+def power_menu():
+    """The program ends here when it would switch the handheld off, and the next start is the next time it is on."""
+    run("DOWN POWER shot=110-power DOWN DOWN shot=111-power-shut-down B shot=112-power-closed POWER A shot=113-slept")
+    run("A POWER DOWN A shot=114-hibernating")
+    run("shot=115-back-on-the-game")
+    run("A A A hold=RIGHT=200 wait=4000 POWER shot=116-power-in-game B MENU POWER shot=117-power-over-pause B "
+        "shot=118-still-paused B POWER A wait=100 shot=119-game-after-sleep POWER DOWN A shot=120-game-hibernating")
+    names = states()
+    is_right = len(names) == 2 and names[-1].endswith(".auto.state") and "\nresume\t" in settings()
+    check("hibernating saves the user's place", is_right, (names, settings()))
+    run("wait=4000 shot=121-goes-on-playing POWER DOWN DOWN A shot=122-game-shut-down")
+    is_right = len(states()) == 2 and states()[-1] > names[-1] and "\nresume\t" not in settings()
+    check("shutting down saves it too, but starts at the home screen", is_right, (states(), settings()))
+    run("shot=123-home-again")
+
+
+def power_menu_while_unpacking():
+    shutil.rmtree(CACHE + "/psx", ignore_errors=True)
+    run("DOWN RIGHT DOWN A A A POWER shot=124-power-unpacking DOWN DOWN A")
+    was_there = unpacked("psx/Long Journey")
+    run("settle shot=125-unpacked-after-start")
+    check("unpacking goes on at the next start", not was_there and "3" in unpacked("psx/Long Journey"),
+          (was_there, unpacked("psx/Long Journey"), settings()))
+
+
+def known_copies():
+    """Without lists nothing is said, so only here there are some."""
+    file = glob.glob(CACHE + "/gb/Test Card/1/*")[0]
+    with open(file, "rb") as game:
+        content = game.read()
+    os.makedirs(TOP + "/lists")
+    listed = f"{zlib.crc32(content):08X} {len(content)} Test Card"
+    write(TOP + "/lists/gb.txt", f"00000000 1 Other\n{listed} (J) [!]\n".encode())
+    run("A settle shot=126-verified-copy")
+    check("a verified copy is known", re.search(r"\ncopy\tgb/Test Card\tverified ", settings()), settings())
+    write(TOP + "/lists/gb.txt", f"{listed} (J) [b1]\n".encode())
+    run("A settle shot=127-bad-copy")
+    check("a damaged copy is known", re.search(r"\ncopy\tgb/Test Card\tbad ", settings()), settings())
+    shutil.rmtree(TOP + "/lists")
+
+
 def games_that_do_not_start():
     path = f"{GAMES}{SAVES}/states/{CARD}/{states()[-1]}"
     with open(path, "r+b") as file:
@@ -344,9 +385,9 @@ def main():
     build()
     make_games()
     make_storage_tool()
-    for part in (names, looking_around, a_zip, versions, emulators, playing, switching_off,
+    for part in (names, looking_around, a_zip, versions, emulators, playing, switching_off, power_menu, known_copies,
                  games_that_do_not_start, discs, making_room, failures_to_unpack,
-                 storage_and_settings, box_art, games_that_are_gone, screens):
+                 storage_and_settings, box_art, power_menu_while_unpacking, games_that_are_gone, screens):
         part()
     print("screenshots are in", SHOTS)
     sys.exit(bool(failures))

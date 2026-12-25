@@ -50,6 +50,9 @@ jobs:
             echo "::endgroup::"
           done
 
+      - name: Test the game checker
+        run: ./tests/test-rg-good.py
+
       - name: Test in QEMU
         run: ./tests/test-qemu.py /work/out
 

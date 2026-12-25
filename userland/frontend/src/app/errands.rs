@@ -5,11 +5,11 @@ use std::collections::HashMap;
 use std::fs;
 use std::io;
 use std::path::Path;
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::thread::{self, JoinHandle};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use super::Message;
 use super::covers::{self, Search};
@@ -23,12 +23,15 @@ use crate::library::index::FoundFile;
 use crate::library::scan::{remembered, scan};
 use crate::library::unpacked::look;
 use crate::library::{GameId, Library};
-use crate::menu::request::{Contents, Event, JobId, Request, Storage, Task, Unpacking};
+use crate::menu::request::{Contents, Event, JobId, Request, Storage, Task, Trouble, Unpacking};
 use crate::menu::room::Plays;
 use crate::saves::{self, SaveState};
 use crate::settings::Settings;
 use crate::settings::preferences::Preferences;
 use crate::setup::{Fetching, Setup};
+
+/// A drive that takes longer to write a few settings no longer works.
+const FINISH_LIMIT: Duration = Duration::from_secs(10);
 
 /// Something to do for the menus.
 #[derive(Debug)]
@@ -37,12 +40,18 @@ pub(super) enum Errand {
     Begin,
     /// These games were found.
     Show(Vec<FoundFile>),
+    /// This file is not what it was the last time.
+    LookAgain(String),
     /// What the menus asked for. Playing is not done here.
     Do(Request),
     /// `rg-cache` keeps the games that are played.
     NotePlayed(GameId),
     /// A game may have made new ones.
     LookAtSaves,
+    /// These games on the screen lack their box art.
+    LackCovers(Vec<GameId>),
+    /// Say when everything before this is done.
+    Report(Sender<()>),
 }
 
 /// Exists for as long as something is being done.
@@ -62,6 +71,7 @@ impl Errands {
             setup: setup.clone(),
             preferences: None,
             covers: None,
+            lacking: Vec::new(),
             drive: setup.drive.clone(),
             tool: StorageTool(setup.storage_tool.clone()),
             is_timed: setup.fixed_time.is_none(),
@@ -69,6 +79,7 @@ impl Errands {
             messages,
             errands: errands.clone(),
             jobs: HashMap::new(),
+            scanning: Arc::default(),
         };
         thread::spawn(move || keeper.run(&received));
         let ticket = Ticket::default();
@@ -78,6 +89,13 @@ impl Errands {
     pub(super) fn send(&self, errand: Errand) {
         // Its thread only ends with the program.
         let _ = self.errands.send((errand, self.ticket.clone()));
+    }
+
+    /// Waits until everything asked for so far is done, but not for games that are being unpacked.
+    pub(super) fn finish(&self) {
+        let (done, wait) = channel();
+        self.send(Errand::Report(done));
+        let _ = wait.recv_timeout(FINISH_LIMIT);
     }
 
     /// Whether everything is done. What it led to has been sent by then.
@@ -98,6 +116,8 @@ struct Keeper {
     preferences: Option<Preferences>,
     /// Looks for box art, but not during a game.
     covers: Option<Search>,
+    /// What is on the screen without its box art.
+    lacking: Vec<GameId>,
     drive: Drive,
     tool: StorageTool,
     /// Whether to tell how long things took.
@@ -107,6 +127,8 @@ struct Keeper {
     /// For what other threads find out.
     errands: Sender<(Errand, Ticket)>,
     jobs: HashMap<u32, Running>,
+    /// Held by the thread that looks for games: only one at a time writes the index.
+    scanning: Arc<Mutex<()>>,
 }
 
 fn say(result: io::Result<()>, what: &str) {
@@ -121,6 +143,7 @@ impl Keeper {
             match errand {
                 Errand::Begin => self.begin(ticket),
                 Errand::Show(found) => self.show(found, ticket),
+                Errand::LookAgain(path) => self.look_for_games(Some(path), ticket),
                 Errand::Do(request) => self.carry_out(request, ticket),
                 Errand::NotePlayed(game) => {
                     self.covers = None;
@@ -129,6 +152,17 @@ impl Keeper {
                 Errand::LookAtSaves => {
                     self.tell(Event::Saves(saves::look(&self.drive)));
                     self.look_for_covers(ticket);
+                }
+                Errand::Report(done) => {
+                    self.covers = None;
+                    // An error means that nobody waits any more.
+                    let _ = done.send(());
+                }
+                Errand::LackCovers(games) => {
+                    self.lacking.clone_from(&games);
+                    if let Some(search) = &self.covers {
+                        search.show(games);
+                    }
                 }
             }
         }
@@ -150,15 +184,23 @@ impl Keeper {
         self.tell(Event::Settings(settings.ok()));
         let found = remembered(&self.drive).unwrap_or_default();
         self.show(found, ticket.clone());
+        self.look_for_games(None, ticket);
+    }
+
+    /// `doubted` is a file to read again although it is known.
+    fn look_for_games(&self, doubted: Option<String>, ticket: Ticket) {
         let (drive, messages) = (self.drive.clone(), self.messages.clone());
-        let errands = self.errands.clone();
+        let (errands, scanning) = (self.errands.clone(), self.scanning.clone());
         thread::spawn(move || {
+            #[cfg(target_os = "linux")]
+            crate::sys::background::give_way();
+            let _turn = scanning.lock().unwrap_or_else(PoisonError::into_inner);
             say(make_folders(&drive), "cannot make the folders for games");
-            match scan(&drive) {
-                Ok(Some(found)) => {
-                    let _ = errands.send((Errand::Show(found), ticket));
-                }
-                Ok(None) => {}
+            let show = |found| {
+                let _ = errands.send((Errand::Show(found), ticket.clone()));
+            };
+            match scan(&drive, doubted.as_deref(), &mut { show }) {
+                Ok(found) => found.into_iter().for_each(show),
                 Err(error) => say(Err(error), "cannot look for games"),
             }
             let _ = messages.send(Message::Event(Event::LibraryIsComplete));
@@ -172,7 +214,8 @@ impl Keeper {
         let wanted = preferences.filter(|_| self.setup.fetching != Fetching::Never);
         self.covers = wanted.map(|preferences| {
             let wanted = (self.library.clone(), preferences);
-            covers::start(&self.setup, wanted, self.messages.clone(), ticket)
+            let seen = self.lacking.clone();
+            covers::start(&self.setup, wanted, self.messages.clone(), seen, ticket)
         });
     }
 
@@ -226,7 +269,7 @@ impl Keeper {
                 say(delete_save(&path), "cannot delete a save");
                 self.tell(Event::Saves(saves::look(&self.drive)));
             }
-            Request::Play(_) => {}
+            Request::Play(_) | Request::Off(_) => {}
         }
     }
 
@@ -238,6 +281,7 @@ impl Keeper {
         let stop = Arc::new(AtomicBool::new(false));
         let (drive, messages) = (self.drive.clone(), self.messages.clone());
         let (job, is_timed, stopped) = (task.job, self.is_timed, stop.clone());
+        let errands = self.errands.clone();
         let thread = thread::spawn(move || {
             #[cfg(target_os = "linux")]
             crate::sys::background::give_way();
@@ -251,6 +295,10 @@ impl Keeper {
             } else {
                 0
             };
+            if result == Err(Trouble::Damaged) {
+                // Perhaps it was replaced by another archive with the same name.
+                let _ = errands.send((Errand::LookAgain(task.source.path), ticket.clone()));
+            }
             let result = result.map(|()| Unpacking(took));
             let _ = messages.send(Message::Event(Event::JobEnded(job, result)));
             drop(ticket);

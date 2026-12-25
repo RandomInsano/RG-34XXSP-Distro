@@ -2,11 +2,13 @@
 //! and what happens in the background is only seen on `settle`: so the same script always gives the same pictures.
 
 use std::io;
+use std::process;
 use std::thread;
 use std::time::Duration;
 
 use super::pictures::load;
-use super::{App, Display, Message};
+use super::{App, Display, Ending, Message};
+use crate::draw::canvas::Canvas;
 use crate::menu::request::{DriveState, Event};
 use crate::script::{Command, Commands, save_screenshot};
 use crate::setup::Setup;
@@ -17,7 +19,22 @@ struct NoScreen;
 impl Display for NoScreen {
     fn let_go(&mut self) {}
 
+    /// The game goes on with the script where the menus are now.
+    fn run(&mut self, mut command: process::Command) -> io::Result<Ending> {
+        command.status().map(Ending::ByItself)
+    }
+
     fn take_back(&mut self) -> io::Result<()> {
+        Ok(())
+    }
+
+    fn show(&mut self, _: &Canvas) -> io::Result<()> {
+        Ok(())
+    }
+
+    fn sleep(&mut self) {}
+
+    fn switch_off(&mut self) -> io::Result<()> {
         Ok(())
     }
 }
@@ -34,6 +51,10 @@ pub(super) fn run(setup: Setup) -> io::Result<()> {
     app.settle()?;
     for command in Commands::from_standard_input()? {
         match command? {
+            Command::TakeScreenshot(name) if app.is_off => {
+                save_screenshot(&app.setup, &name, &app.canvas)?;
+            }
+            _ if app.is_off => break,
             Command::Press(key) => app.press(key, &mut NoScreen)?,
             Command::Hold(key, duration) => {
                 app.press(key, &mut NoScreen)?;
@@ -48,6 +69,9 @@ pub(super) fn run(setup: Setup) -> io::Result<()> {
             }
         }
     }
+    if app.is_off {
+        return Ok(());
+    }
     app.settle()
 }
 
@@ -55,7 +79,8 @@ impl App {
     /// Waits until nothing goes on in the background, also not what the menus want done because of it.
     fn settle(&mut self) -> io::Result<()> {
         loop {
-            let is_done = self.errands.are_done();
+            self.look_up(self.menus.check());
+            let is_done = self.errands.are_done() && !self.is_checking;
             while let Ok(message) = self.messages.try_recv() {
                 match message {
                     Message::Event(event) => self.event(event, &mut NoScreen)?,

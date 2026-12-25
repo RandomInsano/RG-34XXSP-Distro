@@ -1,20 +1,24 @@
 #!/usr/bin/env python3
 """Make a stand-in for a whole games library: real archives with the real names and sizes, and only zeros inside.
-    tools/dummy-games.py FOLDER [nes] [snes] [n64] [psx]     all four if none is named
+    tools/dummy-games.py FOLDER [CONSOLE...]     all if none is named; those that are there already are left alone
+Consoles: nes snes gen gb gba n64 gg gbc sms 32x tg16 a26 lynx ngpc ws vb psx
 For trying out the game list, the search, unpacking and the cache. Nothing in it can be played.
 
-NES, SNES, N64  GoodTools names (GoodNES, GoodSNES and GoodN64, April 2016), as GoodMerge packs them: one solid 7z for each
-                title, with all its versions
+Cartridges      GoodTools names (April 2016, from OpenGood), as GoodMerge packs them: one solid 7z for each title, with all
+                its versions
 PlayStation     Redump names, as GoodTools has no PlayStation set: one 7z for each disc, with a .cue that is real text. The
                 list gives only the first track of discs with music, so those get one more track of a made-up size
 Writes FOLDER/roms/CONSOLE/. Lists of names are downloaded once, into FOLDER/lists/. A console with too many files for one
 FAT32 folder is split by first letter. Zeros unpack faster than games do: don't measure speed with these."""
-import binascii, collections, html, lzma, multiprocessing, os, re, struct, sys, urllib.request
+import binascii, collections, html, lzma, multiprocessing, os, re, shutil, struct, sys, urllib.request
 from functools import lru_cache
 
 GOOD = 'https://raw.githubusercontent.com/SnowflakePowered/opengood/master/dats/Open%s.dat'
-LISTS = {'nes': GOOD % 'NES', 'snes': GOOD % 'SNES', 'n64': GOOD % 'N64',
-	'psx': 'https://raw.githubusercontent.com/libretro/libretro-database/master/metadat/redump/Sony%20-%20PlayStation.dat'}
+# The menus' names for the consoles (ids in consoles.rs). Sega CD is missing: GoodTools has no set for it.
+LISTS = {console: GOOD % name for console, name in {'nes': 'NES', 'snes': 'SNES', 'gen': 'Gen.Gen', 'gb': 'GBx.GB', 'gba': 'GBA.GBA',
+	'n64': 'N64', 'gg': 'GG', 'gbc': 'GBx.GBC', 'sms': 'SMS', '32x': 'Gen.32X', 'tg16': 'PCE', 'a26': '2600', 'lynx': 'Lynx',
+	'ngpc': 'NGPx', 'ws': 'WSx', 'vb': 'VBoy'}.items()}
+LISTS['psx'] = 'https://raw.githubusercontent.com/libretro/libretro-database/master/metadat/redump/Sony%20-%20PlayStation.dat'
 PIECE = 64 << 20	# zeros are packed once in this size and in halves of it, and the results are repeated
 SECTOR, CD = 2352, 734_000_000
 DATE = 946_684_800	# 2000-01-01, so that every run gives the same files
@@ -80,12 +84,13 @@ def seven_zip(files):	# [(name, content)] in one solid block
 
 # ---- which games there are ----
 def cartridges(text):
-	titles = collections.defaultdict(list)
+	titles, spelled = collections.defaultdict(list), {}
 	for name, size in re.findall(r'<rom name="([^"]+)" size="(\d+)"', text):
 		name = html.unescape(name)
 		title = re.split(r' ?[(\[]', os.path.splitext(name)[0])[0] or os.path.splitext(name)[0]
-		titles[title].append((name, int(size)))
-	return titles.items()
+		titles[title.lower()].append((name, int(size)))	# FAT32 can't keep two names apart by their capitals
+		spelled.setdefault(title.lower(), title)
+	return [(spelled[title], files) for title, files in titles.items()]
 
 def discs(text):
 	for name, size in dict(re.findall(r'rom \( name "([^"]+)\.bin" size (\d+)', text)).items():
@@ -113,7 +118,9 @@ def main():
 	os.makedirs(folder + '/lists', exist_ok=True)
 	for console in wanted:
 		there = folder + '/roms/' + console
-		if os.path.exists(there): sys.exit(f'{there} is there already: remove it first')
+		if os.path.exists(there):
+			print(f'{console}: is there already. To make it again, remove {there}')
+			continue
 		names = f'{folder}/lists/{console}.dat'
 		if not os.path.exists(names):
 			with urllib.request.urlopen(LISTS[console], timeout=60) as answer: text = answer.read()
@@ -123,13 +130,15 @@ def main():
 		assert len({title.lower() for title, _ in games}) == len(games), 'two archives with the same name'
 		# FAT32 takes 65536 entries in a folder; a long name needs one for every 13 letters, and one more
 		is_split = sum(2 + (len(title) + 3) // 13 for title, _ in games) > 60_000
-		jobs = []
+		jobs, new = [], there + '.unfinished'	# the menus don't look in there
+		shutil.rmtree(new, ignore_errors=True)
 		for title, files in games:
 			letter = title[0].upper() if title[0].isascii() and title[0].isalpha() else '0-9'
-			place = f'{there}/{letter}' if is_split else there
+			place = f'{new}/{letter}' if is_split else new
 			os.makedirs(place, exist_ok=True)
 			jobs.append((f'{place}/{title}.7z', files))
 		with multiprocessing.Pool() as pool: packed = pool.map(write, jobs, chunksize=16)
+		os.rename(new, there)
 		inside = [len(c) if isinstance(c, bytes) else c for _, files in games for _, c in files]
 		print(f'{console}: {len(games)} archives with {len(inside)} files, {sum(packed) / 1e6:.0f} MB; '
 			f'unpacked {sum(inside) / 1e9:.1f} GB{", in folders by letter" if is_split else ""}', flush=True)

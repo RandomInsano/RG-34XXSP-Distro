@@ -20,6 +20,12 @@ pub const EMULATOR_SOUND_MAX_SAMPLES: usize = 48_000;
 /// The largest save state of an emulator, in bytes. The largest any of ours makes is far below this.
 pub const EMULATOR_STATE_MAX_SIZE: usize = 64 * 1024 * 1024;
 
+/// The largest Nintendo 64 game, in bytes: what the console can address.
+pub const NINTENDO_64_GAME_MAX_SIZE: u64 = 64 * 1024 * 1024;
+
+/// The largest game that is looked up in the lists of known copies, in bytes: twice the largest cartridge.
+pub const COPY_MAX_SIZE: u64 = 128 * 1024 * 1024;
+
 /// The most memory of a cartridge or memory card that is kept, in bytes.
 pub const EMULATOR_MEMORY_MAX_SIZE: usize = 16 * 1024 * 1024;
 

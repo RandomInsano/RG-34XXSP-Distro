@@ -41,6 +41,7 @@ run_step "clippy" cargo clippy --locked --all-targets -- -D warnings
 run_step "clippy for the handheld" cargo clippy --locked --all-targets --target "$HANDHELD" -- -D warnings
 run_step "tests" cargo test --locked
 run_step "docs" env RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --locked
+run_step "docs for the handheld" env RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --locked --target "$HANDHELD"
 run_step "dependencies" cargo deny --locked check
 run_step "screenshot comparison" python3 ci/compare-screens.py --self-test
 run_step "fuzz targets build" cargo "+$NIGHTLY" check --locked --manifest-path fuzz/Cargo.toml

@@ -13,6 +13,10 @@ use super::text::Style;
 pub const BAR_HEIGHT: i32 = 46;
 /// The space left and right of everything.
 pub const MARGIN: i32 = 20;
+/// How far a row's text is from the row's edge. Rows reach out by that much, so that their text lines up with titles.
+pub(super) const PADDING: i32 = 12;
+/// The space between two rows.
+pub(super) const ROW_GAP: i32 = 4;
 /// How round rows and tiles are.
 pub const RADIUS: i32 = 8;
 /// Below this many percent the battery changes colour.
@@ -66,6 +70,28 @@ impl Focus {
     }
 }
 
+/// What stands at the right of a row.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct Value<'a> {
+    pub(super) text: &'a str,
+    pub(super) size: u8,
+    pub(super) colour: Pixel,
+    /// How far below its place it is.
+    pub(super) below: i32,
+}
+
+impl<'a> Value<'a> {
+    pub(super) const fn new(text: &'a str, size: u8, colour: Pixel) -> Self {
+        let below = 0;
+        Self {
+            text,
+            size,
+            colour,
+            below,
+        }
+    }
+}
+
 /// What a button does here: its name, and the effect.
 pub type Hint<'a> = (&'a str, &'a str);
 
@@ -74,31 +100,38 @@ impl Canvas {
     pub fn labelled_row(&mut self, area: Area, label: &str, value: &str, focus: Focus) {
         let colours = focus.colours();
         self.rounded(area, RADIUS, colours.card);
-        let label_style = Style::bold(20, colours.text);
-        self.label_and_value(area, label, value, (label_style, 20, colours.dim));
+        self.row_texts(area, (label, value), colours);
     }
 
-    /// Writes a label on the left and a value on the right of a row. The value has a size and a colour.
+    /// Writes the label and the value of a row that has its card.
+    pub(super) fn row_texts(&mut self, area: Area, (label, value): (&str, &str), colours: Colours) {
+        let value = Value::new(value, 20, colours.dim);
+        self.label_and_value(area, label, Style::bold(20, colours.text), &value);
+    }
+
+    /// Writes a label on the left and a value on the right of a row.
     pub(super) fn label_and_value(
         &mut self,
         area: Area,
         label: &str,
-        value: &str,
-        (label_style, size, dim): (Style, u8, Pixel),
+        label_style: Style,
+        value: &Value<'_>,
     ) {
-        let value_style = Style::regular(size, dim);
+        let value_style = Style::regular(value.size, value.colour);
+        let (value, below) = (value.text, value.below);
         let half = area.w / 2 - 16;
+        let inside = area.w - 2 * PADDING;
         let mut value_width = self.text_width(value_style, value);
         let gap = if value_width > 0 { 16 } else { 0 };
         let label_width = self.text_width(label_style, label);
-        if label_width > area.w - 32 - value_width - gap && value_width > half {
-            value_width = area.w - 48 - label_width.min(half);
+        if label_width > inside - value_width - gap && value_width > half {
+            value_width = inside - 16 - label_width.min(half);
         }
-        let room = area.w - 32 - value_width - gap;
+        let room = inside - value_width - gap;
         let middle = area.middle();
-        self.text_within((area.x + 16, middle), label_style, label, room);
-        let x = area.right() - 16 - value_width;
-        self.text_within((x, middle), value_style, value, value_width);
+        self.text_within((area.x + PADDING, middle), label_style, label, room);
+        let x = area.right() - PADDING - value_width;
+        self.text_within((x, middle + below), value_style, value, value_width);
     }
 
     /// Shows that a list goes on above or below its area.

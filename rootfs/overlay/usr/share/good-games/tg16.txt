@@ -1,0 +1,1565 @@
+002B870D 524800 Jackie Chan (J).pce
+0038B5B5 524288 Mahjong Gokuu Special (J) [o1].pce
+005E3127 82432 Felicia Demo by FagEmul (PD).pce
+007C5A65 262656 Nekketsu Koukou Dodgeball Bu PC Bangai Hen (J).pce
+007F7902 262144 World Class Baseball (U) [b2].pce
+00F83029 524288 Nazo no Masquerade (J) [o1].pce
+0109CB1F 524800 Panza Kick Boxing (U) [b3].pce
+0115FB6F 524288 Battle Ace (J) (SGX) [b1].pce
+0152401E 524800 OutRun (J) [a1].pce
+015F69CE 41472 Scroll Demo V0.2 by David Michel (PD).pce
+01626145 115200 Super Fighter Demo (PD).pce
+01672798 40960 Galaga Sound Rips V1 (PD).pce
+0172C27A 1048576 Bonk III - Bonk's Big Adventure (U) [b2].pce
+01AB80F1 393728 City Hunter (J).pce
+01B0AD9C 262656 Power Gate (J) [b2].pce
+01C990D1 262656 Spin Pair (J) [b3].pce
+01D62391 270336 Street Fighter II' - Champion Edition Sounds.pce
+01D9202C 393216 Taito Chase H.Q. (U) [h1].pce
+020DC2DF 524288 F-1 Pilot - You're King of Kings (J) [o1].pce
+0225E631 24576 Wonder Momo Sounds.pce
+025E8A8C 524800 TV Sports Basketball (U) [b1].pce
+02A578C5 524288 Final Soldier Special Version (J).pce
+02C08B16 524288 Populous (J) [a2].pce
+02C39660 524288 Time Cruise (U).pce
+0318EF42 524800 Space Harrier (J) [a1].pce
+033E8C4A 524288 Taito Chase H.Q. (J) [o1].pce
+0398FAD2 524800 Coryoon - Child of Dragon (J) [a1].pce
+039BCDAD 131584 Games Express CD Card 1993 (J) [o2].pce
+03CA9625 524800 Order of the Griffon (U) [b1].pce
+040B3D6D 32768 Cadash Sounds.pce
+041B5F95 393730 Batman (J) [b1].pce
+04A85769 262144 Power League All Stars GOLD (J) [!].pce
+04A8A2F1 1048576 Raiden (U) [o1].pce
+04AC896A 262656 Bikkuriman World (J) [T-Fre90%_Raph99_Nebola_Airbud].pce
+04BF5EAF 393216 TV Sports Hockey (U) [h1].pce
+04EEDD67 40960 Parasol Stars - The Story of Bubble Bobble III Sounds.pce
+05054F4F 262144 Side Arms - Hyper Dyne (U) [h1].pce
+0517DA65 262144 Gradius (J).pce
+052AA9A6 803328 King of Fighters '98 Artshow (PD).pce
+05354760 262656 Bikkuriman World (J) [T+Fre1.02final_Raph99].pce
+05453628 524288 Fushigi no Yume no Alice (J) [o1].pce
+05A4B72E 131072 Timeball (U) [h1].pce
+05D90759 1049088 Populous (J) [o2].pce
+05E0F02B 262656 Be Ball (J) [b3].pce
+05F0373B 40960 Download Sounds.pce
+05FC30BF 24576 Sadakichi Nanaban Series Hideyoshi no Ougon Sounds.pce
+06F6AC76 57344 Moto Roader II Sounds.pce
+072D61F8 40960 Energy Sounds.pce
+0734071B 24576 Thunder Blade Sounds.pce
+07818704 524800 Jinmu Denshou (J).pce
+07A58BEE 262656 Salamander (J).pce
+07BC34DC 524288 Samurai Ghost (U) [h1].pce
+07DE27E5 262144 Fantasy Zone (U) [b2].pce
+07E41491 524800 Download (J) [a2].pce
+07E583D6 131584 Shanghai (J) [b1].pce
+0815C236 262656 Kung Fu, The (J) [t1].pce
+08205C66 41472 Link Map Test Demo (PD).pce
+086F148C 262144 Dragon Spirit (U).pce
+088D896D 262144 Legendary Axe II, The (U) [h1].pce
+08AFE91F 40960 Don Doko Don Sounds.pce
+08CA94E6 262656 Dragon Spirit (J).pce
+08FE13FB 25088 MML Music - Boogi Bug (PD).pce
+09268043 393728 Rastan Saga II (J) [b1].pce
+092DDE76 524800 Genpei Toumaden (J) [b1].pce
+096C5EC9 57856 Link Walking Demo 2 (PD).pce
+09867862 66048 Galaga Test Demo V0.2 (PD).pce
+09CBB5E6 262144 Super Volley Ball (J) [b1].pce
+09ED860A 180736 Back to the roots Demo by Iiyama (PD).pce
+0A027FB3 393728 Bonk's Adventure (U) [b3].pce
+0A25CFD8 81920 Xevious - Fardraut Densetsu Sounds.pce
+0A57607A 262656 Gaia no Monshou (J).pce
+0AA6E2D7 24576 Psycho Chaser Sounds.pce
+0AADECB8 524800 Fighting Run (J).pce
+0B006626 98304 1943 Kai Sounds.pce
+0B2A6CED 40960 Ninja Ryukenden Sounds.pce
+0B49C787 524800 Power Golf (U) [o1].pce
+0B6FC0CE 41472 Scroll Demo V0.1 by David Michel (PD).pce
+0B88B390 24576 Fantasy Zone Sounds.pce
+0B974159 393728 Neutopia (U) [T+Fre95%_Raph99_Nebola_Airbud].pce
+0BA060F5 98304 Devil's Crush Sounds.pce
+0BB69236 262656 Bikkuriman World (J) [T+Eng1.00_DemiForce].pce
+0BE0E0A8 262144 Dragon's Curse (U) [h1].pce
+0BEED81F 524288 Detana!! TwinBee (J) [b3].pce
+0C0B460A 24576 Blodia Sounds.pce
+0C0EE9AF 131584 RPG, The V0.5 by Undine (PD).pce
+0C1180F1 262656 Skweek (J).pce
+0C3405D5 524288 Samurai Ghost (U) [b1].pce
+0C551564 66048 Blockos by Mooz (PD).pce
+0C824D4D 680448 Slide Show Part 2 V0.1 by FagEmul (PD).pce
+0C8E99AB 24576 Magic PCE Demo (PD).pce
+0C9A2290 393728 Don Doko Don (J).pce
+0D1E833C 82432 Bomber Demo V0.1 by FagEmul (PD).pce
+0D3B9F5E 32768 Zero 4 Champ Sounds.pce
+0D45090F 41472 Joypad-Mouse Demo by David Shadoff (PD).pce
+0D47EE41 32768 Burning Angels Sounds.pce
+0D766139 524288 Bubblegum Crash! - Knight Sabers 2034 (J).pce
+0D812F3B 524800 Madouou Granzort (J) (SGX).pce
+0DA1C6A4 524800 Mr. Heli no Daibouken (J) [a2].pce
+0DAE653B 32768 Shinobi Sounds.pce
+0E32B423 40960 Final Soldier Sounds.pce
+0E52491B 1049088 Bonk III - Bonk's Big Adventure (U) [b1].pce
+0E75DDCC 527418 PC Genjin 2 - Pithecanthropus Computerurus (J) [b2].pce
+0EB4C3D9 262656 Majin Eiyuu Den Wataru (J).pce
+0EC6C89F 49152 Space Harrier Sounds.pce
+0F169EB3 262656 Doraemon - Meikyuu Daisakusen (J).pce
+0F1B59B4 262144 Klax (U).pce
+0F2F2D3A 524288 TV Sports Basketball (U).pce
+0F62B9A0 524800 Air Zonk (U).pce
+0F79B95F 57344 S.C.I. - Special Criminal Investigation Sounds.pce
+0FB8D51B 524800 Aero Blasters (J) [b2].pce
+0FEAFAE5 1049088 1941 - Counter Attack (J) (SGX) [a1].pce
+0FF7A903 49152 After Burner II Sounds.pce
+10275C70 524800 Ordyne (J).pce
+10504000 262656 Wai Wai Mahjong - Yukai na Janyuutachi (J) [b1].pce
+108C1F7C 262144 6-in-1 Fami Collection - NES Collection Nr 2 (J) [h1].pce
+10BCD11C 786432 Aldynes (J) (SGX) [b5].pce
+10BE12B9 98816 Pong! The Hu-Go! Game (MML Hack) by Zeograd (PD).pce
+10FA4E94 32768 Av Poker (J) [b1].pce
+11334B70 262144 Victory Run (U).pce
+113DD5F0 524288 Gunhed (J) [o1].pce
+11D5EAA8 262656 Moto Roader (J) [a1].pce
+11F7BD20 393216 TV Sports Hockey (U).pce
+126A6120 25088 Fibonacci Demo (PD).pce
+1275773E 131072 Genpei Toumaden - Kan no Ni Sounds.pce
+12815640 393728 Gunhed (J) [b3].pce
+1282CAA9 393728 Power Golf (J).pce
+1283573D 524278 Image Fight (J) [b5].pce
+1295A03F 40960 Benkei Gaiden Sounds.pce
+1298F1D9 262656 Wonder Momo (J).pce
+12C573A9 393728 Cadash (J) [b3].pce
+1314EE9A 24576 Son Son II Sounds.pce
+131B9479 524800 Formation Soccer on J. League (J).pce
+1322FFB5 24576 Be Ball Sounds.pce
+1331B106 262656 Super Metal Crusher (J) [b1].pce
+1359569A 524801 Soldier Blade (J) [b1].pce
+1375507A 262656 Pro Tennis World Court (J).pce
+13B020B1 393728 Darius Alpha (J).pce
+13B2121C 32768 Veigues Tactical Gladiator Sounds.pce
+13C25D4E 49152 Magical Chase Sounds.pce
+13EE6E15 262656 Galaga '88 (J).pce
+14250F9A 524288 Bonk's Revenge (U).pce
+144747ED 524800 Bloody Wolf (U) [h1].pce
+146A5EA8 40960 Silent Debuggers Sounds.pce
+14A08E7D 98816 Pong! The Hu-Go! Game (9-14-2000) by Zeograd (PD).pce
+14D1B7FE 49664 Scroll Map Demo V0.1 by FagEmul (PD).pce
+15364F1C 73728 F1 Triple Battle Sounds.pce
+1555697E 1048576 Super Momotarou Dentetsu II (J) [o1].pce
+156125DB 33280 Starwave Demo (PD).pce
+1579E94A 25088 Game of Life (PD).pce
+157B4492 393216 Devil's Crush (U).pce
+15969120 1049088 King of Fighters '97 Artshow 2 (PD).pce
+15B4CEE2 262656 Bikkuriman World (J) [a2].pce
+15B967C1 82432 Random X Sprites Demo 4 by JyCet (PD).pce
+15D57C05 524800 Super Star Soldier (U) [h1][b1].pce
+15DD580C 524800 Power Drift (J) [a2].pce
+15EAEED2 262656 Pro Tennis World Court (J) [b1].pce
+15EE889A 524288 Champions Forever Boxing (U).pce
+15EF24B0 49152 Momotarou Densetsu Gaiden - Dai 1 Shuu Sounds.pce
+1610C93B 74240 French Staff V0.2 by FagEmul (PD).pce
+16380EB0 24576 Drop Rock Hora Hora Sounds.pce
+164E8721 262144 Dragon's Curse (U) [b3].pce
+16674188 2621440 Street Fighter II' - Champion Edition (J) [b3].pce
+166A0E44 524288 Devil Crash (J) [o1].pce
+16953D2B 524800 Tower of Druaga, The - Druaga no Tou (J) [b3].pce
+16B40B44 262144 Deep Blue (U).pce
+16B91D76 32768 Majin Eiyuu Den Wataru Sounds.pce
+16D03DC4 524800 World Sports Competition (U).pce
+17254B1A 66048 Pong! The Hu-Go! Game (10-30-2000) by Zeograd (PD).pce
+1772A6BC 524288 New Zealand Story, The (J) [o1].pce
+17821EF1 81920 Power League V Sound Rips 2 (PD).pce
+17A47D0D 524288 Burning Angels (J) [o1].pce
+17ACED3C 1048576 Darius Plus (J) (SGX) [o2].pce
+17C2A20C 147968 RPG, The V0.6 by Undine (PD).pce
+17C627E4 524288 Magical Chase (J) [b2].pce
+17EBEB29 262656 Xevious - Fardraut Densetsu (J).pce
+185B15BF 524800 Ninja Spirit (U).pce
+18866AD1 40960 Legend of Hero Tonma Sounds.pce
+18BEEA22 524800 Thunder Blade (J) [b1].pce
+18D2F931 524800 TaleSpin (U) [b1].pce
+18E366B1 524800 F1 Circus '91 - World Championship (J) [b1].pce
+194F653A 1049088 Neutopia II (U) [o1].pce
+194FF4EA 524800 J. League Greatest Eleven (J) [b1].pce
+1962E79B 524288 S.C.I. - Special Criminal Investigation (J) [b2].pce
+19700567 24576 Tower of Druaga, The - Druaga no Tou Sounds.pce
+19713AF8 393216 Fushigi no Yume no Alice (J) [b3].pce
+19918B50 1049088 Aldynes (J) (SGX) [b3].pce
+19E772DD 262656 Shiryou Sensen (J) [b1].pce
+19EE9112 262656 Drop Rock Hora Hora (J) [b1].pce
+1A3ACEEB 262656 Dragon Spirit (U) [h1][b1].pce
+1A62750F 66048 Flipit by David Shadoff (Aug 27 2000) (PD).pce
+1A7CFE8A 262656 R-Type Part-2 (Tai Sang Version) (J).pce
+1AF092FE 262656 R-Type (J).pce
+1B120C77 524800 Thunder Blade (J).pce
+1B22BEDF 262656 R-Type Part-2 (J) [b1].pce
+1B24AECF 180736 7WizardS V0.8 by Undine (PD).pce
+1BC2F9CC 393728 W Ring - The Double Rings (J).pce
+1BDF5BF2 524800 Magical Chase (J).pce
+1C0E3B3B 262144 Dragon Spirit (U) [t1].pce
+1C136B2E 524800 PC Denjin - Punkic Cyborgs (J) [a1].pce
+1C2EAD42 131584 Columns (J) [b3].pce
+1C4BC9B7 524800 Battle Royale (U).pce
+1CA2CA4E 393728 Vigilante (J).pce
+1CA429D5 393728 Ninja Warriors, The (J).pce
+1CAD4B7F 262144 USA Pro Basketball (J).pce
+1CCAF6BE 524804 Operation Wolf (J) [b1].pce
+1D2BFEC3 524800 Bomberman '93 (J) [b1].pce
+1D48C35E 263794 Knight Rider Special (J) [b1].pce
+1D972E69 262656 Pac-Land (J).pce
+1DE40782 262656 Bomberman Users Battle (J) [!].pce
+1DE545B2 524800 Download (J) [a3].pce
+1E012134 41472 Bomberman Backup RAM Generator (PD).pce
+1E13AA6A 262144 Bikkuriman World (J) [b2][T-Eng_Partial_DemiForce].pce
+1E1D0319 1048576 Darius Plus (J) (SGX) [o1].pce
+1E2CBCF8 524288 Dungeon Explorer (U) [h1][o1].pce
+1E4FE919 41472 Tetris V0.4 (PD).pce
+1E6021AA 122880 Fire Pro Wrestling 3 - Legend Bout Sounds.pce
+1EB30EEB 524288 Fire Pro Wrestling - Combination Tag (J) [o1].pce
+1EDD44BC 524800 Time Cruise II (J) [b4].pce
+1EF507BC 393728 Parasol Stars - The Story of Bubble Bobble III (U).pce
+1EFF80D4 41472 4 Seconds of Speech Sound Demo by Trilinear (PD).pce
+1F1AF104 131584 RPG, The V0.2 by Undine (PD).pce
+1FC439A5 262627 Salamander (J) [b4].pce
+1FD8333E 139776 Echo by Trilinear (PD).pce
+1FE5BA77 32768 Victory Run Sounds.pce
+1FF92782 393728 Gokuraku! Chuuka Taisen (J).pce
+204C1072 40960 Bomberman Sounds.pce
+2076091A 393722 Military Madness (U) [a1].pce
+2087B848 393728 Rabio Lepus Special (J).pce
+209C25BE 393728 Gai Flame (J).pce
+20A7D128 524288 Naxat Stadium (J).pce
+20B6D30F 65536 Phantasy Star Title Screen Demo (PD).pce
+20C12463 524288 Panza Kick Boxing (U) [b1].pce
+20CAAC91 524800 Final Soldier (J) [b4].pce
+20CCCA00 262144 Pro Yakyuu World Stadium '91 (J) [a1].pce
+20E86D12 303616 Zelda V1.0 - Old Graphics by Gravis Zero (PD).pce
+210916ED 25088 Springy Ball Demo (PD).pce
+21240BB9 524800 F1 Circus (J) [a1].pce
+212C00CD 262656 Bikkuriman World (J).pce
+213066F4 1048576 1941 - Counter Attack (J) (SGX) [a2].pce
+2136F3BF 524800 Bonk's Adventure (U) [b1][o1].pce
+218A2859 262656 Kung Fu, The (J) [b1][t1].pce
+21B5409C 524288 Power Eleven (J) [o1].pce
+21BA2292 262656 Dragon Spirit (U) [h1].pce
+220EBF91 262144 Legendary Axe II, The (U).pce
+22232606 82432 PCE Invaders V0.9 by Zeograd (PD).pce
+22393671 262656 Appare Gateball (J).pce
+228D31AE 90624 Fractal Test Demo Vx.x (PD).pce
+22C40E67 524800 Takahashi Meijin no Shin Bouken Jima (J).pce
+22DF7A8C 262656 Victory Run (J).pce
+22E67896 524288 OutRun (J) [b1].pce
+22F57EA5 81920 Bikkuriman World (J) [b1].pce
+22FBF5A8 524288 Final Soldier (J) [b5].pce
+23C9C322 393728 Cyber Core (J).pce
+23D22D63 262144 Sonic Spike - World Championship Beach Volleyball (U) [h1].pce
+23EC8970 262144 Shougi Shodan Icchokusen (J).pce
+2407F9F0 262656 Deep Blue - Kaitei Shinwa (J).pce
+242F6A95 24576 World Court Tennis Sounds.pce
+245040B3 262144 Super Volley Ball (U).pce
+248C9851 41472 Rally-X Test Move Car V0.2 (PD).pce
+249EBEF9 73728 Populous (J) [b1].pce
+24BD2E5F 1048573 Parodius Da! - Shinwa kara Owarai he (J) [b1].pce
+24D0CE3B 393728 Neutopia (J) [b1].pce
+24D425A3 393728 W Ring - The Double Rings (J) [a1].pce
+252963E0 115200 PCE Invaders V1.0 by Zeograd (PD) [T+Fre].pce
+2546EFE0 524288 Morita Shougi PC (J).pce
+254717B7 524288 PC Genjin 2 - Pithecanthropus Computerurus (J) [b3].pce
+257D0D33 680448 Slide Show Part 6 V0.2 by FagEmul (PD).pce
+2585C0B3 393728 Super CD-ROM2 System V3.00 (J) [o1].pce
+2597CC6A 32768 Monster Pro Wrestling Sounds.pce
+25C0A0B1 114688 Tatsujin (J) [b2].pce
+25DE250A 524288 Aoi Blink (J) [o1].pce
+26020C77 524288 Bomberman '93 (U) [h1].pce
+2668B70D 262656 CD-ROM System V2.10 (J).pce
+26921C56 524800 Dragon Saber - After Story of Dragon Spirit (J) [b1].pce
+26CABA39 262656 Armed Formation F (J) [t1].pce
+270063E4 524288 Vigilante (U) [o1].pce
+2762792B 524288 Devil's Crush (U) [o1].pce
+2774462C 524288 ShockMan (U).pce
+279C0A76 524800 F1 Circus (J).pce
+27A4D11A 262144 Ganbare Golf Boys (J).pce
+27C6579B 524800 Cross Wiber - Cyber Combat Police (J) [b2].pce
+27E0B596 393216 Blazing Lazers (U) [h1].pce
+27E153C9 139264 Populous Sounds.pce
+2844F591 262656 Double Dungeons (J) [b2].pce
+284EBE25 524288 Soldier Blade (U) [h1].pce
+28716255 524288 Gomola Speed (J) [o1].pce
+2872D564 393728 Busou Keiji Cyber Cross (J).pce
+2909DEC6 262144 Galaga '90 (U).pce
+2912AD08 32768 Barunba Sounds.pce
+2925E0F5 65536 Galaga Sound Rips V2 (PD).pce
+29451802 786432 Raiden (U) [h1].pce
+295C1FD1 680448 Slide Show Part 3 V0.1 by FagEmul (PD) [a1].pce
+299F3FA7 262656 Gradius (J) [a2].pce
+29DAEC93 393728 F1 Triple Battle (J) [b1].pce
+29F5B315 524800 Takahashi Meijin no Shin Bouken jima (J) [b1].pce
+29FE2A87 393217 Daichikun Crisis (J) [b1].pce
+2A30BA55 115200 PCE Invaders V1.0 by Zeograd (PD).pce
+2A362EA2 40960 Image Fight Sounds.pce
+2A3716CE 40960 F1 Circus Sounds.pce
+2A8345F4 393728 Burning Angels (J).pce
+2ADB583C 262656 Son Son II (J).pce
+2B19259D 33280 Walker Sprite Demo by Bt Garner (2000 Version) (PD).pce
+2BBF3090 524288 Bravoman (U) [h1].pce
+2BE91F7F 393728 Cadash (J) [b1].pce
+2C136E3C 786944 Momotarou Densetsu II (J).pce
+2C4E53AE 57344 Knight Rider Special Sounds.pce
+2C79A77F 262656 Side Arms - Hyper Dyne (J) [b1].pce
+2C89ECC3 262144 Double Dungeons (U) [T+Fre75%_Raph99].pce
+2CB26A5C 49152 Bomberman '93 Sounds.pce
+2CB796E2 524288 PC Genjin - Pithecanthropus Computerurus (J) [o1].pce
+2CEE30EE 524288 Champions Forever Boxing (U) [h1].pce
+2CFC4D11 524800 Racing Damashii (J).pce
+2D211007 262144 Legendary Axe, The (U).pce
+2D971342 24576 Busou Keiji Cyber Cross Sounds.pce
+2D9D87C3 131584 Columns (J).pce
+2DB4C1FD 524288 Ghost Manor (U).pce
+2DE28B6E 57856 Vertical Scroll Text with Fractal (PD).pce
+2E004BBC 524283 Ninja Spirit (U) [b1].pce
+2E5863C5 524800 Fire Pro Wrestling - 2nd Bout (J).pce
+2E5AC9C0 131072 Boxy Boy (U) [h1].pce
+2E6B4EA7 1048576 Strip Fighter II (J) [b3].pce
+2E955051 524288 Sekigahara (J).pce
+2EA1C92F 524800 Gekisha Boy (J).pce
+2EE73183 360448 Aldynes (J) (SGX) [b1].pce
+2F170536 524800 Power Sports (J) [b1].pce
+2F2E2240 262144 King of Casino (U).pce
+2F93A0D9 393728 Power Golf (U) [h1].pce
+3028F7CA 524288 PC Genjin 2 - Pithecanthropus Computerurus (J).pce
+3048FB22 524800 Silent Debuggers (U) [b3].pce
+3070014D 393728 Final Lap Twin (J).pce
+30CC3563 524288 Power League IV (J).pce
+30DD2E80 49152 Override Sounds.pce
+311F79A1 786944 Neutopia II (U).pce
+317503DA 524800 Time Cruise II (J) [b1].pce
+318F6CAE 262656 Bikkuriman World (J) [a1].pce
+319E2B68 524800 Tatsujin (J) [b3].pce
+31D4F8C3 262656 Side Arms - Hyper Dyne (J).pce
+31DD1C32 524288 Naxat Open (J) [o1].pce
+3219849C 524288 Dragon Saber - After Story of Dragon Spirit (J).pce
+321AF04F 524800 S.C.I. - Special Criminal Investigation (J) [b6].pce
+322CAE61 524800 Splatterhouse (J) [b2].pce
+3285BB53 524793 Dragon Egg! (J) [b1].pce
+32C2B7F2 393216 Kiki Kaikai (J) [b3].pce
+32D279FF 524800 Genji Tsuushin Agedama (J) [b1].pce
+33243F99 1048547 Raiden (U) [b1].pce
+3347B4C8 65536 Super Mario Bros (J) [p1].pce
+33B6DF44 204800 Phantasy Star TG Demo by DamageX (PD) [a2].pce
+33BA252F 40960 Digital Champ Sounds.pce
+33DB3827 32768 Power League IV Sounds.pce
+33F80AFB 262638 Spin Pair (J) [b1].pce
+34057A18 1048509 Bonk III - Bonk's Big Adventure (U) [b3].pce
+3440124A 262656 Paranoia (J) [b2].pce
+34766373 680448 Slide Show Part 1 V0.2 by FagEmul (PD).pce
+348022F7 262144 J.J. & Jeff (U) [h1].pce
+34CDBB45 393728 Jigoku Meguri (J).pce
+34E089A9 262144 Pro Yakyuu World Stadium (J).pce
+34E7F436 65536 Naxat Stadium Sounds.pce
+34FD4EF2 524288 Violent Soldier (J) [o1].pce
+354EDC93 524800 Soldier Blade Special - Caravan Stage (J) [!].pce
+355446BF 262656 Psychosis (U) [h1].pce
+3586DB9B 2621952 Street Fighter II' - Champion Edition (J) [b2].pce
+358E80DC 262656 Lode Runner - Lost Labyrinth (J).pce
+35926F20 524800 After Burner II (J) [b4].pce
+35A0F362 262656 R-Type (Tai Sang Version) (J) [t1].pce
+35C13BF4 262144 Pac-Land (U) [h1].pce
+35CE30CA 524288 Veigues Tactical Gladiator (U) [o1].pce
+35DB0D25 262656 Dragon Spirit (U) [h1][t1].pce
+35E60321 524800 Space Harrier (U).pce
+362BFB8F 262656 Ankuku Densetsu (J) [b1].pce
+362CC35E 98304 PC Denjin - Punkic Cyborgs Sounds.pce
+364B12D4 262656 Tatsu no Ko Fighter (J) [b1].pce
+364F445A 262656 Kore ga Pro Yakyuu '90 (J).pce
+36792D55 524800 Time Cruise (U) [b2].pce
+36A1A69C 262656 Side Arms - Hyper Dyne (J) [b2].pce
+36BD8B04 262144 Salamander (J) [b2].pce
+36C2AF60 131585 Columns (J) [b2].pce
+36F26877 262656 CD-ROM System V1.00 (J).pce
+3751AB1C 74240 French Staff V0.1 by FagEmul (PD).pce
+3793DBB2 524800 Dragon Saber - After Story of Dragon Spirit (J) [b2].pce
+37949E45 524277 Night Creatures (U) [b1].pce
+37D389C5 524288 Power Golf (J) [o1][b1].pce
+3802B857 262657 Digital Champ (J) [b1].pce
+380E95E9 262656 Dragon Spirit (U) [T+Fre99%_Raph99].pce
+3837D0C2 262144 15-in-1 Mega Collection - Backtracking Ten Years (J) [h1].pce
+386871E2 393728 Dungeon Explorer (J) [b1].pce
+387BDF73 393728 Kiki Kaikai (J).pce
+38AB7156 2621952 Street Fighter II' - Champion Edition (J) [a1].pce
+38FD304B 524800 W Ring - The Double Rings (J) [a1][o1].pce
+390710EC 393216 Cyber Core (U) [h1].pce
+3916D2DD 25088 Write Printing Sample Demo (PD).pce
+3920105A 524288 Panza Kick Boxing (U) [h1].pce
+398EF551 82432 Bomber Demo V0.2 by FagEmul (PD).pce
+39CF56C2 262656 Break In (J) [b1].pce
+39EF938E 131584 Blodia (J).pce
+3A771CFD 1049088 Bonk III - Bonk's Big Adventure (U).pce
+3AC48749 172544 7WizardS V0.9 by Undine (PD).pce
+3AD767F3 393728 Bari Bari Densetsu (J).pce
+3AE8394D 24576 Soukoban World Sounds.pce
+3AEE9C3D 393749 Jigoku Meguri (J) [b1].pce
+3B3808BD 131072 Ten no Koe Memory Bank (J).pce
+3B430478 262656 Xevious - Fardraut Densetsu (J) [b2].pce
+3B96BE41 524288 Naxat Open (J) [b1][o1].pce
+3C12FA23 66048 Flipit by David Shadoff (Aug 31 2001) (PD).pce
+3C31181E 524800 Order of the Griffon (U).pce
+3C33E016 24576 Cart Demo (PD).pce
+3C93695E 107008 Crash by Bt Gardner (PD).pce
+3CE35609 524800 Bomberman '93 (J) [b2].pce
+3D15E8D0 32768 Tatsu no Ko Fighter Sounds.pce
+3DCAE4DA 524800 Silent Debuggers (J) [a2].pce
+3DD3773E 524777 S.C.I. - Special Criminal Investigation (J) [b1].pce
+3DE05BEA 524288 TV Sports Hockey (U) [o1].pce
+3E0B5A2A 41472 Rally-X Test Scroll V0.1 (PD).pce
+3E4EAF98 524288 Bullfight - Ring no Hasha (J) [o1].pce
+3EE89690 524800 Hana Taka Daka! (J) [b2].pce
+3F126779 680448 Slide Show Part 5 V0.2 by FagEmul (PD).pce
+3F2EB10E 40960 Ordyne Sounds.pce
+3F2F16CD 524800 F1 Circus '91 - World Championship (J) [b4].pce
+3F36530A 262144 Galaga '90 (U) [t1].pce
+3F69BA68 32768 Kung Fu, The Sounds.pce
+3F73C191 524288 Legend of Hero Tonma (J) [a1].pce
+3F7C458D 524800 Cross Wiber - Cyber Combat Police (J).pce
+3F982D0F 262144 Turrican (U) [h1].pce
+3FC19A72 393728 Power League III (J).pce
+3FE2F457 1049088 Parodius Da! - Shinwa kara Owarai he (J) [b3].pce
+400872F2 524800 Falcon (U) [b1].pce
+401DE8C2 524812 Champions Forever Boxing (U) [b1].pce
+403826C7 32768 P-47 - The Freedom Fighter Sounds.pce
+4052FFAB 524288 Tatsujin (J) [b1].pce
+40CD2F97 524800 Tenseiryuu - Saint Dragon (J) [b2][o1].pce
+40FFD8A3 524800 Tatsujin (J).pce
+41324616 524800 Toilet Kids (J).pce
+413C500E 131072 Timeball (U) [T+Fre1.0_FagEmul].pce
+414291F2 524800 Genpei Toumaden - Kan no Ni (J).pce
+414B9F2A 262144 J.J. & Jeff (U) [b1].pce
+418036EF 41472 Mario Demo By Aramis (PD).pce
+4186D0C0 262144 World Class Baseball (U).pce
+418BC766 131584 Columns (J) [b1].pce
+41ADB2B6 524800 Atomic Robo-Kid Special (J) [b2].pce
+41D67800 24576 Honey in the Sky Sounds.pce
+423FBBAF 90112 Soldier Blade Sounds.pce
+427A1738 262656 Kung Fu, The (J) [b2][t1].pce
+428B25B7 115200 G&W-Fire by FagEmul (PD).pce
+42BC8E7E 524800 Image Fight (J) [b3].pce
+42EB5066 24576 Shanghai Sounds.pce
+42F15555 524800 Soldier Blade (J).pce
+42F2FA67 262656 Kung Fu, The (J) [p1][t1].pce
+42F5EA87 524800 Jinmu Denshou (J) [a1].pce
+434D95F2 393728 Final Blaster (J).pce
+437D4985 262144 Double Dungeons (U) [b3].pce
+43AF1B0E 262144 Chew Man Fu (U) [b1].pce
+43FF8A3B 196608 Phantasy Star WIP Demo (PD).pce
+44296B48 81920 Gunhed Sounds.pce
+4487FAA5 524798 Fighting Run (J) [b1].pce
+44975A08 524800 Dungeon Explorer (U) [h1][o2].pce
+44AF90F3 57344 Moto Roader Sounds.pce
+44AF9BEA 262144 Cratermaze (U) [h1].pce
+44CA9986 393728 Cyber Core (J) [a1].pce
+44D5D95D 393728 Shinobi (J).pce
+44ECF28A 786944 Darius Plus (J) (SGX).pce
+45314323 262656 Be Ball (J).pce
+453C0107 262656 Puzznic (J).pce
+4568FCCE 524800 Makai Prince Dorabocchan (J) [o1].pce
+457F2BC4 262144 Shougi Shoshinsha Muyou (J).pce
+45885AFB 524288 Parasol Stars - The Story of Bubble Bobble III (J) [o1].pce
+45E4681A 524800 ShockMan (U) [h1].pce
+462256FB 524288 Rock On (J) [o1].pce
+462D1B0D 225280 PC Genjin - Pithecanthropus Computerurus (J) [b2].pce
+463F125C 524288 Silent Debuggers (J) [a3].pce
+46471E05 49152 Frothigu by DamageX (PD).pce
+466321EB 262656 Lode Runner - Lost Labyrinth (J) [b1].pce
+46662A2B 262656 R-Type Part-2 (J) [a1].pce
+46C55EF6 262144 Gradius (J) [t1].pce
+471903C6 524288 Shinobi (J) [o1].pce
+4725307B 524800 S.C.I. - Special Criminal Investigation (J).pce
+472780C0 73728 Racing Damashii Sounds.pce
+473E407E 49152 Paranoia Sounds.pce
+474D7A72 262144 Keith Courage in Alpha Zones (U).pce
+48221C7A 1049110 Daimakaimura (J) (SGX) [b1].pce
+482BD097 393728 Blazing Lazers (U) [b1].pce
+48C9CC32 262656 Shiryou Sensen (J).pce
+49086DC4 262134 Turrican (U) [b1].pce
+493D9583 393728 Toshi Tensou Keikaku - Eternal City (J).pce
+49459E4E 41472 Horizontal Resolution Adjuster by David Shadoff (PD).pce
+49685247 524288 Tiger Road (U) [o1].pce
+4969E24F 25088 Game of Life (PD) [a1].pce
+498D7E78 393728 Tiger Road (U) [h1].pce
+49B1369D 393728 Makai Prince Dorabocchan (J).pce
+4A0EAF7D 1048576 Aldynes (J) (SGX) [b4].pce
+4A135429 524288 Darkwing Duck (U) [h1].pce
+4A16088E 393728 Kiki Kaikai (J) [b2].pce
+4A20A337 524800 Mahjong Haouden - Kaiser's Quest (J).pce
+4ABD3B22 393728 Super CD-ROM2 System V3.00 (J) [o3].pce
+4ACCD50D 524811 Mizubaku Daibouken (J) [b1].pce
+4ADF8156 238080 Krunch V1.0 by Frank Caputo (PD).pce
+4AFACA4C 32768 Armed Formation F Sounds.pce
+4AFFB9D8 524800 Silent Debuggers (U) [b2].pce
+4B3EBEDF 524800 Power Tennis (J).pce
+4B8A9285 262656 Tricky Kick (U).pce
+4BA46E0A 524804 Time Cruise II (J) [b5].pce
+4BB68B13 524288 Soldier Blade (U).pce
+4BD3F672 40960 Battle Ace Sounds.pce
+4BF37452 262656 Paranoia (J) [a2].pce
+4C129477 221696 Fire Tag V0.04 by Ozzy (PD).pce
+4C2126B0 1048576 Aldynes (J) (SGX).pce
+4C251748 41472 Be Ball Password and Backup RAM Generator (PD).pce
+4C29307A 163840 Bravoman Sounds.pce
+4C2B5C30 40960 Space Invaders - Fukkatsu no Hi Sounds.pce
+4C91716A 262656 R-Type (Tai Sang Version) (J).pce
+4CAA27F2 49664 Tutorial Son n1 by Jycet (PD).pce
+4CAEE638 524800 Moto Roader II (J) [o1].pce
+4CEF0456 524288 Usagi no Kuni no Kangaroo Race Wallaby!! (J) [b1][o1].pce
+4D103C81 106496 Batman Sounds.pce
+4D49A391 82432 Ishan's 2nd PCE Demo (PD).pce
+4D9B8FAC 393728 Moto Roader II (J) [a1].pce
+4D9BFCE4 262656 Kore ga Pro Yakyuu '89 (J).pce
+4DBC0A99 262656 Paranoia (J) [t1].pce
+4DF54B81 524288 TV Sports Hockey (U) [h1][o1].pce
+4E2B127E 25088 Text Sample 2 (PD).pce
+4E2DE30B 524801 Super Star Soldier (J) [a1].pce
+4E3B8B8B 49152 Honey on the Road Sounds.pce
+4E5128B4 262656 Son Son II (J) [b1][T+Eng].pce
+4E9AA8B3 360960 HuCNoid V0.2 by JyCet (PD).pce
+4EDD963C 524288 After Burner II (J) [b2].pce
+4F00C853 393728 Batman (J) [h1].pce
+4F6E2DBD 393216 Sinistron (U).pce
+4F9DCB61 262656 Psychosis (U) [b1].pce
+4FC0C20E 262656 Victory Run (J) [b1].pce
+500472D4 524288 Tiger Road (U) [h1][o1].pce
+5089B296 262656 Battle Lode Runner (J).pce
+5119CBB5 393728 Neutopia (U).pce
+512602C6 66048 Flipit by David Shadoff (Aug 17 2001) (PD).pce
+51623249 262711 Son Son II (J) [b1].pce
+51A12D90 32768 Games Express CD Card 1993 (J).pce
+51BD83A9 524288 Mesopotamia (J) [b2].pce
+52262451 524800 Daisenpuu (J).pce
+5237B0C2 393728 TV Sports Hockey (J).pce
+52773EB7 524800 Takahashi Meijin no Shin Bouken Jima (J) [b3].pce
+5288FCB6 262656 Out Live - It's Far a Future on Planet (J).pce
+528CB6FE 262656 World Class Baseball (U) [a1][h1].pce
+5315A00C 524800 Metal Stoker (J) [a1].pce
+53588210 41472 Galaga Remix Demo by Aramis V0.1 (PD).pce
+537A2254 524800 Ninja Ryukenden (J) [a1].pce
+53A62D24 524800 Mizubaku Daibouken (J) [b2].pce
+54B6D6F8 524800 Juuouki (J).pce
+54C21FC5 393728 Benkei Gaiden (J).pce
+54CF3720 524800 Ninja Ryukenden (J) [b2].pce
+54E69A70 526528 Mesopotamia (J) [b3].pce
+54EDE79C 524800 Dragon Saber - After Story of Dragon Spirit (J) [a1].pce
+559254E0 524288 R-Type (U) [h1].pce
+5592EA9E 393728 Volfied (J).pce
+55C78A7D 262144 J.J. & Jeff (U) [b2].pce
+55E9630D 524800 Legend of Hero Tonma (U).pce
+5642822A 41472 Link Walking Demo 1 (PD) [a1].pce
+56470BD8 524800 Barunba (J) [b1].pce
+56488B36 262144 Super Metal Crusher (J).pce
+56739BC7 524288 Dead Moon - Tsuki Sekai no Akumu (J).pce
+5678006C 524800 Saigo no Nindou - Ninja Spirit (J).pce
+568F9005 262656 Pac-Land (U).pce
+56DA19B3 188416 Fighting Run Sounds.pce
+56DE042F 41472 Muchie Demo (PD).pce
+572D6A51 680448 Slide Show Part 4 V0.1 by FagEmul (PD).pce
+57538343 131584 Soukoban World (J).pce
+5795B693 753664 1941 - Counter Attack (J) (SGX) [a2][b1].pce
+57F183AE 262144 Gunhed Taikai (J).pce
+5815CC60 393728 Aoi Blink (J) [b2].pce
+5838FC4F 525096 Kaizou Choujin Shubibinman 2 - Aratanaru Teki (J) [b1].pce
+5850923A 107008 Collision 8 (PD).pce
+589D33EB 262144 King of Casino (U) [h1].pce
+58BBADD9 467456 HuCNoid V0.3 by JyCet (PD).pce
+58C96EB3 524800 Sinistron (U) [b1].pce
+5918B033 524800 Bloody Wolf (U) [b1].pce
+591DF7A0 115200 RPG, The V0.4 by Undine (PD).pce
+595BB22A 524288 Nectaris (J) [o1].pce
+59605096 32768 Dungeon Explorer Sounds.pce
+5979F0CA 262656 Be Ball (J) [b2].pce
+598AFA52 524288 Usagi no Kuni no Kangaroo Race Wallaby!! (J) [o1].pce
+59DAEB24 524769 Legend of Hero Tonma (J) [b2].pce
+5A005324 393728 Tora eno Michi - Tiger Road (J) [b1].pce
+5A01D9CA 253952 P-47 - The Freedom Fighter (J) [b2].pce
+5A04B338 680448 Slide Show Part 3 V0.2 by FagEmul (PD).pce
+5A2F9A69 524800 Gekisha Boy (J) [T+Eng].pce
+5A717CF7 393728 Batman (J) [b2].pce
+5A7D6735 262656 Necromancer (J).pce
+5A961757 253952 Phantasy Star TG Demo by DamageX (Jan 20th '03) (PD).pce
+5B79F0CA 65536 Power Sports Sounds.pce
+5B96727A 49152 Momotarou Densetsu II Sounds.pce
+5C01C82B 262656 CD-ROM System V2.00 (J).pce
+5C135AF9 262656 Marchen Maze (J).pce
+5C2934CC 524800 Silent Debuggers (J) [a1].pce
+5C3B76C6 40960 Battle Lode Runner Sounds.pce
+5C740248 57856 Star Spores Demo by David Shadoff (PD).pce
+5CCE76CA 262656 Gradius (J) [a1].pce
+5CF59D80 524288 Detana!! TwinBee (J).pce
+5D7F6CB0 264280 Battle Lode Runner (J) [b2].pce
+5E4FA713 262144 Artist Tool (J).pce
+5E5CFF5D 40960 Splatterhouse Sounds.pce
+5E8D463A 66048 PC-Engine Paint by Aramis (PD).pce
+5EBBE82D 524800 Splatterhouse (J) [b4].pce
+5EBE3265 393729 Blazing Lazers (U) [b2].pce
+5ED523A9 262656 Bomberman (J) [p1].pce
+5F046078 262656 Victory Run (U) [h1].pce
+5F236222 524800 Maniac Pro Wrestling - Asu he no Tatakai (J).pce
+5F2C9A45 1048576 Strip Fighter II (J) [b2].pce
+5F4F2A31 65536 Jamanoid V.60 (PD).pce
+5F60DED6 262656 Final Match Tennis (J).pce
+5F63AF74 393728 Final Lap Twin (U) [b1].pce
+5FA773D3 262656 China Warrior (U).pce
+5FBC1250 262661 King of Casino (J) [b3].pce
+5FEF9338 524800 Tower of Druaga, The - Druaga no Tou (J) [b2].pce
+601089D9 524800 TaleSpin (U).pce
+60687EA6 24576 Takeda Shingen Sounds.pce
+6075F457 262656 Power League (J).pce
+60A0A9AC 32768 Final Blaster Sounds.pce
+60BCCB12 524800 Saigo no Nindou - Ninja Spirit (J) [b1].pce
+60EDF4E1 262144 Alien Crush (J).pce
+615603A6 41472 3 GFX Procedures Demo by Aramis (PD).pce
+6175BEEA 524800 Jackie Chan (J) [a2].pce
+61918DAB 524800 1943 Kai (J) [a1].pce
+61A2935F 393216 Daichikun Crisis (J).pce
+61AE31A2 33280 Magic Team Demo 2 (PD).pce
+61B8BAD0 73728 Cyber Knight Sounds.pce
+61D6D9AD 393728 Heavy Unit (J).pce
+61FEC53B 32768 Youkai Douchuuki Sounds.pce
+6201DBA2 81920 Final Match Tennis Sounds.pce
+623AF8BB 40960 Susanoou Densetsu Sounds.pce
+62654AD5 524288 Ninja Warriors, The (J) [o1].pce
+6273A9D4 262144 Galaga '90 (U) [h1].pce
+6279E977 262658 Stratego (J) [b1].pce
+62B53E7A 49152 PC Genjin 3 - Pithecanthropus Computerurus Sounds.pce
+62BB5E7C 57856 Fractal Test Demo V0.1 (PD).pce
+633A3D48 524288 Don Doko Don (J) [o1].pce
+637BA71D 262144 5-in-1 Fami Collection - NES Collection Nr 1 (J).pce
+637CDBA2 524288 Doraemon - Nobita no Dorabian Night (J) [b1].pce
+63AB192D 262656 P-47 - The Freedom Fighter (J) [b1].pce
+63ADFB35 524800 Dead Moon - Tsuki Sekai no Akumu (J) [b1].pce
+63C52510 262656 Mahjong Shikaka Retsuden Mahjong Wars (J) [b1].pce
+63EB0DAB 360728 Morita Shougi PC (J) [b2].pce
+6400287D 262656 Space Invaders - Fukkatsu no Hi (J).pce
+64301FF1 524288 Bonk's Revenge (U) [h1].pce
+645A40F4 262656 King of Casino (J) [b2].pce
+647718F9 1048576 Parodius Da! - Shinwa kara Owarai he (J).pce
+647DEB69 524800 1943 Kai (J) [a3].pce
+64DB50DF 524800 Gokuraku! Chuuka Taisen (J) [o1].pce
+64EAA007 188928 Zelda V0.6 by Gravis Zero (PD).pce
+64EE400C 41472 CubMan V1.0 by Aramis (PD).pce
+64F78E3C 262656 Super CD-ROM2 System V3.00 (J).pce
+64F8FF0F 66048 Galaga Remix Demo 2 by Aramis (PD).pce
+64F96ABF 393728 Neutopia (J).pce
+65B368C7 393432 Violent Soldier (J) [b1].pce
+65F8508C 786944 Populous (J) [a1][o1].pce
+6609DCEE 262656 Psycho Chaser (J).pce
+663D1800 262656 Mahjong Shikaka Retsuden Mahjong Wars (J).pce
+66484923 393728 Mahjong Gokuu Special (J).pce
+666C8F44 393728 Champion Wrestler (J).pce
+6679135F 786944 Power League '93 (J).pce
+668FECA1 41472 Eagan's Idea of Clear Water by Eagix (PD).pce
+66AA732D 262656 Kyuukyoku Tiger (J).pce
+66B167A9 262144 Pro Yakyuu World Stadium '91 (J).pce
+66B84AAF 393728 Gunhed (J) [b1].pce
+66BEA263 32768 R-Type Sounds.pce
+670FA5FD 40960 Darius Plus Sounds.pce
+6712D3E7 524800 Space Harrier (J) [b1].pce
+677E0171 1048576 Bomberman '94 (J) [b3].pce
+679ADD59 786944 Raiden (J).pce
+67A57A09 40960 Gradius Sounds.pce
+67C99EB4 524803 Sinistron (U) [b1][o1].pce
+67F53432 524800 Image Fight (J) [b2].pce
+67FE9CE5 66048 Chenille Demo by JyCet (PD).pce
+6824BD02 262656 Paranoia (J).pce
+688584C2 24576 Tenseiryuu - Saint Dragon Sounds.pce
+68A994DA 221696 7WizardS V1.0 by Undine (PD).pce
+69043834 262656 Kato Chan & Ken Chan (J).pce
+6923781F 393728 Toshi Tensou Keikaku - Eternal City (J) [b2].pce
+6946D103 262656 Xevious - Fardraut Densetsu (J) [b1].pce
+695E3F86 1049088 Fire Pro Wrestling 3 - Legend Bout (J).pce
+69A1CA2C 262144 Spin Pair (J) [b2].pce
+69D3DED3 524800 F1 Circus '91 - World Championship (J).pce
+69F102CB 262656 Paranoia (J) [a3][t1].pce
+69FDF6CC 74240 Mario Remix 2001 V0.1 by JyCet (PD).pce
+6A019ADB 1048576 F1 Circus '92 - The Speed of Sound (J) [o1].pce
+6A46CA22 1049088 1941 - Counter Attack (J) (SGX) [h1] (no SGX).pce
+6A46FC59 107008 Zelda V0.0 by Gravis Zero (PD).pce
+6AA9393B 393216 TV Sports Hockey (U) [b1][h1].pce
+6ABB6744 393728 Don Doko Don (J) [b1].pce
+6ADD33E8 524800 Mr. Heli no Daibouken (J) [a3].pce
+6B439359 393728 Military Madness (U).pce
+6B62AD05 204800 Phantasy Star TG Demo by DamageX (PD).pce
+6B72FC62 25088 Text Sample 1 (PD).pce
+6BDE69B9 24576 Spin Pair Sounds.pce
+6BEC7F8C 524800 J. League Greatest Eleven (J).pce
+6BF9B02F 524800 Legend of Hero Tonma, (U) [T+Fre95%_FagEmul].pce
+6C30F0AC 262144 15-in-1 Mega Collection - Backtracking Ten Years (J).pce
+6C3823F8 524800 After Burner II (J) [b1].pce
+6C472A40 524800 Zero 4 Champ (J) [a2].pce
+6C4BEB56 122880 Genpei Toumaden Sounds.pce
+6C5EB873 262656 Honey in the Sky (J).pce
+6C775CAD 393728 Volfied (J) [a1].pce
+6C87A6DC 393728 Burning Angels (J) [h1].pce
+6CCA614C 1048576 Momotarou Densetsu II (J) [o1].pce
+6DC72441 524800 Panza Kick Boxing (U) [b2].pce
+6E297E49 524288 Gomola Speed (J) [b1][o1].pce
+6E3D1524 393728 TV Sports Football (J).pce
+6EC2BC88 524800 Magical Chase (J) [b3].pce
+6EC74A72 262656 Zipang (J).pce
+6EDB2422 41472 Wave Viewer by David Shadoff (PD).pce
+6EDDB221 524800 Image Fight (J).pce
+6EFA063E 524800 Silent Debuggers (U) [b1].pce
+6F0175DD 41472 Muchie (PD).pce
+6FEBC3E8 262656 Knight Rider Special (J) [h1].pce
+6FF521FD 262656 Tsuppari Oozumo - Heiseiban (J).pce
+704559C0 393728 Hit the Ice - VHL - The Video Hockey League (U) [!].pce
+706190F0 524288 Order of the Griffon (U) [h1][b1].pce
+70749841 1048576 TV Sports Basketball (J) [o1].pce
+7098D2DB 393728 Power League II (J).pce
+70AE55CF 262656 Power Gate (J) [b1].pce
+70CEC4EB 32768 Power League III Sounds.pce
+70D46A3F 524800 Chouzetsu Rinjin Berabou Man (J) [b2].pce
+70D90E20 262144 World Court Tennis (U) [h1].pce
+70F04B8F 213504 Blox Graphics Slideshow (2000) (PD).pce
+710EC087 524800 Monster Pro Wrestling (J) [b2].pce
+719C23CF 262656 R-Type (J) [a1].pce
+71C0E3DA 262656 Wai Wai Mahjong - Yukai na Janyuutachi (J).pce
+71E4A713 524800 Genpei Toumaden (J) [b2].pce
+71EA014C 24576 Marchen Maze Sounds.pce
+720193CC 262656 Bikkuriman World (J) [T+Gre].pce
+720E8658 53241 Final Blaster (J) [b2].pce
+720EB8BD 24576 Shiryou Sensen Sounds.pce
+72108E16 524800 Operation Wolf (J) [b2].pce
+723BD234 262656 Digital Champ (J).pce
+72639FDC 66048 Galaga Test Demo V0.02 (PD).pce
+7265E31A 262655 Alien Crush (U) [b2].pce
+7268096C 393728 Cyber Core (J) [a2].pce
+727B0783 393729 Power Eleven (J) [b1].pce
+72814ACB 524288 Ordyne (U) [h1].pce
+72A2C22C 524288 Bari Bari Densetsu (J) [o1].pce
+72D6860B 524288 Time Cruise (U) [h1].pce
+73280F35 1049088 Populous (J) [o1].pce
+7334850F 393216 Bonk's Adventure (U).pce
+7338FFA7 524288 Cyber Core (U) [o1].pce
+73593F61 524288 Kick Ball (J) [o1].pce
+73C1AA11 33280 City Bomber V0.1 (PD).pce
+73E38F68 524800 Cyber Dodgeball (J).pce
+740491C2 524288 PC Denjin - Punkic Cyborgs (J).pce
+7418FD9D 262656 Pac-Land (J) [b2].pce
+74200339 524800 City Hunter (J) [o1].pce
+7424452E 524288 Falcon (U) [h1].pce
+743EB1F3 524800 Mizubaku Daibouken (J).pce
+743FAEC1 524801 Genji Tsuushin Agedama (J) [a1].pce
+74894C53 32768 Gekisha Boy Sounds.pce
+74903426 524288 Toshi Tensou Keikaku - Eternal City (J) [o1].pce
+752BE4C8 680448 Slide Show Part 2 V0.1 by FagEmul (PD) [h1].pce
+755716BF 262658 Paranoia (J) [b1].pce
+755B7E66 393737 Bullfight - Ring no Hasha (J) [b1].pce
+75705DF1 393728 Cadash (J).pce
+759F1A19 124100 Galaga '90 (U) [b2].pce
+75D121AE 524800 Bomberman '93 (J).pce
+75EAAD1A 524800 F1 Circus '91 - World Championship (J) [b3].pce
+760857D3 524800 Power Drift (J).pce
+76164593 524288 Champion Wrestler (J) [o1].pce
+7632DB90 262144 P-47 - The Freedom Fighter (J).pce
+76568ABB 524800 Aero Blasters (J).pce
+76A9A4FE 49152 W Ring - The Double Rings Sounds.pce
+76CE94BC 524800 Narazumo no Sentou Butai Bloody Wolf (J).pce
+76FDF006 393728 New Zealand Story, The (J).pce
+773115A8 49664 Dragon 2 Win Prototype (with perso) by Zeograd (PD).pce
+775BD3E1 524288 Hit the Ice - VHL - The Video Hockey League (J) [o1].pce
+775F9E7C 524288 Bloody Wolf (U).pce
+7769AEEA 524800 Juuouki (J) [b1].pce
+77A924B7 524288 Samurai Ghost (U).pce
+77B7B077 49152 Cyber Core Sounds.pce
+77C348FB 57856 Flipit by David Shadoff (Aug 12 2000) (PD).pce
+77F83A8E 41472 Tetris V0.3 (PD).pce
+780EE8DF 524800 Cadash (J) [o1].pce
+786D9BBD 524288 Parasol Stars - The Story of Bubble Bobble III (J) [o2].pce
+78889A89 262656 Battle Lode Runner (J) [b1].pce
+78ABF2F8 262656 Be Ball (J) [b1].pce
+79210124 23661 World Court Tennis (U) [b1].pce
+79362389 524288 1943 Kai (J).pce
+796C8C2B 1048576 Bomberman '94 (J) [b2].pce
+79A5D58B 32768 Violent Soldier Sounds.pce
+79B12737 196608 World Sports Competition (U) [b1].pce
+79D49A0D 393216 Vigilante (U).pce
+79FDC1BD 524288 Tenseiryuu - Saint Dragon (J) [b1][o1].pce
+7A179729 262656 Xevious - Fardraut Densetsu (J) [t1].pce
+7A1EBEB8 393728 Tora eno Michi - Tiger Road (J).pce
+7AD83AB6 524800 Operation Wolf (J) [b3].pce
+7B12BB85 262656 Stratego (J).pce
+7B284798 262656 Youkai Douchuuki (J) [h1].pce
+7B5264B7 524800 Battle Royale (U) [b2].pce
+7B96317C 524288 Momotarou Densetsu Turbo (J) [o1].pce
+7B97F072 205312 Zelda V0.65 by Gravis Zero (PD).pce
+7BA6F24E 262656 Fantasy Zone (J).pce
+7BB52907 524800 Champions Forever Boxing (U) [b2].pce
+7BDE64D4 524800 Kiki Kaikai (J) [o1].pce
+7C869CB6 524800 Racing Damashii (J) [b1].pce
+7CACBD02 524800 F1 Triple Battle (J) [o1].pce
+7D19E668 524800 Ninja Spirit (U) [h1].pce
+7D2F05BC 262656 Honey in the Sky (J) [b3].pce
+7D5E671E 262144 Bomberman Users Battle (J) [h2].pce
+7DFCB21D 393728 Final Lap Twin (U).pce
+7E12F102 786944 Darius Plus (J) (SGX) [h1].pce
+7E3C367B 393216 Kick Ball (J).pce
+7EB736FC 524800 Av Poker (J).pce
+7ED30568 524800 R-Type (U).pce
+7FE019E8 393728 Honey on the Road (J).pce
+805A34B9 524288 TV Sports Hockey (J) [o1].pce
+808496B1 33280 Magic Team Demo 1 (PD).pce
+808E0F8A 524800 Valkyrie no Densetsu (J).pce
+80C72DBA 393728 Bari Bari Densetsu (J) [b1].pce
+80F40F8D 393216 Devil's Crush (U) [h1].pce
+8143671A 32768 Momotarou Densetsu Turbo Sounds.pce
+815B48F2 524288 Bomberman '93 Special (J) [h1].pce
+8185FE93 393728 TV Sports Football (U).pce
+820F3C87 131584 Shanghai (J) [T+Eng].pce
+827BE566 393728 Hit the Ice - VHL - The Video Hockey League (J).pce
+828E77E0 131584 Games Express CD Card 1993 (J) [b1].pce
+82C03250 524288 Blazing Lazers (U) [h1][o1].pce
+82DEF9EE 524288 NHK Okaasan to Issho Niko Niko Pun (J).pce
+82E47FD2 393728 Aoi Blink (J).pce
+82EC753D 680448 Slide Show Part 5 V0.1 by FagEmul (PD) [a1].pce
+82F5E1AB 524800 Dragon Egg! (J).pce
+83213ADE 524288 W Ring - The Double Rings (J) [o1].pce
+83384572 262144 Jack Nicklaus' Turbo Golf (U).pce
+8395B423 49152 Final Lap Twin Sounds.pce
+83A23579 262656 Ballistix (J).pce
+83C9238F 12288 15-in-1 Mega Collection - Backtracking Ten Years (J) [b1].pce
+83D4FA72 524288 Ghost Manor (U) [b1].pce
+84098884 524288 Chikuden Yatoubei - Kubikiri Yakata Yori (J) [a1].pce
+84260E68 262656 Ryuukyuu (J).pce
+84C2BAA1 393728 City Hunter (J) [b1].pce
+84E1D3E7 262656 Son Son II (J) [b2].pce
+84EB046B 524800 Populous (J).pce
+84FCAAF4 262144 P-47 - The Freedom Fighter (J) [b3].pce
+85569108 40960 Madouou Granzort Sounds.pce
+85AA49D0 524288 Sinistron (U) [h1][o1].pce
+85AB3286 40960 Out Live - It's Far a Future on Planet Sounds.pce
+85AB6BBC 262146 Dragon's Curse (U) [b2].pce
+85B85FF9 524288 Rastan Saga II (J) [o1].pce
+85CC9B60 524288 Dead Moon (U) [h1].pce
+8602D892 909824 FMV Demo by Ishan (PD).pce
+8610C52E 262656 World Class Baseball (U) [a1].pce
+86524841 303616 Zelda V1.0 - New Graphics by Gravis Zero (PD).pce
+8672717C 262144 Puzzle Boy (J) [b1].pce
+86ABC462 524800 Space Harrier (J) [p1].pce
+86BAE641 393728 Darius Alpha (J) [b1].pce
+86CA19FE 524288 Splatterhouse (J) [b1].pce
+86DCFB2E 524288 Bonk's Revenge (U) [b1].pce
+870FD15A 524291 ShockMan (U) [b1].pce
+876057F3 24576 Pac-Land Sounds.pce
+8783BFDE 139776 Fade-In or Fade-Out and White-In or White-Out Demo (PD).pce
+87991902 524800 Pachiokun Juuban Shoubu (J).pce
+879BEDDD 524800 Chibi Maruko-Chan Quiz de Pihyara (J).pce
+87D01FB1 524800 Battle Ace (J) (SGX) [b2].pce
+883A3C87 524800 F1 Circus '91 - World Championship (J) [b2].pce
+883E2948 393728 Toshi Tensou Keikaku - Eternal City (J) [b1].pce
+8874C95E 262144 Ballistix (U).pce
+88796264 262144 Chew Man Fu (U) [h1].pce
+88A6B1E6 524800 Time Cruise (U) [b1].pce
+88C4F865 524800 TV Sports Basketball (U) [h1].pce
+88C9562A 524800 Takahashi Meijin no Shin Bouken Jima (J) [b5].pce
+88E71461 262144 Fantasy Zone (U) [b1].pce
+88EB7874 393728 Gunhed (J).pce
+890DFBC9 524800 Final Soldier (J) [a1].pce
+895B0E68 524800 Davis Cup Tennis (U).pce
+895DA51A 393216 Kick Ball (J) [b1].pce
+896D2C6D 57856 Link Walking Demo 1 (PD).pce
+89B2E4BB 41472 Eagan's Idea of Clear Water (REAL Water) by Eagix (PD).pce
+8A046CDC 524288 Tower of Druaga, The - Druaga no Tou (J) [b1].pce
+8A17B2BC 262656 Bikkuriman World (J) [b1][T-Eng_Partial_DemiForce].pce
+8A4BA928 262656 Wai Wai Mahjong - Yukai na Janyuutachi (J) [b3].pce
+8AF1AA66 262656 R-Type Part-2 (Tai Sang Version) (J) [b1].pce
+8B033A6F 262656 Turrican (U).pce
+8B3B0003 262656 China Warrior (U) [h1].pce
+8B61E029 786432 Power League V (J).pce
+8B6E5C9C 1049088 King of Fighters '97 Artshow 1 (PD).pce
+8B8E30FE 57856 Sonic 1 Green Hill Sound Demo by Trilinear (PD).pce
+8BC47A35 262656 15-in-1 Mega Collection - Backtracking Ten Years (J) [b3].pce
+8BD01818 393728 Super Momotarou Dentetsu (J).pce
+8BD8998A 524288 Aero Blasters (U).pce
+8BDEFE6F 393216 Veigues Tactical Gladiator (U) [h1].pce
+8BE088C6 262656 Side Arms - Hyper Dyne (J) [t1].pce
+8BEAEFB7 524800 Obocchamakun (J).pce
+8BF34FFA 262144 Bomberman (U) [h1].pce
+8C36EFE1 131584 Orbit Demo (early) by Bt Garner (PD).pce
+8C3D60A5 262144 Sonic Spike - World Championship Beach Volleyball (U) [b1].pce
+8C4588E2 1048576 1941 - Counter Attack (J) (SGX).pce
+8CAEF5A6 49152 Bloody Wolf Sounds.pce
+8CCC1A65 262656 Formation Soccer - Human Cup '90 (J).pce
+8CD13E9A 262144 Chew Man Fu (U).pce
+8CD2CEB6 262144 Keith Courage in Alpha Zones (U) [b1][h1].pce
+8CFDF0EF 213504 Slide Show (PD).pce
+8D162917 41472 HUC Scrolling Demo (PD).pce
+8D6DC614 262656 CD-ROM System V2.10 (J) [b1].pce
+8D80F611 262144 Alien Crush (J) [b1].pce
+8E71D4F3 262144 Adventure Island (J).pce
+8E81FCAC 262144 Drop Rock Hora Hora (J) [a1].pce
+8E89FAE5 32768 Kato Chan & Ken Chan Sounds.pce
+8E961F63 1049088 Daimakaimura (J) (SGX).pce
+8EA5FB9E 157422 Double Dungeons (J) [b1].pce
+8EAAB770 524800 S.C.I. - Special Criminal Investigation (J) [b4].pce
+8EE5F6B5 74240 Random X Sprites Demo by JyCet V0.1 (PD).pce
+8EFFFFC7 524800 Atomic Robo-Kid Special (J).pce
+8F02FD20 524288 Power Golf (J) [o1].pce
+8F0C192B 262144 Shougi Shoshinsha Muyou (J) [b1].pce
+8F4D9F94 524288 Bouken Danshaku Don - The Lost Sunheart (J).pce
+8F6586EA 262656 Double Dungeons (J).pce
+8FCAF2E9 524288 Somer Assault (U).pce
+8FDEE11C 32768 Salamander Sounds.pce
+8FFC48EC 393728 Benkei Gaiden (J) [a1].pce
+900BD3C9 66048 Galaga Test Demo V0.01 (PD).pce
+9033E83A 262144 Cratermaze (U).pce
+9075A7C9 524289 TaleSpin (U) [b2].pce
+9077CAE3 262144 Dragon's Curse (U) [b4].pce
+90E6BF49 262144 Sengoku Mahjong (J).pce
+90ED6575 393216 Fire Pro Wrestling - Combination Tag (J).pce
+91044D44 262656 World Class Baseball (U) [b1].pce
+910B43DD 49152 Morita Shougi PC Sounds.pce
+9158196A 262656 Bikkuriman World (J) [b2].pce
+91884DEA 262656 Psychosis (U).pce
+91C7232C 262719 Psycho Chaser (J) [b1].pce
+91CFCD4A 1048576 Bonk III - Bonk's Big Adventure (U) [b4].pce
+9233418B 262656 Winning Shot (J).pce
+92521F34 524288 Impossamole (U) [h1].pce
+9296DABE 393738 Moto Roader II (J) [a2].pce
+9298254C 393216 Taito Chase H.Q. (U).pce
+92C919EA 524288 Batman (J) [o1].pce
+92F3E1EE 393728 Tenseiryuu - Saint Dragon (J).pce
+93D6B0CC 262656 Bomberman (J).pce
+93EE59DA 262144 15-in-1 Mega Collection - Backtracking Ten Years (J) [b2].pce
+93F05168 524288 Power Golf (U) [h1][o1].pce
+9469F777 1048589 Darius Plus (J) (SGX) [b2].pce
+9483711E 786944 Tatsujin (J) (Prototype).pce
+94C55627 524288 Volfied (J) [o1].pce
+94E1D37E 24576 Power Golf Sounds.pce
+951AA310 262144 World Class Baseball (U) [h1].pce
+952B612D 57856 Link Collision by Gravis Zero (PD).pce
+95404107 57856 Krunch V0.2 by Frank Caputo (PD).pce
+95442D54 262656 Bikkuriman World (J) [T-Eng_Partial_DemiForce].pce
+9575084E 524800 PC Pachi-Slot 777 (J) [b1].pce
+95CD2979 524288 Magical Chase (U) [!].pce
+95EE0DB6 524800 Monster Pro Wrestling (J) [b1].pce
+95FFC465 49152 Gomola Speed Sounds.pce
+96447A7E 393728 Final Blaster (J) [b3].pce
+9693D259 262144 Ballistix (U) [h1].pce
+9727EA49 524288 Samurai Ghost (U) [a1].pce
+9759A20D 262144 Super CD-ROM2 System V3.01 (U).pce
+97B6FA44 262144 15-in-1 Mega Collection - Backtracking Ten Years (J) [h2].pce
+97C34DEF 524800 Dragon Egg! (J) [a1].pce
+97C5EE9A 262144 Toy Shop Boys (J).pce
+97ED8B9C 524800 Kyuukyoku Mahjong Idol Graphic (J).pce
+97FF523E 393728 Taito Chase H.Q. (J).pce
+98166C68 66048 Akumajou Dracula X2 Remix by Aramis (PD).pce
+981776C7 40960 Bari Bari Densetsu Sounds.pce
+98594AE1 262656 Pro Yakyuu World Stadium '91 (J) [b1].pce
+985D492D 393216 Tiger Road (U).pce
+98B03EC9 524288 R-Type (U) [h2].pce
+98C64854 524800 Power Drift (J) [a1].pce
+98D122BE 262656 Side Arms - Hyper Dyne (Tai Sang) (J) [p1][t1].pce
+98E194E1 524800 Mahjong Haouden - Kaiser's Quest (J) [a1].pce
+98E5C1F0 139776 Orbit Demo V2.0 by Bt Garner (PD).pce
+99033916 524288 Toilet Kids (J) [b2].pce
+9913A9DE 1048576 Bonk III - Bonk's Big Adventure (U) [h1].pce
+994669F9 65536 CD-ROM System V1.00 (J) [b1].pce
+994A6D62 352768 Fire Tag V0.02 by Ozzy (PD).pce
+9951612F 32768 Power League II Sounds.pce
+9955F0C9 393728 Final Lap Twin (J) [b1].pce
+99584BB7 524796 1943 Kai (J) [a4].pce
+9968805B 32768 Terra Cresta II - Mandrer no Gyakushuu Sounds.pce
+9986B95A 524800 Mesopotamia (J) [b1].pce
+99D14FB7 393216 Veigues Tactical Gladiator (U).pce
+99E6D988 524288 Power Drift (J) [a3].pce
+99FBE041 393728 F1 Triple Battle (J).pce
+9A805B7D 393728 Dungeon Explorer (J) [b3].pce
+9A9CE9A7 786944 PC Genjin 3 Special (J) [!].pce
+9AA3ED15 524800 Cyber Knight (J).pce
+9AB7C341 74240 Random X Sprites Demo 3 by JyCet (PD).pce
+9AE16DA6 82432 Scroll Text Demo V0.1 by FagEmul (PD).pce
+9AE2A408 393728 Momotarou Densetsu Turbo (J).pce
+9AEF81BB 393728 Dungeon Explorer (U).pce
+9AF6FD3D 262656 Kato Chan & Ken Chan (J) [b1].pce
+9B600180 1049088 PC Genjin 3 - Pithecanthropus Computerurus (J).pce
+9B6EEBEF 786944 F1 Circus '92 - The Speed of Sound (J).pce
+9BB8D362 131072 Jamanoid V.xx (PD).pce
+9BC31193 57856 Vertical Scroll Text by V0.1 Ishan (PD).pce
+9BDFD57B 524800 Super Star Soldier (J).pce
+9C04BC50 524800 Time Cruise II (J).pce
+9C7A8EE4 262144 Tricky Kick (U) [h1].pce
+9CB32184 393728 PC Genjin - Pithecanthropus Computerurus (J) [b1].pce
+9CC17E12 41472 Rally-X Test Move Car V0.3 (PD).pce
+9CC1F2B4 1048579 1941 - Counter Attack (J) (SGX) [b1].pce
+9CD0DD17 524288 Detana!! TwinBee (J) [b2].pce
+9D0C85A3 24576 Alien Crush Sounds.pce
+9D1A0F5A 524288 Neutopia (J) [o1].pce
+9D2F6193 524288 Jackie Chan's Action Kung Fu (U).pce
+9D6E5235 393728 Parasol Stars - The Story of Bubble Bobble III (J) [b1].pce
+9DA9C6AA 680448 Slide Show Part 2 V0.2 by FagEmul (PD).pce
+9E30EA83 524766 Bubblegum Crash! - Knight Sabers 2034 (J) [b1].pce
+9E513967 49152 Makai Hakkenden Shada Sounds.pce
+9E86FFB0 262144 Double Dungeons (U) [h1].pce
+9EC6FC6C 524288 Idol Hanafuda Fan Club (J).pce
+9F03DBC0 393728 PC Genjin - Pithecanthropus Computerurus (J) [a1].pce
+9F0C803B 262144 6-in-1 Fami Collection - NES Collection Nr 2 (J).pce
+9F3F3567 49152 Momotarou Densetsu Turbo II Sounds.pce
+9FB4DE48 524288 Racing Damashii (J) [b2].pce
+9FB58426 40960 PC Genjin 2 - Pithecanthropus Computerurus Sounds.pce
+9FC18359 40960 Momotarou Katsugeki Sounds.pce
+9FD134B5 524800 After Burner II (J) [b3].pce
+A019B724 524288 Splatterhouse (U) [h1].pce
+A0315BB1 262656 Psychosis (U) [b2].pce
+A065B0BD 262656 Kaizou Choujin Shubibinman (J).pce
+A0890014 262656 Paranoia (J) [a1].pce
+A0C6D487 262656 World Jockey (J).pce
+A0C97557 524288 Cyber Core (J) [o1].pce
+A0CB5B59 524800 Yo, Bro (U) [h1].pce
+A10CCC1F 524800 Monster Pro Wrestling (J).pce
+A17136DE 360728 Morita Shougi PC (J) [b1].pce
+A186DFD2 524800 Ninja Ryukenden (J).pce
+A18A1334 24576 Break In Sounds.pce
+A1D4AFA7 262656 Super Volley Ball (J).pce
+A1E48E01 40960 Doraemon - Meikyuu Daisakusen Sounds.pce
+A23D7F23 524800 Silent Debuggers (J) [b1].pce
+A24AD8F0 24576 Side Arms - Hyper Dyne Sounds.pce
+A289E059 524800 Space Harrier (J).pce
+A2BFEA27 786947 Neutopia II (U) [b1].pce
+A2C303C0 90624 HuCNoid V0.1 by JyCet (PD).pce
+A2C876D3 40960 Rabio Lepus Special Sounds.pce
+A2D5F8E5 262441 Necromancer (J) [b1].pce
+A32430D5 524288 NHK Taiga Drama Taiheiki (J).pce
+A326334A 524288 Daichikun Crisis (J) [o1].pce
+A3BCF4FF 393728 Super CD-ROM2 System V3.00 (J) [o2].pce
+A3E3442B 524288 Mr. Heli no Daibouken (J) [a1].pce
+A3EB340C 524800 Cadash (U).pce
+A41F0CBE 32768 Power League Sounds.pce
+A47311D2 82432 Eagan's Rendered Sprite Demo by Eagan Rackley (PD).pce
+A477E58F 393216 Usagi no Kuni no Kangaroo Race Wallaby!! (J) [b1].pce
+A4A9E33E 524800 Dragon Egg! (J) [b2].pce
+A4FB90CD 262656 Kyuukyoku Tiger (J) [b2].pce
+A4FD9C3F 393728 Bullfight - Ring no Hasha (J).pce
+A4FEAC77 393730 Gomola Speed (J) [a1].pce
+A5096771 524800 Saigo no Nindou - Ninja Spirit (J) [b2].pce
+A5290DD0 524288 Spiral Wave (J).pce
+A55DE894 680448 Slide Show Part 1 V0.1 by FagEmul (PD).pce
+A599D1E1 41472 Tetris V0.0 (PD).pce
+A5BA5B23 524800 Operation Wolf (J) [b4].pce
+A5C9D2A9 115200 It's-a-me, Mario! Speech Demo by spr299 (PD).pce
+A5D4D056 393724 Champion Wrestler (J) [b1].pce
+A5FA1072 524800 Zero 4 Champ (J).pce
+A62F85AC 524800 Coryoon - Child of Dragon (J) [b1].pce
+A6539306 524288 Kattobi! Takuhaikun (J) [o1].pce
+A657F881 524800 Sinistron (U) [o1].pce
+A71D70D0 524288 Gai Flame (J) [o1].pce
+A774FBD4 393728 Kattobi! Takuhaikun (J).pce
+A7BF4507 524800 Silent Debuggers (J).pce
+A7DB8ECE 524288 Super Star Soldier (U) [b1].pce
+A8ED9769 393728 Violent Soldier (J) [b3].pce
+A9045C3C 196608 F1 Circus '92 - The Speed of Sound Sounds.pce
+A9455F46 32768 Kattobi! Takuhaikun Sounds.pce
+A958E1FF 393728 Parasol Stars - The Story of Bubble Bobble III (J).pce
+A95E2D38 524800 Falcon (U).pce
+A9D599E4 262144 Alien Crush (U) [b1].pce
+A9FAB7D2 524288 Night Creatures (U) [h1].pce
+AA40301A 393727 Naxat Open (J) [b2][o1].pce
+AAED736C 262656 Jack Nicklaus' Turbo Golf (U) [h1].pce
+AB3B9A0B 524288 Racing Damashii (J) [b3].pce
+AB3C5804 524288 Super Star Soldier (U) [h1].pce
+AB4A55EA 32768 R-Type Part-2 Sounds.pce
+AB4D2233 262147 Kaizou Choujin Shubibinman (J) [p1][b1].pce
+AB7BEDA4 393728 Neutopia (U) [h2].pce
+ABA3F8DF 524800 Genpei Toumaden (J).pce
+ABBBD8F7 524288 Magical Chase (U) [h1].pce
+AC115D6C 680448 Slide Show Part 6 V0.1 by FagEmul (PD) [a1].pce
+AC2D7094 524288 Dungeon Explorer (U) [h1][b1].pce
+AC3FDA73 524800 Zero 4 Champ (J) [a1].pce
+AC612EBD 524800 Operation Wolf (J).pce
+AC9963D6 262144 Legendary Axe II, The (U) [b1].pce
+ACBA2A34 527536 Space Harrier (J) [b3].pce
+AD450DFC 524288 Genji Tsuushin Agedama (J).pce
+AD618DF2 393728 Bonk's Adventure (U) [b4].pce
+AD6E0376 524288 Veigues Tactical Gladiator (U) [h1][o1].pce
+AD7A535C 123392 Crash by Bt Gardner (Beta) (PD).pce
+ADE07029 524800 Splatterhouse (J).pce
+AE39EC9E 680448 Slide Show Part 5 V0.1 by FagEmul (PD).pce
+AE3D3C57 524783 Ninja Ryukenden (J) [b1].pce
+AEA9C493 262656 Lode Runner - Lost Labyrinth (J) [T+Eng_DavidShadoff].pce
+AF2DD2AF 524288 Final Soldier (J).pce
+AF8CE86A 369152 Mechanized Assault Unit - Valkrye (PD).pce
+AF8FECAC 393728 Bullfight - Ring no Hasha (J) [b2].pce
+AF97AE68 393728 Aoi Blink (J) [T+Eng].pce
+AFA6F373 393726 Final Blaster (J) [b1].pce
+AFAAAEE7 16384 Puzznic Sounds.pce
+AFCAB47A 25088 Bouncing Ball Demo (PD).pce
+AFDBAAD0 786944 Raiden (J) [b1].pce
+AFE91D27 262656 Energy (J).pce
+B0037232 393216 Final Lap Twin (U) [h1].pce
+B01EE703 524288 Honoo no Toukyuuji Dodge Danpei (J).pce
+B02476F4 262656 Kyuukyoku Tiger (J) [b1].pce
+B0380822 164352 Zelda V0.4 by Gravis Zero (PD).pce
+B0C0EA9D 524800 Air Zonk (U) [h1].pce
+B0F04BB7 90624 Wonderboy PCE (PD).pce
+B100E528 65536 Jinmu Denshou Sounds.pce
+B122787B 262144 Sengoku Mahjong (J) [b1].pce
+B124F008 393728 Nazo no Masquerade (J).pce
+B1F7E069 262656 Dragon's Curse (U).pce
+B201BE22 393216 Vigilante (U) [h1].pce
+B25FB323 1049088 Bomberman '94 (J).pce
+B2657BA6 49152 Mahjong Haouden - Kaiser's Quest Sounds.pce
+B2C4C431 524288 Image Fight (J) [b4].pce
+B326BC7C 524288 S.C.I. - Special Criminal Investigation (J) [b3].pce
+B3630AB9 393728 Gomola Speed (J).pce
+B3B72A49 524288 Pachiokun Juuban Shoubu (J) [b1].pce
+B3BBFC7C 524800 New Adventure Island (U).pce
+B431EFBA 524800 Tower of Druaga, The - Druaga no Tou (J).pce
+B45686D4 680448 Slide Show Part 6 V0.1 by FagEmul (PD).pce
+B4601A8B 524288 Genpei Toumaden (J) [b3].pce
+B477F895 393728 Usagi no Kuni no Kangaroo Race Wallaby!! (J).pce
+B4B0808D 66048 Galaga Test Demo V0.3 (PD).pce
+B4C04B7F 32768 Aero Blasters Sounds.pce
+B548B9A5 197120 Akumajou Dracula X2 Demo by Aramis (PD).pce
+B54DEBD1 262144 Keith Courage in Alpha Zones (U) [h1].pce
+B57473E9 16384 Kiki Kaikai Sounds.pce
+B58C862B 262144 Digital Champ (J) [b2].pce
+B5A95854 262656 CD-ROM System V2.00 (J) (reports V1) [h1].pce
+B5B0A21E 524800 21-Emon - Mezase Hotel Ou!! (J).pce
+B5C37964 524800 Impossamole (U) [b1].pce
+B5CE4759 393728 F-1 Pilot - You're King of Kings (J).pce
+B60A5B0D 40960 New Adventure Island Sounds.pce
+B630AB25 524288 PC Genjin - Pithecanthropus Computerurus (J) [a1][o1].pce
+B64DE6FD 262144 Alien Crush (U) [h1].pce
+B6789F2E 393728 Devil Crash (J).pce
+B6A16DF8 262656 Double Dungeons (U).pce
+B70A4A60 524800 Bonk's Revenge (U) [b2].pce
+B7208147 524284 PC Genjin 2 - Pithecanthropus Computerurus (J) [b1].pce
+B77413B2 262664 Takin' It to the Hoop (U) [b1].pce
+B797DEB4 24576 King of Casino Sounds.pce
+B7C6DBAE 32768 PC Genjin - Pithecanthropus Computerurus Sounds.pce
+B7E50FD9 57344 F1 Circus '91 - World Championship Sounds.pce
+B7E693E8 262656 Power Gate (J).pce
+B7E8F8E3 262656 World Beach Volley (J).pce
+B7F5E7BB 262656 Stratego (J) [a1].pce
+B808AB53 40960 Winning Shot Sounds.pce
+B962F6CC 49152 Dragon Saber - After Story of Dragon Spirit Sounds.pce
+B978EEA7 393732 Dungeon Explorer (J) [b2].pce
+B9899178 524288 Final Blaster (J) [o1].pce
+B99A85B6 1048576 Raiden (J) [o1].pce
+B9C56306 156160 Zelda V0.3 by Gravis Zero (PD).pce
+B9DFC085 524288 F1 Triple Battle (J) [o2].pce
+BA014FDB 32768 Power Drift Sounds.pce
+BA8317FD 262656 World Circuit (J).pce
+BA9837F8 262656 R-Type Part-2 (Tai Sang Version) (J) [t1].pce
+BAC15665 393728 Volfied (J) [b1].pce
+BAE8901E 524804 Takahashi Meijin no Shin Bouken Jima (J) [b4].pce
+BB05DEB4 524800 Panza Kick Boxing (U).pce
+BB285ABF 999936 Hu-Go! Spinning Logo (PD).pce
+BB2CA3ED 262656 Makyou Densetsu - The Legendary Axe (J).pce
+BB3CA04A 524288 Bubblegum Crash! - Knight Sabers 2034 (J) [a1].pce
+BB654D1C 1048576 Power League V (J) [o1].pce
+BB761F3B 524288 Honey on the Road (J) [o1].pce
+BBB98387 90624 Eagan's Rotating Triangle by Eagix (PD).pce
+BBF4DFC2 524800 Silent Debuggers (J) [b2].pce
+BC0862CB 393728 Shinobi (J) [b1].pce
+BC0862E4 262656 Moto Roader (J).pce
+BC59C31E 786432 Raiden (U).pce
+BC8F3036 40960 Super Volley Ball Sounds.pce
+BC9E0896 524800 Obocchamakun (J) [a1].pce
+BCD2A5B9 393728 Power Golf (U).pce
+BCD70AD9 696832 Slide Show Part 2 Vx.x by FagEmul (PD).pce
+BD1A6996 24576 Daisenpuu Sounds.pce
+BD27E8DC 262658 Armed Formation F (J) [b2].pce
+BD2DAEA3 49152 Vigilante Sounds.pce
+BD743BBD 131072 Darkwing Duck (U) [b2].pce
+BDE2A5D9 81920 Fire Pro Wrestling - 2nd Bout Sounds.pce
+BDE42BF5 262649 Zipang (J) [b1].pce
+BDF16089 131072 Timeball (U).pce
+BE2338B1 262656 Override - Mission Code -Override- (J).pce
+BE37F3C3 262656 Salamander (J) [b1].pce
+BE3AC68F 25088 Ping Demo (04-07-2000) (PD).pce
+BE4B8CAF 524800 TaleSpin (U) [h1].pce
+BE62EEF5 262144 Makai Hakkenden Shada (J).pce
+BE933CFB 262656 Wai Wai Mahjong - Yukai na Janyuutachi (J) [b2].pce
+BF61D6BB 524800 Silent Debuggers (U).pce
+BF6DB9B4 524287 Hana Taka Daka! (J) [b3].pce
+BF797067 524288 Tora eno Michi - Tiger Road (J) [o1].pce
+BF7F6E42 131072 Jamanoid V.63 (PD).pce
+BFF01C6C 524288 Rabio Lepus Special (J) [o1].pce
+BFF818AC 41472 Rally-X Test Scroll V0.2 (PD).pce
+C0134C51 262656 Bomberman (J) [b2].pce
+C01B015C 1049088 Lady Sword (J) [a1].pce
+C0234578 74240 Ultimate HUC Sample Player V0.3 by JyCet (PD).pce
+C025B817 786944 Raiden (J) [b2].pce
+C02B1B59 524288 Aero Blasters (U) [h1].pce
+C0AF0947 262144 Kaizou Choujin Shubibinman (J) [p1].pce
+C0CF6DE8 524800 Final Soldier (J) [b2].pce
+C11AD8A2 524800 Atomic Robo-Kid Special (J) [b1].pce
+C11D546C 57856 Airman (Megaman2) Sound Demo by Trilinear (PD).pce
+C16A4673 262656 F-1 Dream (J) [a2].pce
+C16B9480 65536 Jamanoid V.50 (PD).pce
+C1931BB0 393728 Rastan Saga II (J) [b2].pce
+C196BA5F 647680 Hu-Go! Spinning Logo (PD) [a1].pce
+C1DA4C8E 369152 FMV Test Demo by FagEmul (PD).pce
+C2287894 262144 Deep Blue (U) [h1].pce
+C242A4A8 57856 Flipit by David Shadoff (Aug 07 2000) (PD).pce
+C262A0F9 393670 Cadash (J) [b2].pce
+C28B0D8A 524288 Legend of Hero Tonma (J).pce
+C2920510 98304 Armed Formation F (J) [b1].pce
+C2D2B823 524288 Rabio Lepus Special (J) [b1][o1].pce
+C2F01540 524800 Kyuukyoku Mahjong Idol Graphic II (J).pce
+C3092EED 25088 Ping Demo (11-01-2000) (PD).pce
+C31C0554 1049088 Bomberman '94 (J) [b4].pce
+C31FE470 262656 Kyuukyoku Tiger (J) [t1].pce
+C3212C24 262144 Circus Lido (J).pce
+C32777BE 524800 Bomberman '93 (U).pce
+C3A1FB28 262656 Ankuku Densetsu (J).pce
+C3A8BF1F 524800 Jackie Chan (J) [a1].pce
+C3BFD01F 25088 Fibonacci Demo (Older) (PD).pce
+C42B6D76 524288 Benkei Gaiden (J) [o1].pce
+C444334C 680448 Slide Show Part 4 V0.1 by FagEmul (PD) [a1].pce
+C46BB159 115200 Perso (PD).pce
+C47D6D1E 262656 Marchen Maze (J) [b1].pce
+C490077C 262144 Gaia no Monshou (J) [b1].pce
+C4C24185 262144 Dragon's Curse (U) [T+Fre99%_Raph99].pce
+C4CE57FC 524800 Power Drift (J) [b1].pce
+C4E17EDE 524800 Bomberman '93 Special (J) [!].pce
+C54789B1 131584 Shanghai (J).pce
+C5BEC7FE 213504 Crash by Bt Gardner V1.01 (PD).pce
+C606E1B6 680448 Slide Show Part 4 V0.2 by FagEmul (PD).pce
+C6B70958 262656 R-Type Part-2 (J) [b3].pce
+C6D4F825 393728 Power Eleven (J).pce
+C6ECADA3 262651 China Warrior (U) [b1].pce
+C7327632 524288 Hisou Kihei X Serd (J) [o1].pce
+C7847DF7 1048576 Raiden (U) [h1][o1].pce
+C7848187 262656 Break In (J).pce
+C78A184F 393730 Violent Soldier (J) [b2].pce
+C7AD3B7D 524800 Power Golf (J) [o1][b2].pce
+C7C132F2 524800 Download (J) [a1].pce
+C7EB9001 524800 Doraemon - Nobita no Dorabian Night (J).pce
+C7FD4AEB 262656 Pac-Land (J) [b1].pce
+C86438A0 393728 Neutopia (U) [a1].pce
+C8734C8D 524288 Dead Moon (U) [b1].pce
+C8A412E1 524288 Vigilante (U) [h1][o1].pce
+C8F632E3 1049088 Quiz Toukou Shashin (J).pce
+C9460763 49152 Gai Flame Sounds.pce
+C9648F5C 40960 Nectaris Sounds.pce
+C975E5A8 524803 Aero Blasters (J) [b1].pce
+C9A27344 40960 Mizubaku Daibouken Sounds.pce
+C9FDA17A 262656 Victory Life - Yuu Yuu Jinsei (J).pce
+CA12AFBA 524288 Tenseiryuu - Saint Dragon (J) [o1].pce
+CA1E4F26 40960 Daimakaimura Sounds.pce
+CA72A828 524288 After Burner II (J).pce
+CA7C31A8 262656 Kyuukyoku Tiger (J) [b3].pce
+CAAD79CE 524288 Heavy Unit (J) [o1].pce
+CAB21B2E 524288 Chikuden Yatoubei - Kubikiri Yakata Yori (J).pce
+CAB5751B 262140 Galaga '90 (U) [b1].pce
+CABFD5B6 393728 Ten no Koe Memory Bank (J) [o1].pce
+CAD7B3BF 524800 Hana Taka Daka! (J) [b1].pce
+CADFA8FB 393216 Bonk's Adventure (U) [h1].pce
+CAE99A4F 262656 Bomberman (J) [b1].pce
+CB2498EE 524800 Chouzetsu Rinjin Berabou Man (J).pce
+CB2F38DF 680448 Slide Show Part 3 V0.1 by FagEmul (PD).pce
+CBB2CDAE 262656 Honey in the Sky (J) [b2].pce
+CBFF6DC2 262919 Break In (J) [b2].pce
+CC05C053 81920 Detana!! TwinBee Sounds.pce
+CC0D3B95 262656 Bikkuriman World (J) [T-Fre1.02_Raph99].pce
+CC131708 24576 Super Metal Crusher Sounds.pce
+CC3FBC94 131584 Boxy Boy (U).pce
+CC468C05 41472 Rally-X Test Scroll V0.01 (PD).pce
+CC796B4D 524800 PC Pachi-Slot 777 (J).pce
+CC799D92 262144 Hatris (J) [o1].pce
+CCA08B02 524288 Bravoman (U).pce
+CD05E286 262656 Takin' It to the Hoop (U) [h1].pce
+CD173EA9 32768 Champion Wrestler Sounds.pce
+CD869576 262656 World Court Tennis (U).pce
+CE22061A 262656 Klax (J).pce
+CE72A07C 32768 OutRun Sounds.pce
+CECFC242 74240 Attack Force V0.8 (PD).pce
+CF0F60ED 262656 Spin Pair (J).pce
+CF54E7BD 49152 1941 - Counter Attack Sounds.pce
+CF62DC0C 57856 Shoot Demo (PD).pce
+CF630665 131712 Krunch V0.8 by Frank Caputo (PD).pce
+CF82554D 524288 Final Lap Twin (U) [h1][o1].pce
+CF864292 524800 Bomberman '93 (J) [b3].pce
+CFC02772 262656 CD-ROM System V2.10 (J) (reports V1) [h1].pce
+CFC5A395 524288 Jigoku Meguri (J) [o1].pce
+CFCFC7BE 524288 Final Lap Twin (J) [o1].pce
+CFF9F4AC 131584 Orbit Demo by Bt Garner (PD).pce
+D00CA74F 524288 Splatterhouse (U).pce
+D010B3A1 524800 Mahjong Gakuen Mild - Touma Soujirou Toujou (J) [a1].pce
+D027390B 524800 Tatsujin (J) [b4].pce
+D031E15D 25088 City Bomber Vx.x (PD).pce
+D05F31A2 524800 Order of the Griffon (U) [h1].pce
+D0BB7425 262656 King of Casino (J).pce
+D0C2615C 524800 Splatterhouse (J) [b3].pce
+D1157300 25088 String Print Sample (PD).pce
+D11E2E4B 24576 Tatsujin Sounds.pce
+D13F202D 524800 Impossamole (U).pce
+D18BAB11 74240 Attack Force (PD).pce
+D1993C9F 262144 Side Arms - Hyper Dyne (U).pce
+D1B8259F 139264 Coryoon - Child of Dragon Sounds.pce
+D2445783 393728 Makai Prince Dorabocchan (J) [a1].pce
+D2913F2D 49152 Neutopia II Sounds.pce
+D2F85249 57344 Ninja Warriors, The Sounds.pce
+D329CF9A 524288 Power League II (J) [o1].pce
+D339436A 524800 Toilet Kids (J) [b1].pce
+D37923B0 40960 Ninja Spirit Sounds.pce
+D37A5D64 393216 F-1 Pilot - You're King of Kings (J) [a1].pce
+D3D8A54E 82432 Pong! The Hu-Go! Game (4-28-2000) by Zeograd (PD).pce
+D3DC4846 524800 Night Creatures (U).pce
+D3FD6971 524288 Power League III (J) [o1].pce
+D40548FB 393728 PC Genjin - Pithecanthropus Computerurus (J).pce
+D42DB306 393728 Gunhed (J) [b2].pce
+D43AE9C5 73728 Super Star Soldier (J) Sounds.pce
+D4E51E38 524800 Chouzetsu Rinjin Berabou Man (J) [b1].pce
+D4ED4749 262144 Keith Courage in Alpha Zones (U) [T+Gre].pce
+D4F0281E 40960 Fire Pro Wrestling - Combination Tag Sounds.pce
+D4F099C4 2621990 Street Fighter II' - Champion Edition (J) [b1].pce
+D532EB52 524288 Devil's Crush (U) [b1][o1].pce
+D5CE2D5F 524288 Super Momotarou Dentetsu (J) [o1].pce
+D5E85507 262656 Tatsu no Ko Fighter (J).pce
+D629E303 262649 Jack Nicklaus' Turbo Golf (U) [b1].pce
+D634D931 262144 CD-ROM System V2.01 (U).pce
+D64A400A 524800 Kaizou Choujin Shubibinman 2 - Aratanaru Teki (J).pce
+D64CF30C 524800 Barunba (J).pce
+D667E27F 524800 TV Sports Basketball (J).pce
+D6D5C22C 106496 Bomberman '94 Sounds.pce
+D6F8BD1A 524800 Download (J).pce
+D6FC51CE 1048576 Strip Fighter II (J).pce
+D70892A3 524800 Bonk's Adventure (U) [o1].pce
+D74874FE 262144 R-Type Part-2 (J) [b2].pce
+D766D6BC 393728 Rock On (J).pce
+D7774D2C 262656 Drop Off (U) [h1].pce
+D78EA93C 524800 Bonk's Adventure (U) [b2][o1].pce
+D79DA20D 65536 Double Dungeons (J) [b3].pce
+D7A0CC44 196608 Fushigi no Yume no Alice (J) [b1].pce
+D7C5FF52 57344 Atomic Robo-Kid Special Sounds.pce
+D7EEFB51 524804 Monster Pro Wrestling (J) [a1].pce
+D8498031 98816 Fire Tag V0.3 by Ozzy (PD).pce
+D859B87D 1048580 Aldynes (J) (SGX) [b2].pce
+D875DD5D 983552 Zero Wing Intro V1.0 by Skaka (PD).pce
+D889B50B 73728 Super Star Soldier (U) Sounds.pce
+D9463C7C 360448 Final Soldier (J) [b1].pce
+D9F169D9 262656 Maison Ikkoku (J).pce
+DA059C9B 524288 TV Sports Football (J) [o1].pce
+DA3384E7 524800 Final Soldier Special Version (J) [b1].pce
+DA58D643 2621952 Street Fighter II' - Champion Edition (J) (AvengAngels)[h1].pce
+DAB5F492 32768 Tiger Road Sounds.pce
+DACC8DFE 65536 Pro Yakyuu World Stadium Sounds.pce
+DAFCEF43 73728 Time Cruise II Sounds.pce
+DB29486F 524288 Super Star Soldier (U).pce
+DB62C5FC 262656 Titan (J).pce
+DB872A64 262144 Klax (U) [h1].pce
+DBD0E26E 393728 Tiger Road (U) [b2].pce
+DC212907 131072 Games Express CD Card 1993 (J) [o1].pce
+DC2F28DD 393216 Sinistron (U) [h1].pce
+DC47434B 524288 Sindibad - Chitei no Daimakyuu (J) [o1].pce
+DC4E06E7 524821 Space Harrier (J) [b2].pce
+DC620AE3 262656 F-1 Dream (J).pce
+DCA24A76 262144 Fantasy Zone (U) [h1].pce
+DCB11075 393216 Dungeon Explorer (U) [h1].pce
+DCD3E602 524288 Busou Keiji Cyber Cross (J) [o1].pce
+DCF44111 680448 Slide Show Part 1 V0.1 by FagEmul (PD) [h1].pce
+DD1D1035 262144 Energy (J) [b1].pce
+DD85961D 147968 Fire Tag V0.03 by Ozzy (PD).pce
+DD8AF8CF 524800 Die Hard (J).pce
+DDA6C233 262656 Armed Formation F (J).pce
+DDD679D6 393216 Tenseiryuu - Saint Dragon (J) [b1].pce
+DDF6E6A1 524800 Susanoou Densetsu (J).pce
+DDFCE409 524800 Terra Cresta II - Mandrer no Gyakushuu (J).pce
+DE0FE472 262656 Drop Rock Hora Hora (J).pce
+DE32195A 786944 Super Momotarou Dentetsu II (J).pce
+DE4CE05E 527201 S.C.I. - Special Criminal Investigation (J) [b5].pce
+DE66947A 786944 Neutopia II (J).pce
+DE963B7E 262144 Side Arms - Hyper Dyne (Magea Chip) (U) [p1].pce
+DF03E5E3 180736 Crash by Bt Gardner (Pre-Release) (PD).pce
+DF7AF71C 262144 Takeda Shingen (J) [a1].pce
+DF8771C3 262144 Cratermaze (U) [b1].pce
+DF8FBEFA 32768 Neutopia Sounds.pce
+DFC1B02A 524288 Detana!! TwinBee (J) [b1].pce
+DFD4593A 524288 Gekisha Boy (J) [b1].pce
+DFDABE55 40960 Ganbare Golf Boys Sounds.pce
+E01C5127 262144 J.J. & Jeff (U).pce
+E01EDCBC 393728 Hisou Kihei X Serd (J).pce
+E04BD75F 131072 Jamanoid V.62 (PD).pce
+E06CC13E 82432 Pong Demo With Fractal (PD).pce
+E06F2CC8 524800 TaleSpin (U) [h1][b1].pce
+E095016A 66048 Galaga Test Demo V0.1 (PD).pce
+E0AD6230 524800 Nekketsu Koukou Dodgeball Bu PC Soccer Hen (J).pce
+E0EA4ACE 262144 Formation Soccer - Human Cup '90 (J) [b1].pce
+E1238B0F 524288 Neutopia (U) [o1][h1].pce
+E13A6CE8 524288 Bari Bari Densetsu (J) [o1][b1].pce
+E1748762 131584 Krunch V.08 by Frank Caputo (PD).pce
+E1919A44 57344 City Hunter Sounds.pce
+E1A88CC3 524296 Darkwing Duck (U) [b1].pce
+E1BC745B 524800 Magical Chase (J) [b1].pce
+E203F223 524288 OutRun (J).pce
+E2363BA9 57344 Aldynes Sounds.pce
+E2743963 524800 Time Cruise II (J) [b2].pce
+E2B0D544 262144 Moto Roader (U).pce
+E2F86FCB 851968 Darius Plus (J) (SGX) [b1].pce
+E2FD4EB2 524800 Daisenpuu (J) [a1].pce
+E30C6ACB 524800 Yo, Bro (U).pce
+E371CF90 524800 Metal Stoker (J).pce
+E373EE98 393728 Violent Soldier (J).pce
+E3AA050C 393728 Dungeon Explorer (J).pce
+E3DEB994 262144 Dragon's Curse (U) [b1].pce
+E3E2AC4C 40960 Juuouki Sounds.pce
+E49258F2 393223 Fushigi no Yume no Alice (J) [b2].pce
+E497CB37 262656 Legendary Axe, The (U) [h1].pce
+E4B3415C 262144 King of Casino (J) [b1].pce
+E581584E 147968 7Wizards V0.7 by Undine (PD).pce
+E63C235B 82432 Son Son Demo by FagEmul (PD).pce
+E688D4D8 32768 Nekketsu Koukou Dodgeball Bu Sounds.pce
+E6B3008C 40960 Dragon Spirit Sounds.pce
+E6F16616 524288 Super CD-ROM2 System V3.00 (J) [o4].pce
+E729E71F 262656 Knight Rider Special (J).pce
+E732FA22 524288 Samurai Ghost (U) [a1][h1].pce
+E73A3F01 524800 Coryoon - Child of Dragon (J).pce
+E76E9228 32768 Mr. Heli no Daibouken Sounds.pce
+E786D47A 262656 Takin' It to the Hoop (U).pce
+E7BF2A74 524288 Ordyne (U).pce
+E7CC893C 262656 Doraemon - Meikyuu Daisakusen (J) [b1].pce
+E7F85574 41472 Rally-X Test Move Car V0.1 (PD).pce
+E7FFB1AD 393728 Cyber Core (U).pce
+E84890A5 524288 Taito Chase H.Q. (U) [o1].pce
+E86249A4 262144 Adventure Island (J) [b1].pce
+E87190F1 524288 Mesopotamia (J).pce
+E88BE019 73728 Power League V Sounds.pce
+E8C3573D 262144 Fantasy Zone (U).pce
+E8D41AFC 262656 Kung Fu, The (J).pce
+E8DB321C 393728 Batman (J).pce
+E8DB6C36 57856 Krunch V0.4 by Frank Caputo (PD).pce
+E8E54EBE 66048 Pal Edit by Gravis Zero (PD).pce
+E9059C83 49664 Scroll Functions scrollm Demo by David Shadoff (PD).pce
+E9163702 1048576 Parodius Da! - Shinwa kara Owarai he (J) [b2].pce
+E924283F 24576 Double Dungeons Sounds.pce
+E9304261 524316 Final Soldier (J) [b3].pce
+E98ABB3B 262656 Tricky (J).pce
+E9A5ACEE 524800 Hana Taka Daka! (J).pce
+E9A5CF7D 25088 Bouncing Ball Demo (2000) (PD).pce
+E9BB1585 115200 Scroll Functions scroll8 Demo by David Shadoff (PD).pce
+EA488494 262144 Alien Crush (U).pce
+EA68C6EE 524800 Mr. Heli no Daibouken (J).pce
+EA6A3174 262656 Be Ball (J) [h1].pce
+EA6E8BD4 524288 New Adventure Island (U) [h1].pce
+EA746353 393728 Fushigi no Yume no Alice (J).pce
+EA751E82 262144 Jack Nicklaus' Greatest 18 Holes of Major Champ. Golf (J).pce
+EAA84A6A 393728 Naxat Open (J).pce
+EAB0946A 524800 Darkwing Duck (U).pce
+EAE2C08E 66048 Direct Pixel Plotter by Gravis Zero (PD).pce
+EAE57B01 524800 Momotarou Densetsu Gaiden - Dai 1 Shuu (J).pce
+EB16FBCE 524800 Power Sports (J).pce
+EB4277AA 139776 Zelda V0.2 by Gravis Zero (PD).pce
+EB4E600B 524288 Vigilante (J) [o1].pce
+EB934C36 1049088 Bomberman '94 (J) [b1].pce
+EB9452F0 262144 Moto Roader (U) [h1].pce
+EC1FCED3 49152 GYM Music Player - Sonic2 by DamageX (PD).pce
+EC2BF2B7 74240 Pong! The Hu-Go! Game (8-17-2000) by Zeograd (PD).pce
+EC42622E 262144 Galaga '90 (Tai Sang Version) (U).pce
+EC4924B1 393728 Aoi Blink (J) [b1].pce
+EC54B3E3 25088 Digit Print Sample (PD).pce
+ECEE4D52 49664 Dragon 2 Win Prototype by Zeograd (PD).pce
+ED2FFB26 32768 Dragon's Curse Sounds.pce
+ED3A71F8 524288 Jackie Chan's Action Kung Fu (U) [h1].pce
+ED3FA974 524780 Battle Royale (U) [b1].pce
+EDDA66C2 524800 Chouzetsu Rinjin Berabou Man (J) [b3].pce
+EDF47857 524288 Ghost Manor (U) [b2].pce
+EDF99084 24576 Necros no Yousai Sounds.pce
+EE286C41 90624 Eaggy's Little Demo by Eagix (PD).pce
+EE6C465B 66048 PCE Invaders Vx.x by Zeograd (PD).pce
+EEC6E1D7 524819 Genji Tsuushin Agedama (J) [b2].pce
+EECFA5FD 524288 Davis Cup Tennis (U) [h1].pce
+EF606821 33280 Walker Sprite Demo by Bt Garner (1999 Version) (PD).pce
+EF9784C9 41472 Galaga Remix Demo by Aramis V1.0 (PD).pce
+F0227837 524288 Somer Assault (U) [h1].pce
+F022BE13 262144 Takeda Shingen (J).pce
+F0396D39 393728 Sindibad - Chitei no Daimakyuu (J).pce
+F03C7230 524800 Panza Kick Boxing (U) [b4].pce
+F0AB946E 1048576 Neutopia II (J) [o1].pce
+F0CC3363 262144 Super Volley Ball (U) [h1].pce
+F0ED3094 393728 Blazing Lazers (U).pce
+F0F966EA 393727 Busou Keiji Cyber Cross (J) [b1].pce
+F1010221 41472 Tetris V0.2 (PD).pce
+F1D3F242 524800 Kiki Kaikai (J) [b1][o1].pce
+F1E32100 32768 Valkyrie no Densetsu Sounds.pce
+F1E7E9F7 32768 Mesopotamia Sounds.pce
+F231726D 393728 PC Genjin - Pithecanthropus Computerurus (J) [b3].pce
+F23CD30D 262656 Digital Champ (J) [a1].pce
+F28EA797 524800 Momotarou Katsugeki (J).pce
+F2A63084 66048 Flipit by David Shadoff (Aug 19 2000) (PD).pce
+F2D11871 262656 F-1 Dream (J) [a1].pce
+F2EF0865 139264 Parodius Da! Sounds.pce
+F2F1B005 524800 Cross Wiber - Cyber Combat Police (J) [b1].pce
+F303BB68 131584 Hatris (J).pce
+F370B58E 524288 Gunboat (U).pce
+F3928C1B 262144 Salamander (J) [b3].pce
+F3BAC191 47011 Fighting Run (J) [b2].pce
+F3CB1C54 262656 Puzzle Boy (J).pce
+F3CFEBF1 393728 Moto Roader II (J).pce
+F4148600 524288 Mahjong Gakuen Mild - Touma Soujirou Toujou (J).pce
+F429B51E 262656 Bomberman (U).pce
+F43363C8 1053995 Strip Fighter II (J) [b4].pce
+F4376806 262656 Honey in the Sky (J) [b1].pce
+F46298E3 524288 Veigues Tactical Gladiator (J) [o1].pce
+F47EDC2D 1049093 Power League V (J) [b1].pce
+F4CD6C97 32768 Raiden Sounds.pce
+F51C06D4 262144 Son Son II (J) [T+Eng].pce
+F521DAF5 74240 King of Fighters '98 Demo by FagEmul (PD).pce
+F53BA430 524288 F1 Triple Battle (J) [b2].pce
+F55A6AF0 49664 Font & Ship Demo by Bt Garner (PD).pce
+F586AC0D 41472 Pixel usage Demo by David Shadoff (PD).pce
+F59C5804 1049088 1941 - Counter Attack (J) (SGX) [a1][h1] (no SGX).pce
+F5B90D55 524288 Mahjong Gakuen - Toumasou Shirou Toujou (J).pce
+F5D98B0B 524288 Dead Moon (U).pce
+F5F2FAF0 74240 Bomber Demo V0.2 by FagEmul (PD) [a1].pce
+F6138944 524800 Juuouki (J) [a1].pce
+F61B1C39 524800 Bouken Danshaku Don - The Lost Sunheart (J) [h1].pce
+F62B30C9 188928 Zelda V0.475 by Gravis Zero (PD).pce
+F62F448F 74240 Palette Rotation Demo by Eagan Rackley (PD).pce
+F66E42FE 82432 Tank V0.1 by David Michel (PD).pce
+F6883D39 40960 Galaga '88 Sounds.pce
+F6C79C22 32768 Aoi Blink Sounds.pce
+F6CCBA23 524288 Panza Kick Boxing (U) [h1][b1].pce
+F6F8472F 24576 Operation Wolf Sounds.pce
+F70112E5 262144 Tsuru Teruhito no Jissen Kabushiki Bai Bai Game (J).pce
+F74E5EB3 262144 Sonic Spike - World Championship Beach Volleyball (U).pce
+F7943A63 82432 Pong! The Hu-Go! Game (5-04-2000) by Zeograd (PD).pce
+F79657DD 524288 Dungeon Explorer (J) [o1].pce
+F803BE20 1048576 Strip Fighter II (J) [b1].pce
+F82D964E 41472 Random X Sprites Demo by JyCet (PD).pce
+F8730BC7 393728 Rastan Saga II (J).pce
+F875451C 524800 Chouzetsu Rinjin Berabou Man (J) [b4].pce
+F90E7D94 909824 FMV Demo by Ishan (PD) [a1].pce
+F92B11C7 32768 Spiral Wave Sounds.pce
+F9565E33 524800 Legend of Hero Tonma (J) [b1].pce
+F97D90CE 262656 Be Ball (Tai Sang Version) (J).pce
+F999356F 262144 Sadakichi Nanaban Series Hideyoshi no Ougon (J).pce
+F9F15DDF 524800 Populous (J) [a1].pce
+FA0357BC 1048576 Super Momotarou Dentetsu II (J) [b1][o1].pce
+FA831532 165888 Mahjong Gakuen Mild - Touma Soujirou Toujou (J) [b1].pce
+FAB59A77 524802 Takahashi Meijin no Shin Bouken Jima (J) [b2].pce
+FAF3C095 393728 Nectaris (J).pce
+FB0FDCFE 524288 Necros no Yousai (J).pce
+FB2AB0B1 1049088 Detana!! TwinBee (J) [o1].pce
+FB5BECA4 2621952 Street Fighter II' - Champion Edition (J).pce
+FB6A117D 262656 R-Type Part-2 (J).pce
+FB766C99 229376 Phantasy Star TG Demo by DamageX (PD) [a1].pce
+FBA3A1A4 524288 Naxat Stadium (Tai Sang Version) (J).pce
+FBC19E36 57856 Vertical Scroll Text by Vx.x Ishan (PD).pce
+FC167F77 262656 R-Type (J) [b1].pce
+FC6E9524 393216 Power League II (J) [b1].pce
+FC7EBD28 139776 GoldMage Build 01.07.31 Alpha by Trilinear (PD).pce
+FC958D52 262656 Keith Courage in Alpha Zones (U) [h2].pce
+FCA809F2 393728 Veigues Tactical Gladiator (J).pce
+FCE7D362 1049088 Lady Sword (J).pce
+FD1DE65A 393728 Gunhed (J) [t1].pce
+FD33A59D 393728 Tiger Road (U) [b1].pce
+FDC24B1F 524800 Battle Ace (J) (SGX).pce
+FE35B54C 262144 Bomberman Users Battle (J) [h1].pce
+FE95666E 524800 1943 Kai (J) [a2].pce
+FEA27B32 262144 Drop Off (U).pce
+FEDEEBE2 107008 RPG, The V0.3 by Undine (PD).pce
+FF1FBCD7 41472 Tetris V0.1 (PD).pce
+FF4583C9 524808 Image Fight (J) [b1].pce
+FF55A9CA 131584 Blodia (J) [b1].pce
+FF6274EB 262656 Youkai Douchuuki (J).pce
+FF959A63 524800 Time Cruise II (J) [b3].pce
+FFD92458 524288 Body Conquest II (J).pce

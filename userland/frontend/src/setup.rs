@@ -5,6 +5,7 @@ use std::ffi::OsString;
 use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use crate::draw::motion::Pace;
 use crate::drive::Drive;
 
 /// Where everything is.
@@ -18,6 +19,8 @@ pub struct Setup {
     pub storage_tool: PathBuf,
     /// The program that fetches a web address, used like `wget`. `RG_WGET`.
     pub fetch_tool: PathBuf,
+    /// The lists of known copies of games. `RG_LISTS`.
+    pub lists: PathBuf,
     /// When box art may be fetched.
     pub fetching: Fetching,
     /// A folder for screenshots. With it, commands on standard input take the place of screen and buttons.
@@ -27,6 +30,8 @@ pub struct Setup {
     pub battery: Option<u8>,
     /// The time in seconds since 1970, in place of the clock's. `RG_NOW`.
     pub fixed_time: Option<u64>,
+    /// Whether things on the screen move. Not with a script, whose pictures are compared, unless there is `RG_MOTION`.
+    pub pace: Pace,
 }
 
 /// When box art may be fetched.
@@ -58,11 +63,14 @@ impl Setup {
             (None, Some(_)) => Fetching::Never,
             (None, None) => Fetching::WithNetwork,
         };
+        let is_still = env::var_os("RG_SHOTS").is_some() && env::var_os("RG_MOTION").is_none();
         Self {
+            pace: if is_still { Pace::Still } else { Pace::Moving },
             drive: games.map_or_else(Drive::on_card, Drive::in_folder),
             root: path("RG_ROOT", "/opt/frontend"),
             storage_tool: path("RG_CACHE", "rg-cache"),
             fetch_tool: path("RG_WGET", "wget"),
+            lists: path("RG_LISTS", "/usr/share/good-games"),
             fetching,
             shots: env::var_os("RG_SHOTS").map(PathBuf::from),
             battery: number("RG_BATTERY"),

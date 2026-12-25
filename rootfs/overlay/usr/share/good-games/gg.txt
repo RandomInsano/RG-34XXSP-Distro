@@ -1,0 +1,1020 @@
+00124D63 131123 OutRun (JK) [T+Bra100%_Lohan][b1].gg
+00C34D94 524288 Madou Monogatari I - 3-Tsu no Madoukyuu (J) [!].gg
+0117C3DF 524288 Mickey Mouse no Mahou no Crystal (J).gg
+014593D9 32768 XPMCK v08 - Scotland by mic_ (PD).gg
+0189931E 262144 OutRun Europa (U) [S][T+Bra].gg
+01903BBE 65536 MOD2PSG V1.6 - Secret of Monkey Island (PD).gg
+01D2DD2A 131072 Mappy (J).gg
+01EAB89D 262144 OutRun Europa (E) [S].gg
+0228769C 524288 Star Wars (U) [!].gg
+023D9C74 524288 Deep Duck Trouble Starring Donald Duck (UE) [t1].gg
+02BBF994 131072 Frogger (Prototype) [!].gg
+030F396A 262144 Taz in Escape from Mars (Prototype - May 11, 1994).gg
+031B9DA9 1048576 Sonic Blast (JUE) [!].gg
+03A0CE9E 262144 Barbie Super Model (Prototype).gg
+03BB0668 262144 Poker Faced Paul's Poker (U) [o1].gg
+03D28EAB 524288 Crayon Shin-Chan - Taiketsu! Tankam Panic!! (J).gg
+03E9C607 131072 Revenge of Drancon (UB) [!].gg
+040512CE 524288 Lion King, The (E) [t1].gg
+04302BBD 262144 Eternal Legend (J) [!].gg
+04D23FC4 524288 Judge Dredd (UE) [!].gg
+04FE6DDE 131072 Aerial Assault (J) (V1.1) [!].gg
+05047357 262144 Sports Trivia (Prototype - Mar 29, 1995 - QTEST).gg
+056CAE74 131072 Hyper Chou Pro Yakyuu '92 (J) [!].gg
+0593BA24 131072 Galaga '91 (J).gg
+05C3F2DF 65536 Simple Text Demo by Charles Doty (PD) [a1].gg
+06247DD2 524288 Ninku 2 - Tenkuryu-e no Michi (J) [!].gg
+069A0704 262144 Robocop 3 (JUE) [!].gg
+069FB868 131072 Head Buster (J) [b1].gg
+06F2FC46 131072 Solitaire Poker (UE) [!].gg
+06F6EEBB 262144 Alien 3 (J) [!].gg
+07494F2A 524288 Mortal Kombat (UE) [!].gg
+07649147 262144 NBA Action Starring David Robinson (Prototype - Feb 06, 1994).gg
+07A7815A 262144 Lucky Dime Caper, The Starring Donald Duck (UEB) [!].gg
+07D0EB42 262144 Master of Darkness (E).gg
+07D32244 376832 Sonic Spinball (Prototype - Apr 27, 1994, 04.51).gg
+08046731 262144 Zool (U) [t1] (without Invinciblity).gg
+087FC247 262144 Incredible Crash Dummies, The (JUE) [!].gg
+087FC5F0 262144 Star Trek Generations - Beyond the Nexus (U) [!].gg
+088E4B6D 524288 NFL '95 (Prototype - Sep 11, 1994 - C).gg
+08CDC425 65536 MOD2PSG V1.8 - Shadow of the Beast (PD).gg
+09151743 524288 Tanto-R (J) [!].gg
+0924D2EC 262144 Sega Game Pack 4 in 1 (E) [!].gg
+09534742 524288 Gamble Panic (J).gg
+09679B89 524288 Taz in Escape from Mars (Prototype - Aug 30, 1994).gg
+096F4FF5 131072 Super Columns (Prototype - Jan 06, 1995).gg
+09B913D5 524288 Sonic Spinball (Prototype - Apr 05, 1994, 18.07).gg
+09DE1528 262144 Power Strike II (JE).gg
+09F9ED60 524288 Shadam Crusader - Harukanaru Oukoku(J) [!].gg
+0A11418C 262144 Zool (U) [t2] (with Invinciblity) real.gg
+0A25EEC5 524288 Hurricanes (E) [!].gg
+0A4A6830 524288 NHL All-Star Hockey (Prototype - Jan 24, 1995 - B).gg
+0A634D79 524288 Madou Monogatari III - Kyukyoku Joo-sama (J) (V1.0) [!].gg
+0B1BA87F 524288 T2 - The Arcade Game (J).gg
+0B1C38F4 524288 NHL All-Star Hockey (Prototype - Jan 24, 1995 - A).gg
+0B618409 524288 Streets of Rage II (JUE) [!].gg
+0C0F6B4C 262144 NBA Action Starring David Robinson (Prototype - Feb 12, 1994).gg
+0CD9C20B 524288 Lion King, The (E) [!].gg
+0D6BF79D 262144 NBA Action Starring David Robinson (Prototype - Jan 29, 1994).gg
+0DA23CC1 32768 Pengo (UE) [!].gg
+0E300223 131072 Gear Stadium (J).gg
+0E676927 262144 Berenstain Bears', The - Camping Adventure (Prototype - Aug 12, 1994).gg
+0E80EFE0 514478 Lion King, The (Prototype - Aug 12, 1994).gg
+0E9B0C0A 131072 Poker Faced Paul's Solitaire (U) [!].gg
+0EBEA9D4 1024 Majesco Game Gear BIOS (U) [!].gg
+0EF2ED93 131072 Dragon Crystal (UE) [!].gg
+0F3E3840 131072 Soukoban (J).gg
+0F84BD44 524288 Donald no Magical World (J) [t1].gg
+0FDE7BAA 262144 Lemmings (JUE) [!].gg
+1006E4E3 262144 Super Smash T.V. (JUE) [!].gg
+100B77B2 524288 Rise of the Robots (UE) [!].gg
+1023FF26 262144 Ax Battler - A Legend of Golden Axe (J) (V1.5) [b1].gg
+107092D0 262144 F-1 - World Championship Edition (E).gg
+10AC9374 262144 Baku Baku (E) [!].gg
+10DBBEF4 262144 Super Kick Off (J) [S][!].gg
+112B123F 262144 Berenstain Bears', The - Camping Adventure (Prototype - Jul 27, 1994).gg
+1194D5FB 524288 Mickey Mouse Densetsu no Oukoku (J) [t1].gg
+11A68C08 262144 Alien 3 (UE) [!].gg
+1233C3E3 524288 Sonic Spinball (Prototype - Mar 28, 1994, 06.54).gg
+124CD54F 32768 Galaga '91 (J) [b1].gg
+12E4F6DB 524288 GP Rider (Prototype - Jan 04, 1994).gg
+12EB2287 524288 Madou Monogatari II - Aruru 16-sai (J) [!].gg
+1307A290 262144 Double Dragon (UE) [!].gg
+132DB489 524288 NFL '95 (Prototype - Sep 10, 1994).gg
+141AAF96 131072 Zan Gear (J) [!].gg
+14867057 523228 Adventures of Batman & Robin, The (Prototype - Apr 29, 1995 - A).gg
+152F0DCC 131072 Archer Maclean's Drop Zone (E) [!].gg
+15E7E261 262144 Sports Trivia (Prototype - May 02, 1995 - 2MEG).gg
+163D81C1 65536 Battleship (U) [b1].gg
+16448209 131072 Batter Up (U) [!].gg
+1667748B 262144 Phantasy Star Gaiden (J) [T+EngV4.0Smallfont_Magic_Trans].gg
+167A4AF6 262144 Berenstain Bears', The - Camping Adventure (Prototype - Aug 26, 1994).gg
+16ABE1EE 524288 Daffy Duck in Hollywood (EB) (M5) [b1].gg
+16AF7995 524288 NHL All-Star Hockey (Prototype - Jan 21, 1995).gg
+16ED3117 524288 Madou Monogatari I - 3-Tsu no Madoukyuu (J) [b1].gg
+1738B458 131072 OutRun (JK) [T+Bra_TMT].gg
+176505D4 524288 Road Rash (E).gg
+177D65AC 262144 Berenstain Bears', The - Camping Adventure (Prototype - Aug 19, 1994).gg
+17E64F1E 262144 Phantasy Star Gaiden (J) [T-EngV1.0Smallfont_Magic_Trans].gg
+17F588E8 262144 Dragon - The Bruce Lee Story (U) [!].gg
+18086B70 262144 Taito Chase H.Q. (J) [S][b2].gg
+183C0BCC 466574 Taz-Mania - The Search for the Lost Seabirds (UE) [b1].gg
+185E9FC1 524288 Urban Strike (U) [!].gg
+1882C8D7 131072 GG Hicolor Demo by Chris Covell v1.05 (PD).gg
+188A319E 262144 NBA Action Starring David Robinson (Prototype - Feb 25, 1994 - B).gg
+18913D93 524288 Taz in Escape from Mars (Prototype - Sep 02, 1994).gg
+18BA70D3 262144 Simpsons, The - Bart vs. The World (JUEB) [b1].gg
+18CF6145 262144 Sports Trivia (Prototype - Mar 21, 1995 - 2MEG).gg
+18DE59ED 131072 G-LOC Air Battle (UEB) [!].gg
+18DEEEC8 524288 Surf Ninjas (UB) [b1].gg
+19030108 262144 NBA Action Starring David Robinson (U) [!].gg
+191B1ED8 262144 Chuck Rock (JUEB) [!].gg
+19DAD067 1048576 Sonic Blast (Prototype 806 - Aug 06, 1996, 18.37).gg
+19E1CF2B 262144 Dragon - The Bruce Lee Story (E) [!].gg
+19F3F168 1048576 Lunar - Sanposuru Gakuen (J) [T+Eng1.0_Aeon Genesis+Some Good Shit].gg
+1A2D6E19 262144 Ax Battler - A Legend of Golden Axe (UE) (V2.4) [T+Fre].gg
+1A51579D 131072 Phantasy Star Adventure (J) [!].gg
+1A736612 524288 Sonic Spinball (Prototype - Mar 10, 1994, 17.41).gg
+1ACE93AF 524288 Megaman (U) [!].gg
+1AED8F62 524288 Sonic Spinball (Prototype - Mar 11, 1994, 12.09).gg
+1B081950 524288 Bonkers Wax Up! (Prototype - Nov 23, 1994).gg
+1B80A75B 262144 GG Aleste (J).gg
+1BD15773 262144 Terminator 2 - Judgment Day (UE) [!].gg
+1BEFCB82 524288 Megaman (U) [T-Ger_Star-trans].gg
+1C2C2B04 524288 Magic Knight Rayearth 2 - Making of Magic Knight (J) [!].gg
+1C6C149C 262214 Prince of Persia (U) [S][b2].gg
+1C77D996 262144 PGA Tour Golf (UE) (V1.1) [!].gg
+1C98154A 262144 Phantasy Star Gaiden (J) [T-EngV1.0Largefont_Magic_Trans].gg
+1CC16AD9 524288 Legend of Illusion Starring Mickey Mouse (Prototype - Sep 22, 1994).gg
+1D01F999 262144 Addams Family, The (JUE) [!].gg
+1D17D2A0 524288 Aah! Harimanada (J) [!].gg
+1D1B1DD3 262144 Ayrton Senna's Super Monaco GP II (UE) [!].gg
+1D93246E 262144 Olympic Gold - Barcelona '92 (E) (M8) [S][!].gg
+1E03DB14 236520 Shinobi II - The Silent Fury (JUEB) [b2].gg
+1E360A20 262144 Sports Trivia (Prototype - Apr 12, 1995 - 2MEG).gg
+1E673168 262144 Ottifants, The (E).gg
+1E81861F 524288 World Derby (J).gg
+1E8D735C 524288 Asterix and the Great Rescue (Prototype - Feb 16, 1994).gg
+1EBFA5CA 262144 Strider Returns (UE) [!].gg
+1ECF07B4 524288 MLBPA Baseball (U) [!].gg
+1F040BCA 524288 Taz in Escape from Mars (Prototype - Sep 06, 1994 - D).gg
+1F1ABF2C 524288 Sonic Spinball (Prototype - Apr 13, 1994, 02.54).gg
+2036D4B7 524288 Chicago Syndicate (Prototype - Jun 08, 1995).gg
+20527530 524288 Taisen Mahjong HaoPai 2 (J).gg
+208F0F87 524288 Lunar - Sanposuru Gakuen (J) [T-Eng][a2].gg
+20EF017A 131072 Ninja Gaiden (J) [!].gg
+213F53EA 524288 Fatal Fury Special (U) [b2].gg
+214C13DC 514450 Lion King, The (Prototype - Aug 11, 1994).gg
+217B1EF0 262144 Berenstain Bears', The - Camping Adventure (Prototype - Aug 26, 1994) [a1].gg
+21A79F63 262144 NBA Action Starring David Robinson (Prototype - Feb 24, 1994).gg
+221C4BA4 524288 Sonic Spinball (Prototype - Apr 29, 1994, 21.48).gg
+22C418BF 524288 Marko's Magic Football (E) [!].gg
+231E5B78 524288 VR Troopers (UE) [b1].gg
+2333F615 131072 G-LOC Air Battle (J) (V1.0) [!].gg
+23465DFB 524288 Shining Force Gaiden - Final Conflict (J) [T-Eng29Nov2005_SFCentral].gg
+236990E0 524288 Samurai Spirits (J) [b1].gg
+23BAC434 524288 Shining Force Gaiden - Final Conflict (J) [T+Eng20060707_SFCentral].gg
+23F9150A 262144 Kawasaki Superbike Challenge (UE) [!].gg
+2551F22C 524288 NHL All-Star Hockey (Prototype - Jan 02, 1995).gg
+25DB174F 131072 Devilish (J) [!].gg
+26470D2B 262144 Sports Trivia (Prototype - Apr 28, 1995 - 2MEG).gg
+2651024E 262144 Spider-Man vs. The Kingpin (UE) [!].gg
+26CED733 524288 Chicago Syndicate (Prototype - Jul 21, 1995 - B).gg
+27160662 519382 Sonic Labyrinth (JU) [b2].gg
+271A0A1D 524288 X-Men - Gamemaster's Legacy (Prototype 36 - Aug 31, 1994).gg
+27816C09 262144 Sports Trivia (Prototype - Mar 23, 1995 - 2MEG).gg
+27DF7B01 65537 Simple Text Demo by Charles Doty (PD) [o1].gg
+281B1C3A 524288 Phantom 2040 (UE) [!].gg
+2828CB66 524288 NFL '95 (Prototype - Sep 14, 1994 - F).gg
+284482A8 524288 Surf Ninjas (UB) [!].gg
+2846BBB3 524288 Sonic & Tails 2 (J) [t1].gg
+2887F04A 524288 Mighty Morphin Power Rangers (Prototype - Jul 16, 1994).gg
+29B1DF1A 524288 Fatal Fury Special (U) [b1].gg
+29E697B2 262144 Wagyan Land (J).gg
+2A100717 131072 Super Columns (J) [!].gg
+2A34B5C7 524288 Primal Rage (UE) [!].gg
+2A89AA37 357390 Shining Force Gaiden - Final Conflict (J) [b2].gg
+2AA12D7E 262144 OutRun Europa (U) [S][b1].gg
+2ABD4E44 32768 Sega Tween (Normal) by Ben Ryves (PD).gg
+2AE16CBC 524288 Lunar - Sanposuru Gakuen (J) [T-Eng][a3].gg
+2AE8C75F 131072 Shanghai II (J) (V1.0) [!].gg
+2B60873E 524288 Ecco the Dolphin (UE) [b1].gg
+2B732056 262144 Casino Funpak (U) [!].gg
+2BFF1BBB 65536 MOD2PSG V1.7 - Shadow of the Beast (PD).gg
+2C758FC8 262144 Cool Spot (U) [!].gg
+2CA34AB2 524288 Sonic Spinball (Prototype - Mar 30, 1994, 06.54).gg
+2D367C43 262144 Last Action Hero (U) [!].gg
+2D6F9B05 1048576 Lunar - Sanposuru Gakuen (J) [T-EngBeta2_Naflign].gg
+2D8E81BC 262144 Super Space Invaders (UE) [b1].gg
+2D98BD87 262144 Donald Duck no Lucky Dime (J) [!].gg
+2DA8E943 262144 Pro Yakyuu GG League (J).gg
+2DD850B7 262144 Jeopardy! - Sports Edition (U) [!].gg
+2E01BA6C 262144 Joe Montana Football (UE).gg
+2E217FAE 131072 Super Off-Road (UE) [b2].gg
+2E4EC17B 524288 Megami Tensei Gaiden - Last Bible (J) [!].gg
+2E6C15AB 32768 GG Nibbles by Martin Konrad V2 (PD).gg
+2E8263D8 524288 Megami Tensei Gaiden - Last Bible (J) [b1].gg
+2EA26930 524288 Surf Ninjas (UB) [b2].gg
+2F22A352 1048576 Sonic Blast (Prototype 94 - Sep 02, 1996, 17.47).gg
+2F536AE3 524288 Jurassic Park (J).gg
+302B9B36 262144 Sports Trivia (Prototype - Mar 30, 1995 - 2MEG - D).gg
+302D2B4B 524288 Ristar the Shooting Star (Prototype - Nov 02, 1994).gg
+30374681 524288 Shining Force Gaiden II - Jashin no Mezame (J) [!].gg
+30A7D062 524288 Sonic Spinball (Prototype - apr 29, 1994, 06.01).gg
+30C09F31 262144 Jungle Book, The (U) [!].gg
+30F1C984 262144 GG Shinobi (UE) [!].gg
+31084021 262144 NBA Action Starring David Robinson (Prototype - Nov 28, 1993).gg
+311D2863 262144 Prince of Persia (U) [S][!].gg
+31BD3D8A 524288 Asterix and the Great Rescue (Prototype - Feb 22, 1994).gg
+3247FF8B 131072 Zoop (U) [!].gg
+325B1797 262144 Berlin no Kabe (J) [!].gg
+326CBD31 32768 XPMCK v01 - Scotland by mic_ (PD).gg
+3283580D 524288 Sonic Spinball (Prototype - Mar 07, 1994, 05.24).gg
+328C5CC8 524288 Asterix and the Great Rescue (E) (M5) [!].gg
+32ABAA02 131072 Junction (U).gg
+331904C0 262144 Double Dragon (Prototype).gg
+33237F50 131072 G-LOC Air Battle (J) (V1.1).gg
+3327FB6E 262144 Ax Battler - A Legend of Golden Axe (UE) (V2.4) [T+Fre][a1].gg
+3382D73F 262144 Olympic Gold - Barcelona '92 (T) [S][!].gg
+3435AB54 262144 Ax Battler - A Legend of Golden Axe (Prototype v2.0).gg
+34407FE9 131072 Sports Trivia (Prototype - Mar 09, 1995).gg
+346E1CF1 262144 Ayrton Senna's Super Monaco GP II (J) [b1].gg
+3473200A 262144 Crystal Warriors (UE) [T+Fre.99_Asmodeath].gg
+3475D48E 524288 Tempo Jr. (Prototype - Dec 05, 1994).gg
+352E8B8C 262144 Sports Trivia (Prototype - Apr 07, 1995 - 2MEG).gg
+354E1CBD 262144 Smurfs, The (E) [!].gg
+35FA3F68 262144 Arliel - Crystal Densetsu (J).gg
+3600DCC8 70134 NBA Jam Tournament Edition (JUE) [b1].gg
+36040C24 262144 Taz-Mania - The Search for the Lost Seabirds (UE) [!].gg
+362B186D 1048576 Sonic Blast (Prototype 74 - Jul 17, 1996, 09.11).gg
+365B92CF 131072 Fantasy Zone Gear - Opa Opa Jr. no Bouken (JE) [b1].gg
+3679BE80 524288 Neko Daisuki! (J).gg
+36925F37 131072 Ninja Gaiden (UE) [T+Bra_Manao].gg
+36AAF536 262144 Evander Holyfield's 'Real Deal' Boxing (UE) [!].gg
+36EBCD6D 262144 Majors Pro Baseball, The (U) [!].gg
+3858F14F 524288 Beavis and Butt-head (U).gg
+38D8EC56 262144 Riddick Bowe Boxing (U) [!].gg
+39212762 524288 GG Turrican Demo V0.9 by Martin Konrad (PD).gg
+3978387B 524288 NFL '95 (Prototype - Sep 02, 1994).gg
+398F2358 262144 Kuni-chan no Game Tengoku (J).gg
+3AB2393B 524288 Puyo Puyo 2 (J) [!].gg
+3AD79969 432138 Sonic Labyrinth (JU) [b1].gg
+3B627808 262144 Taito Chase H.Q. (J) [S][b1][o1].gg
+3BACAAEC 262144 Battleship (U) [o2].gg
+3C03919D 524288 Taz in Escape from Mars (Prototype - Aug 29, 1994 - B).gg
+3C2D4F48 262144 Dr. Robotnik's Mean Bean Machine (UE) [!].gg
+3CDB35B1 524288 Chicago Syndicate (Prototype - Jun 19, 1995).gg
+3D0B31A2 523862 Lion King, The (Prototype - Aug 20, 1994).gg
+3D8BCF1D 262144 Streets of Rage (JUE) [!].gg
+3D8D0DD6 262144 World Series Baseball (U) (V1.0) [!].gg
+3D931952 131072 Super Columns (Prototype - Dec 28, 1994).gg
+3D9C92C7 131072 Skweek (J).gg
+3DECA813 262144 Arcade Classics (U) [!].gg
+3E31CB8C 262144 Sonic The Hedgehog (JU) (V1.0) [!].gg
+3E3D6728 262144 Sports Trivia (Prototype - Apr 03, 1995 - 2MEG).gg
+3E44ECA3 524288 Desert Strike - Return to the Gulf (E).gg
+3E549B7A 131072 Aerial Assault (JUE) (V1.0) [!].gg
+3EB337DF 262144 Smurfs Travel the World, The (E) (M4).gg
+3EF6551C 524288 Tempo Jr. (Prototype - Feb 06, 1995).gg
+3EF66810 524288 Popeye's Beach Volleyball (J).gg
+3FCC28C9 262144 Chuck Rock II - Son of Chuck (U) [!].gg
+407AC070 131072 Putt & Putter (JK).gg
+410F1CA0 524288 World Series Baseball '95 (Prototype - Jul 09, 1994).gg
+4158E203 524288 Chicago Syndicate (Prototype - Jul 05, 1995).gg
+4190AD97 524288 World Series Baseball '95 (Prototype - Jul 28, 1994).gg
+41DABD84 262144 NBA Action Starring David Robinson (Prototype - Jan 06, 1994).gg
+4214C474 514538 Lion King, The (Prototype - Aug 17, 1994).gg
+423803A7 262144 Gambler Jikochuushin Ha (J) [!].gg
+42389270 131072 Hyokkori Hyoutan Jima (J).gg
+425AC73F 524288 X-Men - Mojo World (Prototype - Jun 27, 1996).gg
+42BECEF6 524288 Chicago Syndicate (Prototype - Jul 10, 1995).gg
+42C98A68 131072 Phantasy Star Adventure (J) [T-Eng1.00_AGTP].gg
+43BB6B10 262144 Sports Trivia (Prototype - Mar 17, 1995 - 2MEG).gg
+4415C0BB 262144 NBA Action Starring David Robinson (Prototype Final B - Mar 01, 1994).gg
+4457E7C0 524288 Donald Duck no Yottsu no Hihou (J).gg
+445D7CD2 524288 Royal Stone - Hirakareshi Toki no Tobira (J) [!].gg
+448C6890 524288 Chicago Syndicate (Prototype - Jun 01, 1995).gg
+449787E2 524288 Fatal Fury Special (U) [!].gg
+44E7E2DA 262144 Itchy & Scratchy Game, The (UE) [!].gg
+44E9CCAD 1048576 Lunar - Sanposuru Gakuen (J) [T-Eng0.17_Naflign].gg
+44FA6AE6 524288 Ristar the Shooting Star (Prototype - Nov 01, 1994).gg
+44FBE8F6 131072 Taito Chase H.Q. (J) [S][b1].gg
+453C5CEC 262144 Monster Truck Wars (UE) [!].gg
+45EF2062 524288 Sylvan Tale (J) [!].gg
+45F058D6 262144 Prince of Persia (E) [S][!].gg
+463A2197 524288 Chicago Syndicate (Prototype - Jun 14, 1995).gg
+464F1B51 131072 Sports Trivia (Prototype - Mar 16, 1995 - 1MEG).gg
+465C8962 32768 MOD2PSG V1.3 - Secret of Monkey Island (PD).gg
+46657B4E 524288 Sonic Spinball (Prototype - Mar 21, 1994, 07.12).gg
+4680C7AA 524288 NHL All-Star Hockey (U) [!].gg
+46AD6257 131072 Crazy Faces (Prototype).gg
+46AE9159 524288 Yuu Yuu Hakusho II - Gekitou! Nanakyou no Tatakai (J).gg
+46C9FA3E 262144 Andre Agassi Tennis (U) [!].gg
+46F40B9F 524288 Fred Couples Golf (U) [!].gg
+474A162B 524288 NFL '95 (Prototype - Sep 14, 1994).gg
+4753C309 131072 OutRun (JK) [b1].gg
+488CDA3C 524288 Aladdin (J) [b1].gg
+48DDB3EC 32768 XPMCK v12 - Scotland by mic_ (PD).gg
+4902B7A2 262144 R.C. Grand Prix (U) [S][b1].gg
+49389319 524288 Dynamite Headdy (Prototype - Jul 01, 1994).gg
+496515A6 524288 World Series Baseball '95 (Prototype - Jun 29, 1994).gg
+496BCE64 524288 Sonic & Tails 2 (J) [!].gg
+499B06C2 524288 NHL All-Star Hockey (Prototype - Jan 20 ,1995).gg
+49D9E484 262144 Shinobi II - The Silent Fury (JUEB) [T+Rusbeta3_Lupus].gg
+49F8B9E4 524288 NHL All-Star Hockey (Prototype - Jan 11, 1995).gg
+4A38B6B6 524288 Super Return of the Jedi (UE) [!].gg
+4A449B6B 524288 Shining Force Gaiden - Final Conflict (J) [T-Eng][b1].gg
+4A8AC851 524288 PGA Tour Golf II (UE) [!].gg
+4A934DB5 524288 Lunar - Sanposuru Gakuen (J) [T-Eng][a1].gg
+4A98678B 262144 Joe Montana Football (J) [!].gg
+4AB7FA4E 524288 Robocop versus The Terminator (UE) [!].gg
+4AC79CEC 524288 Chicago Syndicate (Prototype - Jun 22, 1995).gg
+4AF7F2AA 131072 Kinetic Connection (J) [!].gg
+4B304E0F 524288 Mortal Kombat II (JUE) [!].gg
+4C61517B 32768 Pac-Man (J) [b1].gg
+4C874466 262144 Nazo Puyo Aruru no Ru (J) (Prototype (Editor)) [!].gg
+4CF97801 524288 Godzilla - Kaiju Dai Shingeki (J) [!].gg
+4D1F4699 524288 Shining Force Gaiden - Ensei Jashin no Kuni e (J) [!].gg
+4D5D15FB 524288 Moldorian - Hikari to Yami no Shisutaa (J) [!].gg
+4DC6F555 131072 Slider (UE) [!].gg
+4E279BAA 524288 PGA Tour Golf II (UE) [b2].gg
+4E6D2014 49152 ToToTEK GG-PRO Multi Menu v1.5 (PD).gg
+4E78FD36 524288 Cheese Cat-astrophe with Speedy Gonzales (UE) [!].gg
+4EC30806 524288 Megami Tensei Gaiden - Last Bible Special (J).gg
+4ED37A63 131072 Ninja Gaiden (J) [b1].gg
+4ED45BDA 524288 Nomo's World Series Baseball (J) [!].gg
+4F65A708 65536 MOD2PSG V1.5 - Shadow of the Beast (PD).gg
+4F686C4A 131072 Super Monaco GP (JK).gg
+4F7FE5FA 1048576 Lunar - Sanposuru Gakuen (J) [T-EngBeta1_Naflign].gg
+50376471 523228 Adventures of Batman & Robin, The (Prototype - Apr 30, 1995).gg
+50A2D08F 524288 Donald Duck no Yottsu no Hihou (J) [t2][hI].gg
+50C2F1AD 524282 Adventures of Batman & Robin, The (Prototype - May 06, 1995 - B).gg
+50D400B8 262144 Berenstain Bears', The - Camping Adventure (Prototype - Aug 11, 1994).gg
+50DCF5B6 524288 NHL All-Star Hockey (Prototype - Jan 16, 1995).gg
+51159F8F 524288 GG Portrait - Yuuki Akira (J) [!].gg
+511B1D24 262144 Sports Trivia (Prototype - Mar 27, 1995 - ALGOTEST).gg
+51548F61 262144 Lemmings (Prototype) [!].gg
+5173B02A 524288 True Lies (JUE).gg
+517BD817 262144 Sports Trivia (Prototype - Mar 27, 1995 - 2MEG).gg
+51AD2E27 262144 Indiana Jones and the Last Crusade (UE) [b1][t1].gg
+51AE00D4 524288 Shining Force Gaiden - Final Conflict (J) [T-Eng23Aug2005_SFCentral].gg
+5254577A 262144 NBA Action Starring David Robinson (Prototype Final C - Mar 02, 1994).gg
+528CBBCE 131072 Super Golf (J).gg
+529C864E 262144 Crystal Warriors (UE).gg
+52DBF3E1 524288 Land of Illusion Starring Mickey Mouse (UE) [!].gg
+5356F6D7 357390 Shining Force Gaiden - Final Conflict (J) [b3].gg
+535F1B6C 65536 MOD2PSG V1.6 - Shadow of the Beast (PD).gg
+53F37C4C 393216 Battleship (U) [o1].gg
+542B6D8E 524288 PGA Tour 96 (UE) [!].gg
+54AB42A4 262144 Nazo Puyo Aruru no Ru (J) [!].gg
+54F5EFB2 524288 NHL All-Star Hockey (Prototype - Jan 24, 1995 - C).gg
+5512780D 524288 Earthworm Jim (U) [t1].gg
+5550173B 524288 Sonic Labyrinth (JU) [!].gg
+56201996 262144 R.C. Grand Prix (U) [S][!].gg
+5675DFDD 262144 Captain America and the Avengers (U) [!].gg
+567A5EE6 524288 X-Men (U) [!].gg
+568F4825 524288 Madou Monogatari III - Kyukyoku Joo-sama (J) (V1.1) [!].gg
+56A51FF2 407186 Shining Force II - The Sword of Hajya (U) [b1].gg
+56CF1D4F 131072 Super Columns (Prototype - Dec 01, 1994).gg
+57747640 524288 Taz in Escape from Mars (Prototype - Aug 19, 1994).gg
+57834C03 131072 House of Tarot (J) [!].gg
+578A8A38 524288 World Series Baseball '95 (U) [!].gg
+57A86D22 65536 MOD2PSG V1.5 - Secret of Monkey Island (PD).gg
+58459EDD 524288 Lunar - Sanposuru Gakuen (J).gg
+5877B10D 262144 Castle of Illusion Starring Mickey Mouse (J) [S][h1].gg
+58B44585 131072 George Foreman's KO Boxing (UE) [!].gg
+58E56238 524288 Sylvan Tale (J) [T+Eng1.00_AGTP][h1] (Status Music).gg
+590F9C54 65536 Zoop'em Up by Martin Konrad (PD).gg
+59840FD6 262144 Castle of Illusion Starring Mickey Mouse (U) [S][!].gg
+59DD5649 262144 Zool (J) [t1] (without Invinciblity).gg
+59E3BE92 131072 Factory Panic (EB) [!].gg
+5A136D7E 524288 Deep Duck Trouble Starring Donald Duck (UE) [!].gg
+5A558DA5 1048576 Lunar - Sanposuru Gakuen (J) [T+Bra].gg
+5AAC063F 65537 SMSC Gamegear Demo (PD) [b1].gg
+5B1F717F 524288 Aladdin (Prototype - Dec 29, 1993).gg
+5B5DE94D 262144 Sports Trivia - Championship Edition (U).gg
+5B68DA75 131072 Sensible Soccer (E) [!].gg
+5BB6E5D6 524288 Tails' Adventures (JU) [!].gg
+5BC870F4 262144 Zool (J) [t1] (with Invinciblity).gg
+5BCF9B97 524288 Torarete Tamaruka! (J) [!].gg
+5C34D9CD 524288 Bugs Bunny in Double Trouble (UE) [!].gg
+5C4C633D 131072 Super Columns (Prototype - Dec 26, 1994).gg
+5CD07AED 524288 Chicago Syndicate (Prototype - Jun 28, 1995).gg
+5CD33FF2 262144 Tom and Jerry - The Movie (UE) [!].gg
+5D3F23A9 524288 Earthworm Jim (U) [!].gg
+5D803486 524288 Sylvan Tale (J) [T+Eng1.01_AGTP][h1] (Status Music).gg
+5E089FBC 262144 NBA Action Starring David Robinson (Prototype - Feb 08, 1994).gg
+5E2B39B8 524288 SD Gundam - Winner's History (J).gg
+5E53C7F7 262144 Ernie Els Golf (E).gg
+5EE88BD5 131072 Ms. Pac-Man (U) [!].gg
+5EECB549 1048576 Sonic Blast (Prototype 821 - Aug 22, 1996, 09.38).gg
+5F7CCA5F 524288 World Series Baseball '95 (Prototype - Jul 19, 1994).gg
+600C15B3 131072 Space Harrier (JUE) [!].gg
+6019FE5E 524288 Shining Force Gaiden - Final Conflict (J) [!].gg
+6073CD59 524288 World Series Baseball '95 (Prototype - Jul 22, 1994).gg
+60D5ED5D 524288 Taz in Escape from Mars (UE) [t1].gg
+6107819D 524288 Sonic Spinball (Prototype - May 30, 1994, 23.25).gg
+610FF95C 524288 Dynamite Headdy (UE) [!].gg
+61330A58 524288 Taz in Escape from Mars (Prototype - Sep 05, 1994 - C).gg
+6137B89D 524288 Earthworm Jim (E) [t1].gg
+61785ED5 524288 NFL Quarterback Club (JUE) [!].gg
+618B19E2 524288 Batman Forever (JUE) [!].gg
+61ABD388 524288 Megaman (U) [T+Ger1.00_Star-trans].gg
+6201C694 262144 Shinobi II - The Silent Fury (JUEB) [!].gg
+626F9987 524288 X-Men - Mojo World (Prototype - Jun 05, 1996).gg
+63020617 524288 Legend of Illusion Starring Mickey Mouse (Prototype - Sep 30, 1994).gg
+63429025 524288 Bonkers Wax Up! (Prototype - Dec 03, 1994).gg
+635C483A 131072 Pinball Dreams (U) [!].gg
+64065877 127073 Lion King, The (U) [b1].gg
+64C28E20 262144 Pac-In-Time (Prototype) [!].gg
+656708BF 262144 Chuck Rock II - Son of Chuck (EB) [!].gg
+658713A5 524288 NHL Hockey (U) [!].gg
+65E5345C 524288 Shining Force II - The Sword of Hajya (Prototype - Apr 27, 1994).gg
+65E60DFE 262144 Batman Returns (JUE) [b1].gg
+661FAEFF 262144 Ayrton Senna's Super Monaco GP II (J).gg
+663BCF8A 262144 Ax Battler - A Legend of Golden Axe (UE) (V2.4) [!].gg
+663F2ABB 524288 Sonic Chaos (UEB) [!].gg
+66CC4034 524288 X-Men - Gamemaster's Legacy (Prototype - Aug 10, 1994).gg
+66D8EB63 524288 Asterix and the Great Rescue (Prototype - Mar 15, 1994).gg
+66F9AC51 262144 Batman Returns (JUE) [t1].gg
+670EDE92 524288 Legend of Illusion Starring Mickey Mouse (Prototype - Oct 14, 1994).gg
+672D38D5 524288 Ristar the Shooting Star (Prototype - Oct 19, 1994).gg
+6896B65D 262144 NBA Action Starring David Robinson (Prototype - Feb 26, 1994).gg
+68979CF6 32768 GG Nibbles by Martin Konrad V4 (PD).gg
+68BB7F71 524288 James Pond 3 - Operation Starfish (UE) [!].gg
+68F0A776 524288 Sonic Drift (J).gg
+691AE339 524288 Earthworm Jim (E).gg
+691BF489 524288 Aladdin (U) [T-Bra_ERTrans].gg
+695CC120 524288 GG Portrait - Pai Chan (J) [!].gg
+69DE95AC 262144 Wolfchild (E) [T+Spa100_Pkt][b1].gg
+69EBE5FA 262144 Bram Stoker's Dracula (E) [!].gg
+6A24E47E 524288 Cutthroat Island (U) [!].gg
+6A603EED 262144 Side Pocket (U) [!].gg
+6AFB8EC6 262144 Ayrton Senna's Super Monaco GP II (Prototype).gg
+6B0FCEC3 524288 Chicago Syndicate (UB) [!].gg
+6C451EE1 524288 Ren & Stimpy - Quest for the Shaven Yak, The (UE) [!].gg
+6C8F46D6 524288 Megaman (U) [b1].gg
+6CA4BA5E 65536 MOD2PSG V1.7 - Secret of Monkey Island (PD).gg
+6CAA625B 262144 Cosmic Spacehead (E) (M4) [!].gg
+6CD0FD78 524288 Taz in Escape from Mars (Prototype - Aug 23, 1994).gg
+6D295894 524288 Bonkers Wax Up! (Prototype - Dec 12, 1994 - D).gg
+6D31CC7B 65536 MOD2PSG V1.8 - Secret of Monkey Island (PD).gg
+6D3A10D3 131072 Pro Yakyuu '91, The (J).gg
+6DAAD1A1 524288 T2 - The Arcade Game (UE) [b1].gg
+6DC3295E 524288 R.B.I. Baseball '94 (U) [!].gg
+6E1CC23C 131072 Magical Taruruuto-kun (J).gg
+6ECC48CD 262144 Tom and Jerry - The Movie (UE) [t1].gg
+6F70B6CF 524288 Shining Force Gaiden - Final Conflict (J) [b1][T-Eng].gg
+6F8E46CF 131072 Alex Kidd in Miracle World (T) [S].gg
+6FCB8AB0 524288 Shaq Fu (U) [!].gg
+7174B802 262144 Baku Baku Animal - Sekai Shiikugakari Senshu-ken (J) [!].gg
+71D34B14 262144 Ax Battler - A Legend of Golden Axe (UE) (V2.4) [T+Spa100_pkt].gg
+71DEBA5A 131072 Pop Breaker (J).gg
+72981057 262144 CJ Elephant Fugitive (Prototype).gg
+733292A6 524288 Doraemon - Waku Waku Pocket Paradise (J) [!].gg
+736CDB76 524288 Quiz Gear Fight!!, The (J) [!].gg
+73779B22 131072 Psychic World (UEB) [!].gg
+73939DE4 262144 Nazo Puyo 2 (J) [!].gg
+73D6745A 262144 Super Battletank (U) [!].gg
+73DD5D0C 524288 Dynamite Headdy (UE) [b1].gg
+73DF5A15 262144 Superman (E) [!].gg
+742A372B 524288 Spider-Man and the X-Men in Arcade's Revenge (U) [!].gg
+749A2D70 524288 Shining Force Gaiden - Final Conflict (J) [T-Eng][a1].gg
+74BE3C4C 524288 NHL All-Star Hockey (Prototype - Jan 24, 1995).gg
+751DAD4C 524288 From TV Animation - Slam Dunk - Shouri heno Starting 5 (J) [!].gg
+7524957C 131072 Sports Trivia (Prototype - Apr 25, 1995 - QTEST).gg
+758A7123 262144 Sega Game Pack 4 in 1 (Prototype).gg
+75A5BC5D 262144 NBA Action Starring David Robinson (Prototype Final D - Mar 03, 1994).gg
+75A7A8CA 262144 Berenstain Bears', The - Camping Adventure (Prototype - Jun 28, 1994).gg
+75A7F142 524288 Aladdin (Prototype - Jan 13, 1994).gg
+75C71EBF 524288 Madden NFL '95 (UE) [!].gg
+75E273EB 524288 Madden NFL '96 (UE) [b2].gg
+76BDF8EB 524288 Arena - Maze of Death (UE) [T+Fre_GenerationIX].gg
+76C5BDFB 262144 Jang Pung II (K) [S].gg
+770E95E1 524288 Aladdin (J) [!].gg
+777DFD80 524288 Bonkers Wax Up! (Prototype - Oct 31, 1994).gg
+77ED48F5 524288 Dunk Kids (J) [!].gg
+78001A5D 524288 X-Men - Mojo World (Prototype - Jun 24, 1996).gg
+78159325 524288 FIFA International Soccer (J) [!].gg
+78208B40 524288 Asterix and the Great Rescue (U) [!].gg
+786DD67B 131072 Skweek (J) [b1].gg
+7898919F 131072 Sports Trivia (Prototype - Apr 27, 1995 - 1MEG).gg
+79DB0265 262144 Batman Returns (JUE) [b1][t1].gg
+79E83D67 524288 Tempo Jr. (Prototype - Feb 15, 1995).gg
+7A26EC6A 524288 GP Rider (J) (KPH).gg
+7A41C1DC 524288 Aladdin (UEB) [!].gg
+7AC4A3CA 262144 Batman Returns (JUE) [!].gg
+7AFEDF36 524288 Tempo Jr. (Prototype - Jan 31, 1995).gg
+7B7717B8 262144 Taisen-gata Daisenryaku G (J) [!].gg
+7BB81E3D 131072 Taito Chase H.Q. (J) [S].gg
+7BF339C0 524288 Dynamite Headdy (Prototype - Jun 15, 1994).gg
+7BF365E1 524288 Shining Force Gaiden - Final Conflict (J) [b1].gg
+7C5CD4A4 262144 Pokemon Legends (Eternal Legend Hack).gg
+7C8ABCC4 524352 Sonic Drift 2 (JUE) [o1].gg
+7CA02906 524288 Sonic Drift 2 (JUE) [b1].gg
+7CB079D0 131072 Buster Ball (J).gg
+7CB3FACF 524288 Arena - Maze of Death (UE) [!].gg
+7D622BDD 524288 Kishin Douji Zenki (J).gg
+7E689995 131072 Head Buster (J).gg
+7E9DEA46 131072 Halley Wars (UEB) [!].gg
+7EC64025 262144 Vampire - Master of Darkness (U) [!].gg
+7EC95282 524288 Madou Monogatari A - Doki Doki - Bake Shon (J).gg
+7F278AB2 524288 Taz in Escape from Mars - Star Wars Text (Hack).gg
+7F769052 524288 NFL '95 (Prototype - Aug 25, 1994 - a).gg
+80156323 262144 Star Trek TNG - Advanced Holodeck Tutorial (U) [!].gg
+808A71C3 262144 Kinetic Connection (J) [o1].gg
+80C0586C 262144 NBA Action Starring David Robinson (Prototype Final E - Mar 04, 1994).gg
+80DCA91D 524288 Shining Force II - The Sword of Hajya (Prototype - Jul 08, 1994).gg
+80EB7CFB 524288 Sonic The Hedgehog - Triple Trouble (Prototype 0808 - Aug 08, 1994, 18.05).gg
+81314249 131072 Shanghai II (J) (V1.1).gg
+81451FC0 131072 Super Columns (Prototype - Dec 21, 1994).gg
+816C0A1E 262144 Sonic The Hedgehog (Prototype) [!].gg
+817CC0CA 262144 Battletoads (U) [!].gg
+818EC54C 262144 Sports Trivia (Prototype - Apr 05, 1995 - 2MEG - B).gg
+81A5E68F 262144 Berenstain Bears', The - Camping Adventure (Prototype - Aug 11, 1994 - a).gg
+820965A3 262144 Ultimate Soccer (JEB) [!].gg
+820CEB2C 65536 Chaos by Charles Doty (PD).gg
+820FA4AB 524288 NBA Jam (U) (V1.1) [!].gg
+8230384E 262144 Super Tetris (K) [S][o1].gg
+82504476 524288 NHL All-Star Hockey (Prototype - Jan 07, 1995).gg
+8250C11E 514482 Lion King, The (Prototype - Aug 13, 1994).gg
+825AE8B4 524290 Sonic The Hedgehog 2 (JUE) [b1].gg
+82E882D6 262144 NBA Action Starring David Robinson (Prototype - Feb 28, 1994).gg
+83926BD1 262144 GG Shinobi (J).gg
+83FA26D9 32768 Columns (UEB) [!].gg
+840A8F8E 262144 Wolfchild (E) [!].gg
+840F457E 524288 Aladdin (U) [T+Bra_ERTrans].gg
+847AE5CE 524288 Iron Man X-O Manowar in Heavy Metal (U) [a1].gg
+84C4B2E1 524288 Ninku (J) [T+Eng0.1].gg
+85510A57 524288 Bonkers Wax Up! (Prototype - Nov 15, 1994).gg
+857C6D83 524288 Bishoujo Senshi Sailor Moon S (J) [b2].gg
+866C7113 524288 Ecco the Dolphin (UE) [!].gg
+868FE528 262144 World Class Leaderboard Golf (U) [!].gg
+86C32E5B 524288 NBA Jam Tournament Edition (JUE) [!].gg
+86E5B455 262144 OutRun Europa (U) [S][T+Bra100%_Lohan].gg
+876555DE 32768 MOD2PSG V1.1 - Secret of Monkey Island (PD).gg
+876E9B72 524288 GP Rider (UE) (MPH) [!].gg
+877326BC 524288 SD Gundam - Winner's History (J) [T+Fre0.99_Asmodeath].gg
+87B8B612 524288 Donald no Magical World (J).gg
+87D8FE13 524288 NHL All-Star Hockey (Prototype - Jan 13, 1995).gg
+8813514B 262144 Excellent Dizzy Collection, The (Prototype) [S][!].gg
+881A4524 262144 James Bond 007 - The Duel (E) [!].gg
+882B8F53 262144 Berenstain Bears', The - Camping Adventure (Prototype - Aug 01, 1994).gg
+88618AFA 262144 Tails' Sky Patrol (J) [!].gg
+88829996 32768 GG Hi-Res Graphics Demo by Charles McDonald (PD).gg
+88A3A56D 131072 Phantasy Star Adventure (J) [T-Eng_AGTP][a1].gg
+88EBBF9E 524288 Yuu Yuu Hakusho (J).gg
+8927B69B 524288 Iron Man X-O Manowar in Heavy Metal (U).gg
+895AF58A 131072 Sports Trivia (Prototype - Apr 25, 1995 - 1MEG).gg
+899515D0 131072 Aerial Assault (JUE) (V1.0) [b1].gg
+89D34067 131072 Poker Faced Paul's Blackjack (U) [!].gg
+89F12E1E 131072 Dragon Crystal - Tsurani no Meikyuu (J).gg
+8A1693AB 524288 Aladdin (Prototype - Jan 11, 1994).gg
+8A2B6323 524288 NHL All-Star Hockey (Prototype - Dec 31, 1994).gg
+8AC0DADE 524288 Sonic & Tails (J) [!].gg
+8B2C454B 262144 Paperboy 2 (U) [!].gg
+8BA43AF3 131072 Super Columns (UE) [!].gg
+8BAB5634 262144 Mickey's Ultimate Challenge (U) [b1].gg
+8BDB0806 262144 F-15 Strike Eagle (UE) [!].gg
+8BDB184D 262144 Sports Trivia (Prototype - Apr 11, 1995 - 2MEG).gg
+8BFC56C3 524288 Shining Force II - The Sword of Hajya (Prototype - Jun 27, 1994).gg
+8C048325 262144 Indiana Jones and the Last Crusade (UE) [b1].gg
+8C089DA5 262144 NBA Action Starring David Robinson (Prototype - Dec 01, 1993).gg
+8C133DC5 524288 Sylvan Tale (J) [h1] (Status Music).gg
+8C33319C 262144 Wagyan Land (J) [b3].gg
+8C390953 524288 Lunar - Sanposuru Gakuen (J) [T-Eng][a2][b1].gg
+8C665203 524288 Mighty Morphin Power Rangers - The Movie (Prototype - May 30, 1995).gg
+8CA15176 32768 GG Nibbles by Martin Konrad V3 (PD).gg
+8CD96D95 524288 NFL '95 (Prototype - Aug 08, 1994).gg
+8D1597F5 1048576 Lost World, The - Jurassic Park (U).gg
+8D555920 262656 Phantasy Star Gaiden (J) [T+Bra_CBT][a1].gg
+8D8BFDC4 262144 Baku Baku (U).gg
+8DC68D92 524288 WWF Raw (UE) [!].gg
+8E149BB8 524288 Chicago Syndicate (Prototype - Jul 21, 1995).gg
+8E54EE04 262144 Puzzle Bobble (J) [!].gg
+8ED94C2B 131072 Head Buster (J) [T+Eng.99_Chris Covell].gg
+8F17597E 524288 NBA Jam (UE) (V1.0).gg
+8F82A6B9 524288 Magic Knight Rayearth (J) [!].gg
+90100884 262144 Jungle Book, The (E) [!].gg
+9014B322 131072 OutRun (E).gg
+90D40776 524288 Lion King, The (U) [t1].gg
+91197F9F 524288 Sylvan Tale (J) [T+Eng1.00_AGTP].gg
+91258ADC 524288 Bonkers Wax Up! (Prototype - Dec 08, 1994 - C).gg
+9140F239 524288 Ninku Gaiden - Hiroyuki Daikatsugeki (J) [!].gg
+91D82782 1048576 Lunar - Sanposuru Gakuen (J) [T-Eng0.17_Naflign][b1].gg
+91E3026C 262144 NBA Action Starring David Robinson (Prototype - Feb 20, 1994).gg
+92388016 524288 Taz in Escape from Mars (Prototype - Aug 10, 1994).gg
+924CE5BE 524288 Virtua Fighter Animation (U) [b1].gg
+9265F8C3 262144 NBA Action Starring David Robinson (Prototype - Feb 21, 1994).gg
+9266F987 131072 Ninja Gaiden (UE) [T+Fre].gg
+9267D968 524288 Taz in Escape from Mars (Prototype - Aug 14, 1994).gg
+9273EE2C 131072 Pac-Attack (U) [!].gg
+9289DFCC 524288 Mighty Morphin Power Rangers (UE) [!].gg
+92945480 262144 Power Strike II (JE) [b1].gg
+933E8D3A 262144 Greendog - The Beached Surfer Dude! (UB) [b2].gg
+935A49C5 262144 Tom and Jerry - The Movie (J) [t1].gg
+937FD52B 524288 Kaitou Saint Tail (J) [!].gg
+93B98F19 262144 Sports Trivia (Prototype - Apr 05, 1995 - QTEST).gg
+93F3F062 262144 Phantasy Star Gaiden (J) [T+EngV3.0Smallfont_Magic_Trans].gg
+93FD73DC 524288 Samurai Spirits (J) [!].gg
+94085B81 262144 Marble Madness (UE) [b1].gg
+945E0E4C 32768 Batter Up (U) [b1].gg
+9479C83A 524288 T2 - The Arcade Game (UE) [!].gg
+947C2921 524288 Sylvan Tale (J) [T+Eng1.01_AGTP].gg
+9559E339 262144 Marble Madness (UE) [!].gg
+95A18EC7 524288 Sonic The Hedgehog 2 (JUE) [!].gg
+95ECECE2 131072 Galaga 2 (E).gg
+95EFD52B 131072 Ryu Kyu (J) [!].gg
+96045F76 524288 Road Rash (U) [!].gg
+961AE378 262144 Sports Trivia (Prototype - Apr 07, 1995) [a1].gg
+965705F1 524288 Sonic Chaos (UEB) [b1].gg
+969CF389 524288 Tintin in Tibet (E) [!].gg
+96D64B16 524288 Tempo Jr. (Prototype - Jan 20, 1995).gg
+9700BB65 262144 PGA Tour Golf (UE) (V1.0) [!].gg
+971CA630 524288 GG Turrican Demo V1.0 by Martin Konrad (PD).gg
+97E3A18C 262144 Ariel - The Little Mermaid (UE) [!].gg
+9808D7B3 524288 Lion King, The (U) [!].gg
+98171DEB 524288 Samurai Shodown (U) [!].gg
+9824F77D 262144 NBA Action Starring David Robinson (Prototype - Jan 24, 1994).gg
+982E7132 524288 Ecco the Dolphin (UE) [b2].gg
+988DAA36 262144 Phantasy Star Gaiden (J) [T+EngV3.0Largefont_Magic_Trans].gg
+988E9234 260251 Shinobi II - The Silent Fury (JUEB) [b4].gg
+9907A738 524288 Bonkers Wax Up! (Prototype - Dec 08, 1994 - B).gg
+9942B69B 262144 Castle of Illusion Starring Mickey Mouse (J) [S][!].gg
+9977FCB3 131072 Wonder Boy (J).gg
+9A405D0D 524288 Bonkers Wax Up! (Prototype - Dec 11, 1994).gg
+9A8AD5CA 262144 Sports Trivia (Prototype - Mar 23, 1995 - ALGOTEST).gg
+9A8B2C16 262144 Doraemon - Nora no Suke no Yabou (J).gg
+9AA9ED07 49152 Twisty by Charles MacDonald (PD).gg
+9AFB6F33 524288 Garou Densetsu Special (J).gg
+9B2FD7F3 524288 Chicago Syndicate (Prototype - Jun 07, 1995).gg
+9B40FC8E 131072 Klax (UE) [!].gg
+9C0E5A04 32768 Woody Pop (J) (V1.0).gg
+9C5C7F53 131072 Shikinjou (J).gg
+9C76FB3A 262144 Rastan Saga (J) [S][!].gg
+9D1A05CD 92699 Judge Dredd (UE) [b1].gg
+9DE396CA 262144 Simpsons, The - Bart vs. The Space Mutants (UE) [t1].gg
+9E03F96C 262144 Wizard Pinball (E) [!].gg
+9EE91147 32768 Wagyan Land (J) [b2].gg
+9F59D302 524288 Madden NFL '96 (UE).gg
+9F64C2BB 524288 Ichidant~R GG (Puzzle & Action) (J) [!].gg
+9F6BA781 524288 Madden NFL '96 (UE) [b1].gg
+9FA727A0 524288 Street Hero (U) (Prototype 1).gg
+9FB5C155 524288 James Pond II - Codename RoboCod (U) [!].gg
+A035FD5C 524288 Sonic Spinball (Prototype - May 25, 1994, 13.24).gg
+A0530664 131072 Gear Stadium Heiseiban (J) [!].gg
+A0565A5C 524288 Legend of Illusion Starring Mickey Mouse (Prototype - Sep 30, 1994 - sel).gg
+A12A28A0 524288 J.League GG Pro-Striker '94 (J).gg
+A1365AE0 131072 Paperboy (UE) [t1].gg
+A1453EFA 262144 Tom and Jerry - The Movie (J).gg
+A16C5E58 131072 Pac-Man (J).gg
+A1A19135 524288 Pro Yakyuu GG League '94 (J).gg
+A1C214BD 524288 Ristar the Shooting Star (Prototype - Sep 09, 1994).gg
+A1F2F4A1 131072 Ganbare Gorby! (J).gg
+A279C6BC 262144 Berenstain Bears', The - Camping Adventure (Prototype - Jul 21, 1994).gg
+A2F9C7AF 262144 Olympic Gold - Barcelona '92 (JU) (M8) [S][!].gg
+A302413C 524288 Ristar the Shooting Star (Prototype - Oct 26, 1994).gg
+A3279BAE 262144 Zool (J) [t1][hI].gg
+A32EB9D5 524288 Ecco the Dolphin (J).gg
+A33B5B92 524288 Tempo Jr. (Prototype - Nov 28, 1994).gg
+A34B2B4C 262144 NBA Action Starring David Robinson (Prototype - Jan 10, 1994).gg
+A34D0613 524288 Sylvan Tale (J) [T+Rus_ALLiGaToR].gg
+A3B046E7 524288 NFL '95 (Prototype - Aug 31, 1994).gg
+A3CF94BA 524288 X-Men - Gamemaster's Legacy (Prototype 51 - Sep 06, 1994).gg
+A3E57816 262144 Sports Trivia (Prototype - Mar 20, 1995 - QTEST).gg
+A43FDFAD 524288 Taz in Escape from Mars (Prototype - Aug 12, 1994).gg
+A45FFFB7 262144 Riddick Bowe Boxing (J).gg
+A4833D27 524288 Sonic Spinball (Prototype - may 06, 1994, 13.04).gg
+A49E9033 524288 NBA Jam (J).gg
+A4BB9FFB 262144 Berenstain Bears', The - Camping Adventure (U) [!].gg
+A4DA202F 524288 Donald Duck no Yottsu no Hihou (J) [t1].gg
+A587B13E 524288 NHL All-Star Hockey (Prototype - Jan 25, 1995).gg
+A5AA5BA1 262144 Hook (E).gg
+A5FA4EAF 524288 Chicago Syndicate (Prototype - May 05, 1995).gg
+A6BF865E 524288 Beavis and Butt-head (E) [!].gg
+A6CA6FA9 524288 Shining Force II - The Sword of Hajya (U) [!].gg
+A72A1753 262144 Buster Fight (J).gg
+A74C4CC0 189678 Robocop versus The Terminator (UE) [b1].gg
+A74C97A7 262144 Wonder Boy - The Dragon's Trap (E) [!].gg
+A7AF7CA9 131072 Sports Trivia (U) [!].gg
+A82049DF 262144 NBA Action Starring David Robinson (Prototype Final F - Mar 04, 1994).gg
+A8432D2B 128856 Super Off-Road (UE) [b1].gg
+A8D1AC51 262144 Sports Trivia (Prototype - Mar 13, 1995).gg
+A8EF36A7 131072 Junction (J).gg
+A9210434 524288 Sonic Spinball (UE) [!].gg
+A93E8B0F 131072 Griffin (J).gg
+A942514A 262144 Phantasy Star Gaiden (J) [!].gg
+A9CF66ED 523228 Adventures of Batman & Robin, The (Prototype - May 04, 1995).gg
+AA140C9C 524288 Excellent Dizzy Collection, The (E) [S][!].gg
+AA3F2172 262144 Superman - The Man of Steel (Prototype).gg
+AA7AEDB0 524288 Sonic Spinball (Prototype - Mar 29, 1994, 07.35).gg
+AACB7387 514313 Lion King, The (Prototype - Aug 03, 1994).gg
+AAE268FC 524288 Daffy Duck in Hollywood (EB) (M5) [!].gg
+AAF6F87D 262144 Faceball 2000 (J) [!].gg
+AB622ADC 524288 Spirou (E) (Prototype).gg
+AB6DC88C 524288 Tempo Jr. (Prototype - Jan 17, 1995).gg
+AB721F11 262144 NBA Action Starring David Robinson (Prototype - Feb 27, 1994).gg
+ABDDF0EB 524288 J.League Soccer - Dream Eleven (J) [!].gg
+ABE696E5 524288 Chicago Syndicate (Prototype - Jun 26, 1995).gg
+ABE92434 131072 Super Columns (Prototype - Dec 15, 1994).gg
+AC369AE3 524288 Power Drive (E).gg
+AC37E092 32768 Columns (J) (V1.1).gg
+ACB7E580 262144 Sports Trivia (Prototype - Mar 23, 1995 - QTEST).gg
+ACCE0D15 524278 Adventures of Batman & Robin, The (Prototype - Apr 27, 1995).gg
+ACF7E6A2 32768 GG Demo by Charles MacDonald (PD).gg
+AD6A62FA 524288 Bonkers Wax Up! (Prototype - Nov 29, 1994).gg
+AF43B940 524288 Chicago Syndicate (Prototype - Jun 05, 1995).gg
+AFC8A69E 262144 NBA Action Starring David Robinson (Prototype - Feb 25, 1994).gg
+AFCC7828 131072 Psychic World (J).gg
+AFD61B89 131072 Poker Faced Paul's Gin (U) [!].gg
+AFE46AA8 524288 Chicago Syndicate (Prototype - Jul 11, 1995).gg
+B02751D0 32768 Credits Scroller by Martin (PD).gg
+B0597A54 524288 Chicago Syndicate (Prototype - Jul 20, 1995).gg
+B0F22745 524288 VR Troopers (UE) [!].gg
+B1196CD7 524288 Fred Couples Golf (J) [!].gg
+B1D01697 278529 Chuck Rock (JUEB) [t1][o1].gg
+B287C695 262144 Zool (U) [!].gg
+B289011D 524288 Madou Monogatari I - 3-Tsu no Madoukyuu (J) [T+Eng1.0_Matt's Messy Room].gg
+B2ADC6B4 209173 Shinobi II - The Silent Fury (JUEB) [b1].gg
+B316221E 262144 Lemmings (JUE) [b1].gg
+B318DD37 131072 Pac-Man (U) [!].gg
+B38F48B6 524288 NFL '95 (Prototype - Sep 12, 1994).gg
+B421C057 524288 Striker (E) (M5).gg
+B42D8430 524288 Pet Club Inu Daisuki! (J) [!].gg
+B47C19E5 524288 Mighty Morphin Power Rangers - The Movie (UE) [!].gg
+B4921239 524288 PGA Tour Golf II (UE) [b1].gg
+B65030D0 514618 Lion King, The (Prototype - Aug 17, 1994) [a1].gg
+B6B57B4E 32768 GG Register Display (PD).gg
+B731BB80 524288 Super Momotarou Dentetsu III (J).gg
+B73486D6 262144 Berenstain Bears', The - Camping Adventure (Prototype - Aug 24, 1994).gg
+B74D43B3 524288 Tails' Adventures (JU) [b2].gg
+B74F3A4F 32768 Woody Pop (UEB) (V1.1) [!].gg
+B75416AE 262144 Tom and Jerry - The Movie (UE) [t1][hI].gg
+B875226B 262144 Indiana Jones and the Last Crusade (UE) [!].gg
+B9CE5F45 524288 Sassou Shounen Eiyuuden Coca Cola Kid (J) [T+Eng1.00_SMS Power].gg
+BA0714DB 262144 Cool Spot (E) [!].gg
+BA45F00F 524288 Asterix and the Great Rescue (Prototype - Jan 25, 1994).gg
+BA6344FC 262144 Prince of Persia (U) [S][b1].gg
+BA71DA19 524288 X-Men - Mojo World (Prototype - Jun 29, 1996).gg
+BA9CEF4F 524288 Ecco the Dolphin II - The Tides of Time (J) [!].gg
+BAAC1FC0 524288 Sonic Drift (J) (Sample).gg
+BADA8D24 32768 XPMCK v15 - Scotland by mic_ (PD).gg
+BB38CFD7 262144 World Series Baseball (U) (V1.1) [!].gg
+BB4F23FF 524288 Adventures of Batman & Robin, The (UE) [!].gg
+BB5E10E0 131072 Alien Syndrome (UE).gg
+BBA4CF7B 131072 Sports Trivia (Prototype - May 04, 1995 - 1MEG).gg
+BBAECF7C 524288 Sonic Spinball (Prototype - Apr 21, 1994, 05.30).gg
+BC240779 262144 Spider-Man - Return of the Sinister Six (UE).gg
+BCCE5FD4 131072 Nazo Puyo (J) (V1.0) [!].gg
+BD1CC7DF 65536 Super Tetris (K) [S][!].gg
+BD309D97 519352 Star Wars (U) [b1].gg
+BD6F2321 524288 Jurassic Park (UE) [!].gg
+BE76BF30 524288 Sonic Spinball (Prototype - May 05, 1994, 04.47).gg
+BEC57602 524288 Tatakae! Pro Yakyuu Twin League (J).gg
+BEED9150 131072 Heavy Weight Champ (J).gg
+BF696F94 131072 Tesserae (U) [b1].gg
+BF75B153 262144 Cliffhanger (U) [!].gg
+BF82CF83 524288 Chicago Syndicate (Prototype - Jun 20, 1995).gg
+BFCEBA5F 524288 Bonkers Wax Up! (UE) [!].gg
+C0009274 262144 Simpsons, The - Bart vs. The Space Mutants (UE) [!].gg
+C01293B0 131072 Devilish (U) [!].gg
+C01A8051 524288 Asterix and the Secret Mission (E) (M3).gg
+C029A5FD 262144 Terminator, The (UE) [!].gg
+C05657F8 1048576 Virtua Fighter Mini (J) [!].gg
+C09EF45B 524288 Sonic Blast (Prototype 611 - May 31, 1996, 13.49).gg
+C10946CB 81920 Batter Up (U) [b2].gg
+C10DF4CE 262144 Scratch Golf (U).gg
+C169C344 524288 X-Men - Gamemaster's Legacy (UE) [!].gg
+C1736457 32768 Iron Man X-O Manowar in Heavy Metal (U) [b1].gg
+C1756BEE 262144 Pete Sampras Tennis (E) [!].gg
+C2229B6E 524288 Bonkers Wax Up! (Prototype - Dec 05, 1994).gg
+C2BE62BB 524288 Mortal Kombat 3 (E) [!].gg
+C2CBA9D7 524288 X-Men - Mojo World (U) [!].gg
+C2D8FE07 262144 Shinobi II - The Silent Fury (JUEB) [b3].gg
+C2E111AC 262144 Desert Speedtrap - Starring Road Runner and Wile E. Coyote (UB) [!].gg
+C2E8A692 262144 Choplifter III (U) [!].gg
+C2F14E2F 50 Fade Test by TobyM (PD).gg
+C2F7928B 524288 James Pond II - Codename RoboCod (E).gg
+C3056E15 524288 Ninku (J) [!].gg
+C342FF8A 262144 Indiana Jones and the Last Crusade (UE) [t1].gg
+C348E53A 524288 NFL Quarterback Club '96 (U) [!].gg
+C379DE95 524288 FIFA Soccer 96 (UE) (M4) [!].gg
+C38D41C3 131072 Sports Trivia (Prototype - Mar 08, 1995).gg
+C3C52767 524288 Gunstar Heroes (J) [!].gg
+C403264A 524282 Adventures of Batman & Robin, The (Prototype - May 06, 1995).gg
+C443C35C 524288 Frank Thomas Big Hurt Baseball (U) [!].gg
+C4B3328C 262144 NBA Action Starring David Robinson (Prototype - Feb 17, 1994).gg
+C4F3CED4 524288 X-Men - Mojo World (Prototype - Jun 13, 1996).gg
+C53B60B8 262144 Caesar's Palace (U) [!].gg
+C578756B 131072 Ninja Gaiden (UE) [!].gg
+C57C6AFD 524288 NFL '95 (Prototype - Sep 11, 1994 - B).gg
+C658B5B3 262144 NBA Action Starring David Robinson (Prototype - Jan 04, 1994).gg
+C674ECCC 262144 Defenders of Oasis (UE) (Prototype).gg
+C68762E6 262144 Sports Trivia (Prototype - Apr 03, 1995 - QTEST).gg
+C6AF9643 514486 Lion King, The (Prototype - Aug 16, 1994).gg
+C6B01820 262144 Greendog - The Beached Surfer Dude! (UB) [b1].gg
+C7598B81 524288 Sassou Shounen Eiyuuden Coca Cola Kid (J) [!].gg
+C77A28A1 1048576 Lunar - Sanposuru Gakuen (J) [T-EngBeta3_Naflign].gg
+C78B8637 524288 Lion King, The (J).gg
+C7BEA89A 524288 Dynamite Headdy (Prototype - Jul 05, 1994).gg
+C8381DEF 131072 Chase H.Q. (U) [S].gg
+C867DA05 524288 Taz in Escape from Mars (Prototype - Sep 09, 1994 - B).gg
+C888222B 262144 Fantastic Dizzy (U) [S][!].gg
+C90F29EF 262144 Bust-A-Move (U) [!].gg
+C9907DCE 131072 Dr. Franken (Demo).gg
+C9E98A49 262144 NBA Action Starring David Robinson (Prototype Final H - Mar 08, 1994).gg
+CA0E11CC 131072 Tesserae (U) [!].gg
+CAB74070 262144 Sports Trivia (Prototype - Apr 06, 1995 - 2MEG).gg
+CAF87D8B 262144 Sports Trivia (Prototype - Mar 16, 1995 - 2MEG).gg
+CB3A1D23 262144 Chuck Rock (Prototype).gg
+CB3CD075 262144 Battletoads (JE) [!].gg
+CB591501 524288 Tails' Adventures (JU) [b1].gg
+CC90C723 131072 Pocket Jansou (J) [!].gg
+CD46F641 262144 Desert Strike - Return to the Gulf (U) [b1].gg
+CD53F3AF 1048576 Garfield - Caught in the Act (UE) [!].gg
+CE1108FD 131072 Wimbledon (JUE) [!].gg
+CE5AD8B7 524288 Legend of Illusion Starring Mickey Mouse (UE) [!].gg
+CE863DBA 32768 Pengo (J).gg
+CE97EFE8 262144 Olympic Gold - Barcelona '92 (E) (M8) [S][b1].gg
+CEA67B87 262144 Tama & Friends - 3choume Kouen - Tamalympics (J) [b1].gg
+CEE31405 131072 Phantasy Star Adventure (J) [T-Eng_AGTP].gg
+CF1A8C1B 131072 Phantasy Star Adventure (J) [T+Eng1.01_AGTP].gg
+CF35016F 524288 Defenders of Oasis (UE) [T+Fre1.0_Generation IX].gg
+CF3A2DDD 262144 Ax Battler - A Legend of Golden Axe (UE) (V2.4) [T+Fre20060926_Rysley].gg
+CF41EB97 524288 Daffy Duck in Hollywood (EB) (M5) [b2].gg
+CF6D7BC5 131072 Magical Puzzle Popils (JUE).gg
+CF9C607C 131072 Taisen Mahjong HaoPai (J).gg
+D01E784F 262144 Krusty's Fun House (UE) [!].gg
+D06136AC 262144 Sega Game Pack 4 in 1 (E) [b1].gg
+D0971F78 262144 Berenstain Bears', The - Camping Adventure (Prototype - Aug 14, 1994).gg
+D0A93E00 262144 F-1 (UE) [!].gg
+D15AA940 262144 NBA Action Starring David Robinson (Prototype Final A - Feb 28, 1994).gg
+D15D335B 524288 Winter Olympics - Lillehammer '94 (UE) [!].gg
+D163356E 262144 Sonic The Hedgehog (JE) (V1.1) [!].gg
+D173A06F 262144 Puyo Puyo (Puzlow Kids) (J) [!].gg
+D228A467 131072 Clutch Hitter (U) [!].gg
+D23A2A93 524288 Sonic The Hedgehog - Triple Trouble (UE) [!].gg
+D250DB57 65536 Simple Text Demo by Charles Doty (PD).gg
+D29148A9 278528 WWF Raw (UE) [b1].gg
+D2B6021E 262144 Mick & Mack as the Global Gladiators (UE).gg
+D2BB3690 524288 World Cup USA 94 (UE) [!].gg
+D3614E4E 524288 Chicago Syndicate (Prototype - Jun 29, 1995 - B).gg
+D431C452 1048576 Virtua Fighter Animation (U) [!].gg
+D43AC6C5 131072 Devilish (EB).gg
+D44925EA 524288 X-Men - Mojo World (Prototype - Jun 28, 1996).gg
+D46D5685 524288 Foreman for Real (JUE) [!].gg
+D495C31D 278528 Chuck Rock (JUEB) [t1].gg
+D4D2F077 524288 X-Men - Mojo World (Prototype - Jun 25, 1996).gg
+D51642B0 524288 Jungle Strike (U).gg
+D5195A39 524288 Winter Olympics - Lillehammer '94 (J) [!].gg
+D5369192 262144 Wagyan Land (J) [b4].gg
+D5865194 32768 MOD2PSG V1.2 - Secret of Monkey Island (PD).gg
+D58CB27C 131072 OutRun (JK).gg
+D5AB83AF 262144 Phantasy Star Gaiden (J) [T+Bra_CBT].gg
+D61A366F 262144 Sports Trivia (Prototype - Apr 04, 1995 - 2MEG).gg
+D6880A56 524288 Sylvan Tale (J) [T+Fre0.9_Asmodeath].gg
+D69097E8 131072 Fantasy Zone Gear - Opa Opa Jr. no Bouken (JE).gg
+D6D0A92B 65536 Fire Track by Ben Ryves (PD).gg
+D6E8A305 524288 Sonic Drift 2 (JUE) [!].gg
+D7055F88 524288 Incredible Hulk, The (UE) [!].gg
+D7820C21 262144 Jeopardy! (U) [!].gg
+D8138501 524288 Shining Force Gaiden - Final Conflict (J) [T-Eng].gg
+D8342782 393216 Battleship (U) [b1][o1].gg
+D84A631C 524288 Taz in Escape from Mars (Prototype - Sep 05, 1994 - B).gg
+D8D11F8D 131072 Nazo Puyo (J) (V1.1).gg
+D966EC47 262144 Bram Stoker's Dracula (U) [!].gg
+D9A69E9E 524288 SD Gundam - Winner's History (J) [T+Eng0.99_Gaijin].gg
+D9A7F170 262144 S.S. Lucifer - Man Overboard! (U) [!].gg
+D9CE3F4C 524288 Kenyuu Densetsu Yaiba (J).gg
+DA724710 262144 Frogger (Prototype) [o1].gg
+DA7BD5C7 262144 Simpsons, The - Bart vs. The World (JUEB) [!].gg
+DA811BA6 131072 Chessmaster, The (UE) [!].gg
+DA8E95A9 262144 WWF Steel Cage Challenge (U) [S][!].gg
+DAB0F265 262144 In the Wake of Vampire (J).gg
+DAB43F8F 524288 Bonkers Wax Up! (Prototype - Nov 21, 1994).gg
+DB1B5B44 262144 Wonder Boy - The Dragon's Trap (Prototype).gg
+DB22F3CF 262144 Tails' Sky Patrol (J) [T+Bra].gg
+DB9BC599 524288 Star Wars (E).gg
+DBDB3A2E 65536 Frog by Charles Doty (PD).gg
+DBE8895C 524288 Micro Machines 2 - Turbo Tournament (E).gg
+DBFF0461 524288 Mortal Kombat - Shinken Kourin Densetsu (J).gg
+DC5B0407 524288 NFL '95 (U) [!].gg
+DCBF3355 524288 Yuu Yuu Hakusho II - Gekitou! Nanakyou no Tatakai (J) [T+Eng1.0_Gaijin].gg
+DD03E6DE 131072 Xaropinho (Mappy Hack).gg
+DD1D2EBF 262144 Tama & Friends - 3choume Kouen - Tamalympics (J).gg
+DD5F9327 524288 Chicago Syndicate (Prototype - Jul 19, 1995).gg
+DD6D2E34 262144 World Cup Soccer (UE) [!].gg
+DDE29F74 262144 Home Alone (UE) [!].gg
+DE25E2D8 524288 Sports Illustrated Championship Football & Baseball (U) [!].gg
+DE466796 524288 Tempo Jr. (JUE) [!].gg
+DE8545AF 524288 Legend of Illusion Starring Mickey Mouse (Prototype - Oct 17, 1994).gg
+DEF5A5D0 131072 Halley Wars (J).gg
+DFA805A0 131072 Honoo no Doukyuuji - Dodge Danpei (J).gg
+DFBA792A 524288 NHL All-Star Hockey (Prototype - Dec 22, 1994).gg
+DFC7ADC8 262144 Chakan (UE) [!].gg
+DFCF555F 262144 Ax Battler - A Legend of Golden Axe (J) (V1.5) [!].gg
+DFE38E24 262144 Super Space Invaders (UE) [!].gg
+E07B865E 262144 Berenstain Bears', The - Camping Adventure (Prototype - Aug 25, 1994 - B).gg
+E0B5215A 32768 GG Nibbles by Martin Konrad V1 (PD).gg
+E0E3FB6A 524288 Sonic & Tails (J) (Demo).gg
+E1109230 524288 Psychic World (J) [o1].gg
+E1112763 524288 Chicago Syndicate (Prototype - Jun 29, 1995).gg
+E123D9B8 262144 Fray - Shugyou hen (J).gg
+E14D071B 524288 NHL All-Star Hockey (Prototype - Dec 29, 1994).gg
+E197A0BB 262144 NBA Action Starring David Robinson (Prototype Final G - Mar 05, 1994).gg
+E21D2A88 262144 Championship Hockey (E) [!].gg
+E2341DCE 262144 NBA Action Starring David Robinson (Prototype - Feb 03, 1994).gg
+E2791CC1 524288 Defenders of Oasis (UE) [!].gg
+E285CB3F 262144 Phantasy Star Gaiden (J) [T-EngV2.0Smallfont_Magic_Trans].gg
+E2E209C4 131072 GG Hicolor Demo by Chris Covell v1.00 (PD).gg
+E2F3B203 524288 Ecco - The Tides of Time (UE) [!].gg
+E2FE976A 524288 Sonic Spinball (Prototype - May 03, 1994, 19.27).gg
+E30E7DC6 131072 Super Monaco GP (JK) [b1].gg
+E35EF7ED 262144 Zool (J).gg
+E3B5CD1E 524288 Sonic Spinball (Prototype - Apr 15, 1994, 17.33).gg
+E3C0EA98 524288 Chicago Syndicate (Prototype - Jul 03, 1995).gg
+E3C70AFD 624778 Lunar - Sanposuru Gakuen (J) [T+Bra][b1].gg
+E44D1B01 524288 Chicago Syndicate (Prototype - Jul 07, 1995).gg
+E484E41C 524288 Tempo Jr. (Prototype - Dec 26, 1994).gg
+E4B5BB08 524288 NHL All-Star Hockey (U) [b1].gg
+E57566F3 523228 Adventures of Batman & Robin, The (Prototype - May 02, 1995).gg
+E583D999 524288 NHL All-Star Hockey (Prototype - Dec 15, 1994).gg
+E5F789B9 262144 Predator 2 (U) [S][!].gg
+E632A3A2 524288 FIFA International Soccer (UE) (M4) [!].gg
+E678F264 262144 Yogi Bear in Yogi Bear's Goldrush (Prototype) [!].gg
+E6847AC0 1048576 Sonic Blast (Prototype 827 - Aug 28, 1996, 11.13).gg
+E69B612F 32768 XPMCK v02 - Scotland by mic_ (PD).gg
+E6EA018F 262144 Vampire - Master of Darkness (U) [t1].gg
+E73B02A4 262144 NBA Action Starring David Robinson (Prototype - Feb 15, 1994).gg
+E783DAF8 131072 Poker Faced Paul's Poker (U) [!].gg
+E7AFF566 262144 Sports Trivia (Prototype - Mar 20, 1995 - 2MEG).gg
+E80459B3 262144 Sports Trivia (Prototype - Mar 29, 1995 - ALGOTEST).gg
+E8AE1C44 262149 GG Shinobi (UE) [b1].gg
+E8B42B1F 131072 Super Off-Road (UE) [!].gg
+E906FBD8 262144 Sports Trivia (Prototype - Mar 29, 1995 - 2MEG).gg
+E91CDB2A 131072 Wheel of Fortune (U) [!].gg
+E9570F36 131072 Super Golf (U).gg
+E9783CEA 524288 Panzer Dragoon Mini (J) [!].gg
+E97EC011 524288 Shining Force II - The Sword of Hajya (Prototype - May 30, 1994).gg
+E9987511 131072 Battleship (U) [!].gg
+E9A2EFB4 131072 Gear Works (U) [!].gg
+E9FB916B 262144 Phantasy Star Gaiden (J) [T-EngV2.0Largefont_Magic_Trans].gg
+EA2DD3A7 131072 Wonder Boy (E) [!].gg
+EA89E0E7 262144 Monster World II - Dragon no Wana (J).gg
+EADA9B81 1048576 Lunar - Sanposuru Gakuen (J) [T+Bra][a1].gg
+EAF5732A 524288 Lunar - Sanposuru Gakuen (J) [T-Eng].gg
+EB10A2D4 514486 Lion King, The (Prototype - Aug 14, 1994).gg
+EB3F22C2 524288 Bonkers Wax Up! (Prototype - Nov 26, 1994).gg
+EBCBE485 176310 Mortal Kombat (UE) [b2].gg
+EC0F2C72 262144 Scratch Golf (J) [!].gg
+EC808026 262144 Desert Speedtrap - Starring Road Runner and Wile E. Coyote (E) (M5) [!].gg
+ECC301DD 131072 Putt & Putter (UEB) [!].gg
+ECCF7A4F 262144 Mickey's Ultimate Challenge (U) [!].gg
+ECE5633B 524288 NHL All-Star Hockey (Prototype - Jan 03, 1995).gg
+ED79F845 524288 Land of Illusion Starring Mickey Mouse (UE) [t1].gg
+EDAF25E7 524288 Bonkers Wax Up! (Prototype - Dec 07, 1994 - C).gg
+EDE33592 524491 Bishoujo Senshi Sailor Moon S (J) [b1].gg
+EEBAD66B 524288 Taz in Escape from Mars (UE) [!].gg
+EF39F257 524288 R.B.I. Baseball '94 (U) [b1].gg
+EF3AFE8B 262144 Tarzan - Lord of the Jungle (E).gg
+EFE65B3B 524288 Ristar the Shooting Star (JUE) [!].gg
+F0204191 262144 Arch Rivals (U) [!].gg
+F037EC00 262144 OutRun Europa (U) [S][!].gg
+F1732FFE 262144 Tale Spin (UE) [!].gg
+F1987DE6 524288 World Series Baseball '95 (Prototype - Jul 29, 1994).gg
+F27925B0 262144 Greendog - The Beached Surfer Dude! (UB) [!].gg
+F28F89D1 131072 Super Columns (Prototype - Nov 11, 1994).gg
+F2C24745 524288 Chicago Syndicate (Prototype - Jun 12, 1995).gg
+F366B29D 32768 Windows for GG by Victor Kemp (PD).gg
+F3774C65 262144 Kuni-chan no Game Tengoku Part 2 (J).gg
+F3925382 262144 Crystal Warriors (UE) [T-Fre].gg
+F397F041 131072 Zoop (Prototype) [!].gg
+F3CA6676 32768 Columns (J) (V1.0).gg
+F3F9A87B 262144 Sports Trivia (Prototype - Mar 30, 1995 - QTEST).gg
+F514358C 262144 Wagyan Land (J) [b1].gg
+F53CED2E 262144 Hook (U) [!].gg
+F54B6803 131072 Paperboy (UE).gg
+F61AC1E8 262144 Berenstain Bears', The - Camping Adventure (Prototype - Aug 20, 1994).gg
+F68A3581 524288 Chicago Syndicate (Prototype - Jun 30, 1995 - B).gg
+F6A697F8 524288 Car Licence (J) [!].gg
+F6AF4B6B 524288 Dynamite Headdy (J) [!].gg
+F6C400DA 524288 Desert Strike - Return to the Gulf (U) [!].gg
+F6F24B75 262144 Solitaire Funpak (U) [!].gg
+F77138DD 524288 NFL '95 (Prototype - Aug 26, 1994).gg
+F7C524F6 262144 Micro Machines (UE) [!].gg
+F84D8CA8 32768 MOD2PSG V1.0 - Secret of Monkey Island (PD).gg
+F85A8CE8 262144 5 in 1 Funpak (U) [!].gg
+F88A55F4 262144 Sports Trivia (Prototype - Apr 05, 1995 - 2MEG - C).gg
+F8A432F6 524288 Sonic Spinball (Prototype - Apr 12, 1994, 07.26).gg
+F8B66406 231102 Bishoujo Senshi Sailor Moon S (J) [b3].gg
+F8DD97DC 524288 Shining Force Gaiden - Final Conflict (J) [T-Eng][a2].gg
+F8F11B2A 262144 Berenstain Bears', The - Camping Adventure (Prototype - Aug 13, 1994).gg
+F8F4B9A3 131072 Phantasy Star Adventure (J) [b1].gg
+F998F57A 32768 MOD2PSG V1.3 - Shadow of the Beast (PD).gg
+F9D4CEE9 524288 Legend of Illusion Starring Mickey Mouse (Prototype - Oct 11, 1994).gg
+F9D5500B 262144 NBA Action Starring David Robinson (Prototype - Feb 02, 1994).gg
+FAD007DF 131072 Fantasy Zone Gear (U).gg
+FAF09846 524288 Asterix and the Great Rescue (Prototype - Mar 13, 1994).gg
+FAF4BEC0 524288 Taz in Escape from Mars (Prototype - Sep 10, 1994).gg
+FB481971 524288 Street Hero (U) (Prototype 0).gg
+FB85FC2A 522019 Mortal Kombat II (JUE) [b1].gg
+FB9A5885 524288 Tempo Jr. (Prototype - Dec 12, 1994).gg
+FBA338C5 262144 Bubble Bobble (U) [!].gg
+FBD76387 524288 Fatal Fury Special (E).gg
+FC7C64E4 262144 Stargate (JUE) [!].gg
+FC916FD7 524282 Adventures of Batman & Robin, The (Prototype - May 07, 1995).gg
+FCF12547 131072 Super Monaco GP (UEB) [!].gg
+FCF47BC9 262144 Berenstain Bears', The - Camping Adventure (Prototype - Jul 15, 1994).gg
+FD14CE00 262144 Kick & Rush (J) [!].gg
+FDC8FC18 524288 Dynamite Headdy (J) [b1].gg
+FDDD8CD9 65536 Battleship (U) [b2].gg
+FDEF9B5A 524288 Mortal Kombat (UE) [b1].gg
+FE12A92F 524288 Mickey Mouse Densetsu no Oukoku (J).gg
+FE140EAA 524288 NFL '95 (Prototype - Aug 25, 1994).gg
+FE7374D2 524288 Bishoujo Senshi Sailor Moon S (J).gg
+FEB16091 524288 Marble Madness (UE) [o1].gg
+FF70A26F 524288 NFL '95 (Prototype - Sep 08, 1994).gg
+FFA447A9 262144 Simpsons, The - Bartman Meets Radioactive Man (U) [!].gg
+FFBF5ABE 262144 Berenstain Bears', The - Camping Adventure (Prototype - Jul 22, 1994).gg
+FFE4ED47 131072 Alien Syndrome (J).gg
+FFF8CC8A 524288 PGA Tour Golf II (UE) [b3].gg
