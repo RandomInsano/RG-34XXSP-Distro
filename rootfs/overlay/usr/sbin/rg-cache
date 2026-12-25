@@ -1,0 +1,159 @@
+#!/bin/sh
+# Space for unpacked games: /games/cache/CONSOLE/GAME/, one folder per game, on the games drive.
+# It may use a share of the whole card, 1/8 unless changed. FAT32 has no quotas, so whatever
+# unpacks a game must call "room" first. Unpack into /games/cache/.new and move the finished
+# folder into place: then a game that is there is always complete, also after a power cut.
+#   rg-cache status                     limit, used and free, in bytes
+#   rg-cache share [2|4|8|16]           show or set the share: 8 is 1/8 of the card
+#   rg-cache room BYTES [KEEP...]       make room, but never remove the games named in KEEP.
+#                                       Prints each game removed. Exit 1: it cannot fit, and
+#                                       nothing was removed
+#   rg-cache played CONSOLE/GAME        call when a game starts
+#   rg-cache drop CONSOLE/GAME          remove one game
+#   rg-cache clean                      remove what a power cut left half done
+#
+# Which games go: as in ZFS's ARC, by how recently and how often they were played.
+#   t1  played on one occasion     t2  favourites: played again later, or unpacked again
+#   b1, b2  names of games removed from t1 and t2; they take no space
+# The oldest of t1 goes first while t1 holds more than p; otherwise the oldest of t2. Unpacking a
+# game from b1 means one-off games went too soon, so p grows; from b2, that favourites did, so it
+# shrinks. All of it is in cache/.plays: p in KiB, then "LIST COUNTED KIB CONSOLE/GAME" with tabs,
+# oldest first. If that file is lost, every game starts again in t1.
+CACHE=/games/cache
+PLAYS=$CACHE/.plays
+SHARE=/etc/rg-cache-share
+SPARE=$((64 * 1024))		# KiB always left free on the drive, for saves
+SLACK=1024			# KiB added to each request: files take up whole clusters
+AGAIN=$((12 * 3600))		# starting a game again counts as another occasion after this many seconds
+
+die() { echo "rg-cache: $1" >&2; exit "${2:-1}"; }
+share() { s=$(cat "$SHARE" 2>/dev/null); case "$s" in 2|4|8|16) echo "$s" ;; *) echo 8 ;; esac; }
+
+# Of the whole card, not only the games drive
+limit_kib() {
+	root=$(readlink -f "/sys/dev/block/$(mountpoint -d /)") && [ -e "$root/partition" ] || die "cannot find the card" 2
+	echo $(($(cat "$(dirname "$root")/size") / 2 / $(share)))
+}
+free_kib() { df -Pk "$CACHE" | awk 'NR == 2 { print $4 }'; }
+
+game_path() {
+	case "/$1/" in */../*|*/./*|*//*|/.*|/*/*/*/*) die "not a game: $1" 64 ;; /*/*/) ;; *) die "not a game: $1" 64 ;; esac
+	[ -d "$CACHE/$1" ] || die "not unpacked: $1"
+}
+
+# Out of sight first: a power cut while deleting must not leave half a game that looks ready
+remove() {
+	rm -rf "$CACHE/.old" && mv "$CACHE/$1" "$CACHE/.old" && rm -rf "$CACHE/.old"
+}
+
+# plan NEED PLAYED [KEEP...]: compares the lists with the folders, notes a game as played, picks
+# games to remove for NEED KiB (0: none) and prints them. Writes the new lists to .plays.new.
+plan() {
+	limit=$(limit_kib) || exit 2
+	free=$(free_kib); [ -n "$free" ] || die "cannot measure the drive" 2
+	need=$1 played=$2; shift 2
+	{
+		cat "$PLAYS" 2>/dev/null
+		[ -z "$played" ] || printf 'played\t%s\n' "$played"
+		for k in "$@"; do printf 'keep\t%s\n' "$k"; done
+		du -k -d 2 "$CACHE"
+	} | awk -F '\t' -v root="$CACHE" -v out="$PLAYS.new" -v limit="$limit" -v free="$free" \
+		-v need="$need" -v spare=$SPARE -v again=$AGAIN -v now="$(date +%s)" '
+	function add(list, counted, kib, game) {
+		n++; L[n] = list; C[n] = counted; K[n] = kib; G[n] = game; at[game] = n
+	}
+	function move(i, list) { add(list, C[i], K[i], G[i]); L[i] = "" }
+	function total(list,  i, s) { for (i = 1; i <= n; i++) if (L[i] == list) s += K[i]; return s + 0 }
+	function oldest(list,  i) { for (i = 1; i <= n; i++) if (L[i] == list && !(G[i] in keep)) return i; return 0 }
+	function forget(list, max,  i, s) {
+		s = total(list)
+		for (i = 1; i <= n && s > max; i++) if (L[i] == list) { s -= K[i]; L[i] = "" }
+	}
+	function step(mine, other) {	# the shorter list of removed games counts for more, up to 10 times
+		return mine <= 0 || other <= mine ? 1 : other > 10 * mine ? 10 : other / mine
+	}
+	$1 == "p" { p = $2 + 0; known = 1; next }
+	$1 ~ /^[tb][12]$/ && NF == 4 { if ($4 in at) L[at[$4]] = ""; add($1, $2 + 0, $3 + 0, $4); next }
+	$1 == "played" { played = $2; next }
+	$1 == "keep" { keep[$2] = 1; next }
+	/^[0-9]/ && $2 == root { used = $1 + 0; next }
+	/^[0-9]/ {
+		g = substr($2, length(root) + 2)
+		if (split(g, part, "/") == 2 && g !~ /^\./ && g !~ /\/\./) { here[g] = $1 + 0; found[++m] = g }
+	}
+	END {
+		if (!known) p = limit / 4
+		for (i = 1; i <= n; i++) if (L[i] ~ /^t/ && !(G[i] in here)) L[i] = ""	# removed by hand
+		for (j = 1; j <= m; j++) {
+			g = found[j]; i = at[g] + 0; was = i ? L[i] : ""
+			if (was ~ /^t/) { K[i] = here[g]; continue }
+			if (was == "b1") p += here[g] * step(total("b1"), total("b2"))
+			if (was == "b2") p -= here[g] * step(total("b2"), total("b1"))
+			if (i) L[i] = ""
+			add(was == "" ? "t1" : "t2", 0, here[g], g)
+		}
+		if (p < 0) p = 0
+		if (p > limit) p = limit
+		if (played in at) {
+			i = at[played]; list = L[i]
+			if (!C[i]) C[i] = now
+			else if (now - C[i] >= again || now < C[i]) { list = "t2"; C[i] = now }
+			move(i, list)
+		}
+		if (need > 0) {
+			# For the limit, and for the space really left on the drive
+			over = used + need - limit
+			if (need + spare - free > over) over = need + spare - free
+			while (over > 0) {
+				i = total("t1") > p ? oldest("t1") : oldest("t2")
+				if (!i) i = oldest("t1")
+				if (!i) i = oldest("t2")
+				if (!i) exit 1
+				over -= K[i]; gone[++r] = G[i]
+				move(i, L[i] == "t1" ? "b1" : "b2")
+			}
+			forget("b1", limit - total("t1"))
+			forget("b2", 2 * limit - total("t1") - total("t2") - total("b1"))
+		}
+		printf "p\t%.0f\n", p > out
+		for (i = 1; i <= n; i++) if (L[i] != "") printf "%s\t%.0f\t%.0f\t%s\n", L[i], C[i], K[i], G[i] > out
+		close(out)
+		for (j = 1; j <= r; j++) print gone[j]	# chosen first, removed after: nothing is lost if it cannot fit
+	}'
+}
+
+room() {
+	case "$1" in ''|*[!0-9]*) die "how many bytes?" 64 ;; esac
+	need=$((($1 + 1023) / 1024 + SLACK)); shift
+	rm -rf "$CACHE/.old"
+	gone=$(plan $need "" "$@") || { r=$?; rm -f "$PLAYS.new"; [ $r = 1 ] && die "not enough room"; exit $r; }
+	while read -r g; do
+		[ -n "$g" ] || continue
+		remove "$g" || die "could not remove $g" 2
+		echo "$g"
+	done <<-END
+		$gone
+	END
+	mv "$PLAYS.new" "$PLAYS"
+}
+
+case "$1" in
+share)
+	[ -n "$2" ] || { share; exit; }
+	case "$2" in 2|4|8|16) echo "$2" > "$SHARE" ;; *) die "the share is 2, 4, 8 or 16" 64 ;; esac
+	exit ;;
+status|room|played|drop|clean) ;;
+*) sed -n '2,14s/^# \{0,1\}//p' "$0"; exit 64 ;;
+esac
+[ -d "$CACHE" ] || die "the games drive is not here" 2
+case "$1" in
+status)
+	limit=$(limit_kib) || exit 2
+	echo "limit $((limit * 1024))"
+	echo "used $(($(du -sk "$CACHE" | cut -f1) * 1024))"
+	echo "free $(($(free_kib) * 1024))" ;;
+room) shift; room "$@" ;;
+played) game_path "$2"; plan 0 "$2" && mv "$PLAYS.new" "$PLAYS" ;;
+drop) game_path "$2"; remove "$2" ;;
+clean) rm -rf "$CACHE/.old" "$CACHE/.new" "$PLAYS.new" ;;
+esac

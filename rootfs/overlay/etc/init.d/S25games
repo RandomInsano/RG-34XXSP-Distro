@@ -3,7 +3,7 @@
 PID=/run/rg-games.pid
 case "$1" in
 start)
-	rg-games prepare
+	rg-games prepare && rg-cache clean
 	rg-games watch </dev/null >/dev/null 2>&1 &
 	echo $! > $PID
 	;;

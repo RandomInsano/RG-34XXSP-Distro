@@ -1,5 +1,6 @@
 #!/bin/sh
-# The games drive: a FAT32 partition filling the rest of the card, for games and saves.
+# The games drive: a FAT32 partition filling the rest of the card, for games, saves
+# and unpacked games (see rg-cache).
 # Two systems must never use one filesystem at once, so either the handheld has it (on /games)
 # or a computer on the USB cable has it. It goes to the computer when the cable is plugged in,
 # and comes back when the computer ejects it or the cable is unplugged.
@@ -77,7 +78,7 @@ mount_games() {
 	mountpoint -q $DIR && return 0
 	mount -t vfat -o noatime,flush,utf8 "$part" $DIR 2>/dev/null || mount -t exfat -o noatime "$part" $DIR 2>/dev/null ||
 		{ say "cannot read the games drive"; return 1; }
-	mkdir -p $DIR/roms/n64 $DIR/saves/n64
+	mkdir -p $DIR/roms/n64 $DIR/saves/n64 $DIR/cache
 }
 
 on_usb() { [ -n "$(cat "$LUN/file" 2>/dev/null)" ]; }
