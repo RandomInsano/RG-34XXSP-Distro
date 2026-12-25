@@ -57,9 +57,10 @@ Each step is one or more commits that pass `ci/check-all.sh`.
    - Buttons: all 17 were pressed and let go. The sticks were not tried, only pressed in.
 
    *Done when* all four work on the handheld and the time to show a picture has been measured.
-3. **Names, library and settings.** Reading game names, `.library` and `frontend.txt`, and choosing the best version
+3. **Names, library and settings.** Done. Reading game names, `.library` and `frontend.txt`, and choosing the best version
    of a game. No hardware. Each parser gets a fuzz target.
-   *Done when* the "reads" and "languages" checks in `test.py` pass.
+   The "reads" and "languages" checks in `test.py` pass. Listing and unpacking archives came along, as a library needs
+   the first. Fuzzing found two mistakes, both fixed; the inputs stay as seeds.
 4. **Drawing.** Shapes, text and pictures, with the benchmark.
    *Done when* the benchmark runs on both machines and the time limits are in `CLAUDE.md`.
 5. **Menus.** Home, console, game, versions, storage, settings and languages, one module each, and the runner for test

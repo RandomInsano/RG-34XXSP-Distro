@@ -1,0 +1,4 @@
+library 1
+F	gb	100	1700000000	roms/gb/A (U).7z
+M	32768	65536	0	A (U) [!].gb
+F	psx	4	5	roms/psx/B (Disc 1).cue

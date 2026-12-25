@@ -13,3 +13,18 @@ pub const EMULATOR_PICTURE_MAX_PIXELS: usize = 1024 * 1024;
 
 /// The most sound kept from one step of an emulator, in samples per side: about a second.
 pub const EMULATOR_SOUND_MAX_SAMPLES: usize = 48_000;
+
+/// The longest tag in a game's name that is still read as one, in bytes with its brackets.
+pub const NAME_TAG_MAX_LENGTH: usize = 47;
+
+/// The highest number a disc can have.
+pub const DISC_MAX_NUMBER: u8 = 30;
+
+/// The most files an archive may have.
+pub const ARCHIVE_MAX_FILES: usize = 100_000;
+
+/// The most memory unpacking may take, in bytes. The handheld has 2 GB.
+pub const ARCHIVE_MAX_MEMORY: usize = 512 * 1024 * 1024;
+
+/// How many folders deep below a console's folder games are looked for.
+pub const GAME_FOLDER_MAX_DEPTH: usize = 3;

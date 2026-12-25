@@ -15,10 +15,19 @@
     )
 )]
 
+pub mod archive;
+pub mod consoles;
 pub mod draw;
+pub mod drive;
+pub mod files;
 pub mod key;
+pub mod library;
 pub mod limits;
+pub mod names;
 pub mod script;
+pub mod settings;
 pub mod sound;
 #[cfg(target_os = "linux")]
 pub mod sys;
+mod test_folder;
+pub mod text;

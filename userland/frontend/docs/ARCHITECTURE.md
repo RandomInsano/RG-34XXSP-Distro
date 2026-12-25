@@ -7,6 +7,13 @@ One crate: a library with everything in it, and a small program that starts it.
 | `key` | The buttons | done |
 | `limits` | Every limit on what is accepted | grows with the rest |
 | `script` | The commands `test.py` gives in place of buttons | parses; nothing runs them yet |
+| `names/` | What a game file's name says: title, languages, kind of version | done |
+| `consoles` | The consoles, their folders and emulators | done |
+| `drive`, `files` | Where things are on the games drive, and writing them safely | done |
+| `archive/` | Listing and unpacking zip, 7z and RAR | done |
+| `library/` | From files on the drive to games and versions, which version is best, what is unpacked | done |
+| `settings/` | Choices and history in `frontend.txt` | done |
+| `text` | Numbers, sizes, and the order of names in a list | done |
 | `menu/` | What each screen shows and does, one module per screen. Never uses `sys/` | planned |
 | `draw/` | Shapes, text and pictures, into memory | pixels only |
 | `sound/` | Resampling the emulators' sound | a test tone only |

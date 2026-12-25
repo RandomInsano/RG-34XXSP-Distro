@@ -6,9 +6,13 @@ description = "Game menus for the Anbernic RG34XX SP"
 license = "MIT OR Apache-2.0"
 publish = false
 
+# Exact versions: each was read before it was first compiled (see CLAUDE.md).
 [dependencies]
+rar-reader = "=0.1.0"
+sevenz-rust2 = { version = "=0.30.0", default-features = false }
+zip = { version = "=9.10.1", default-features = false, features = ["deflate"] }
 
-# The device itself. Exact versions: each was read before it was first compiled (see CLAUDE.md).
+# The device itself.
 [target.'cfg(target_os = "linux")'.dependencies]
 alsa = "=0.12.2"
 drm = "=0.15.0"
