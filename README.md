@@ -87,7 +87,7 @@ It is the program for the built-in screen: pick a console, pick a game, play. It
 - **BIOS files** go in `bios/` on the games drive.
 - **Menu** during a game: save state, load state, quit. Saves are in `saves/CONSOLE/GAME/`. The games' own saves are written every 10 seconds and when you quit. Save states only load in the emulator and version that made them. Nintendo 64 games have none of this: there, Menu quits.
 - **Box art** comes from [libretro-thumbnails](https://github.com/libretro-thumbnails) on GitHub when Wi-Fi is on. That tells GitHub which games you have, and the connection's certificate is not checked (BusyBox cannot). To turn it off: Y, "Download box art over Wi-Fi".
-- **Dates** of save states are missing while the handheld's clock is wrong, which it is after every start: they are numbered instead.
+- **Dates** of save states are missing while the handheld's clock is wrong: they are numbered instead.
 - There is no arcade or Nintendo DS yet.
 
 **Build and test:** see [`userland/frontend/BUILD.md`](userland/frontend/BUILD.md). Put the resulting `frontend/` in `~/rg34xxsp-work/out/` before `./build.sh image`, or in `/opt` on the handheld; the same goes for `n64/`. GitHub Actions checks the code of the menus, but builds neither.

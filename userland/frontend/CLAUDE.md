@@ -22,6 +22,11 @@ and never report a check as passed when it did not run.
 - When a rule can be checked by a tool, add it to `clippy.toml`, the lints in `Cargo.toml` or `ci/check-conventions.sh`.
 - Dependencies: few, and with permissive licences only (`deny.toml`, same list as The Grabbler). ALSA is LGPL and is
   only ever loaded as a shared library.
+- Before compiling a new or updated dependency, check its source without running it: `cargo deny check` after
+  `cargo vendor` into a scratch folder, then read every new `build.rs` and procedural macro, also those of its
+  dependencies. Clippy, `cargo check` and tests all run build scripts, so they come after. Compile it the first time
+  in a sandbox without network. Prefer the library with fewer build scripts, and ask the owner about any that
+  downloads, writes outside `OUT_DIR` or compiles C.
 - `BUILD.md` lists every tool the scripts need. Agents never install tools: if one is missing, stop and point to it.
 
 ## Code structure
@@ -82,8 +87,9 @@ over a connection whose certificate is not checked: treat it as hostile.
 - "Could not read" is not "empty". Never replace settings, history or saves that failed to load.
 - Nothing is written outside its own folder, whatever names an archive contains.
 - Each game runs as a separate program, so that a crash there returns to the menus with the saves intact.
-- The clock is wrong after every start: numbers decide the order of saves, not dates. Code that uses the drive
-  handles it being away.
+- The distribution keeps the clock right; the menus never set it. It can still be wrong if it was never set or its
+  battery ran out, so numbers decide the order of saves, not dates.
+- Code that uses the drive handles it being away.
 
 ## Workflow
 

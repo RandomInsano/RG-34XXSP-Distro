@@ -1,0 +1,76 @@
+# Plan for the menus
+
+A draft. Delete this file when the last step is done; what stays true belongs in `ARCHITECTURE.md`.
+
+What the menus have to do is described by `test.py`, the main `README.md` and the earlier C version (up to commit
+e413575).
+
+**Files on the games drive keep their format:** saves, save states, `frontend.txt` and unpacked games. Someone who
+used the C version loses nothing.
+
+## Libraries
+
+Checked on 2026-12-25, in this order: advisories, licences and origins from the source alone; every build script read
+in full; then clippy and a check build for the handheld in a sandbox without network. None has been linked for the
+handheld or run there yet.
+
+| Job | Choice | Licence | Result |
+|---|---|---|---|
+| Screen | `drm` 0.15 | MIT | works |
+| Buttons | `evdev` 0.13 | Apache-2.0 or MIT | works |
+| Sound | `alsa` 0.12 | Apache-2.0 or MIT | works, but its build script asks `pkg-config` for ALSA, so checking on a Mac needs a stand-in for that (a few lines of shell) |
+| Loading emulators | `libloading` 0.9 | ISC | works. We write the few libretro declarations we need, from `libretro.h` |
+| Fonts | `swash` 0.2 | Apache-2.0 or MIT | works. `ab_glyph` and `fontdue` are out: `ab_glyph` uses `ttf-parser`, which is unmaintained (RUSTSEC-2026-0192); `fontdue` was not checked |
+| PNG and JPEG | `image` 0.25, those two formats only | MIT or Apache-2.0 | works. Resizes too, so no library for that |
+| Save states | `flate2` 1.1 | MIT or Apache-2.0 | works. Same gzip format as before |
+| Zip | `zip` 9.10, deflate only | MIT | works |
+| 7z | `sevenz-rust2` 0.30 | Apache-2.0 | works. Needs Rust 1.93 |
+| RAR | `rar-reader` 0.1 | BSD-2-Clause | works. No dependencies, no `unsafe`, no build script. Its test archives: all 61 files that `bsdtar` also unpacked are identical. Archives in several parts differ, and we have not found out which of the two is wrong |
+| Other system calls | `rustix` 1.1 | includes MIT | works |
+| Downloads | open until step 8 | | `ureq` 3.6 as it comes is out: it brings `aws-lc-sys`, a large C library with a 2,300-line build script, and a licence that is not on our list |
+
+`rars` was dropped unbuilt: 49 crates, one of them unmaintained, where `rar-reader` has none.
+
+No library had a finding that clippy treats as an error. Many `unsafe` blocks have no comment to explain them: 640 in
+`alsa`, 80 in `rustix`, 63 in `evdev`, 53 in `zip`, 37 in `drm`. So `alsa` stays behind a small module of our own.
+
+Shapes, text layout, enlarging the game's picture and resampling its sound are our own code, as they were in C.
+
+## Steps
+
+Each step is one or more commits that pass `ci/check-all.sh`.
+
+1. **Try the libraries.** Checked on the Mac, see above. Left: run the container build and the GitHub job for the
+   first time. The container needs Rust from `rustup` if Ubuntu's own is older than 1.93.
+   *Done when* both have passed.
+2. **Try the hardware.** A small program on the handheld that shows a picture, reacts to buttons, plays a tone and
+   loads one emulator. It is early because it is the part no test on the Mac covers, and it settles what `sys/` looks
+   like.
+   *Done when* all four work on the handheld and the time to show a picture has been measured.
+3. **Names, library and settings.** Reading game names, `.library` and `frontend.txt`, and choosing the best version
+   of a game. No hardware. Each parser gets a fuzz target.
+   *Done when* the "reads" and "languages" checks in `test.py` pass.
+4. **Drawing.** Shapes, text and pictures, with the benchmark.
+   *Done when* the benchmark runs on both machines and the time limits are in `CLAUDE.md`.
+5. **Menus.** Home, console, game, versions, storage, settings and languages, one module each, and the runner for test
+   scripts. The first screenshots are approved here.
+   *Done when* `test.py` passes for everything that needs neither unpacking nor playing.
+6. **Unpacking.** Zip, 7z and RAR on another thread, making room with `rg-cache`, damaged archives, several discs.
+   *Done when* those checks in `test.py` pass, with waits for events in place of fixed times.
+7. **Playing.** The separate program for a game: picture, sound, pause menu, saves and save states. Nintendo 64 games
+   start the program they have now.
+   *Done when* all of `test.py` passes, also on GitHub, and each emulator has run a game on the handheld.
+8. **Box art.** Downloads on another thread. Pictures are decoded in a separate program without root rights, as before.
+   *Done when* covers appear, and a damaged or oversized picture does no harm.
+
+The menus are usable from step 7. Steps 3 and 4 do not depend on step 2, so they can go on while the handheld is not
+at hand.
+
+## Questions for the owner
+
+1. **RAR.** `rar-reader` is a port of the C code the earlier version used (`libarchive`), with the same gaps:
+   encrypted archives, RAR 2 and older, and solid RAR 4 archives beyond their first file. *Recommended:* use it. It
+   is a first release, so a fuzz target of ours covers it.
+2. **Box art certificates.** The C version did not check who sent the pictures. Checking a certificate needs the right
+   date. Keeping the clock right is the distribution's job, so the menus rely on it and never set it. *Recommended:*
+   check certificates, and when that fails because of the date, show no cover and say that the clock is wrong.
