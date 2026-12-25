@@ -75,6 +75,16 @@ ci/build-here.sh opt/frontend/lib --example try-overlay
 ci/try-overlay.sh root@10.34.34.1 /games/roms/n64/GAME.z64
 ```
 
+### Measuring the battery
+
+`examples/measure-battery` compares what a still, a moving and a resting screen take. The handheld stays on its cable, with
+its battery at 85 % or less:
+
+```sh
+ci/build-here.sh opt/frontend/lib --example measure-battery
+ci/measure-battery.sh root@10.34.34.1
+```
+
 ### Everything, with the emulators
 
 In an Ubuntu 26.04 arm64 container, with this folder at `/s` and an output folder at `/out`: `build.sh deps`,

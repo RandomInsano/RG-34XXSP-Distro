@@ -1,8 +1,8 @@
 //! A list, such as the settings, with headings and choices.
 
 use super::super::area::Area;
-use super::super::colour::{BACKGROUND, CARD, CHOSEN, DIM, LIT, TAKEN, TEXT, WHITE, tint};
-use super::super::motion::{Highlight, MAKE_WAY, Part, Topic, Track};
+use super::super::colour::{BACKGROUND, CARD, CHOSEN, DIM, LIT, SOLID, TAKEN, TEXT, WHITE, tint};
+use super::super::motion::{Highlight, MAKE_WAY, Part, Topic, Track, seen};
 use super::super::pixel::Pixel;
 use super::super::text::{Block, Style};
 use super::super::widgets::{MARGIN, PADDING, RADIUS, ROW_GAP, Value};
@@ -25,16 +25,12 @@ impl Tools<'_> {
         let note = self.canvas.paragraph_height(style, NOTE, &view.note);
         let has_note = usize::from(note > 0);
         let heads = headings(&view.rows);
-        let gap = |place| if place == 0 { 0 } else { ROW_GAP };
-        let above = |heading: &Option<_>| heading.map_or(0, |_| HEADING);
-        let sizes = heads.iter().enumerate();
-        let sizes = sizes.map(|(place, heading)| (gap(place) + above(heading), ROW_HEIGHT));
-        let sizes = sizes.chain((0..has_note).map(|_| (10, note)));
+        let sizes = sizes(&heads).chain((0..has_note).map(|_| (10, note)));
         // The last row brings the note into view.
         let is_last = view.focus + 1 >= view.rows.len();
-        let focus = view.focus + if is_last { has_note } else { 0 };
+        let focus = view.focus + has_note * usize::from(is_last);
         let mut list = self.list(area, sizes, focus);
-        list.make_way(self, view.rows.iter().map(|row| &*row.row.label));
+        let arrived = list.make_way(self, view.rows.iter().map(|row| &*row.row.label));
         let highlight = self.highlight(Part::Rows, (&list, view.rows.len()), view.focus);
         self.canvas.clip(Area::new(0, top, MAIN.w, area.h));
         let cards = list.seen().filter(|(place, _)| *place < view.rows.len());
@@ -43,6 +39,7 @@ impl Tools<'_> {
             if let Some(row) = view.rows.get(place) {
                 self.group(heads.get(place).copied().flatten(), item.y);
                 self.list_row((place, row), item, &highlight);
+                self.cover(item, arrived.get(place));
             } else {
                 let at = (MARGIN, item.y);
                 self.canvas.paragraph(at, style, NOTE, &view.note);
@@ -50,6 +47,14 @@ impl Tools<'_> {
         }
         list.fade(self.canvas);
         self.canvas.clip(MAIN);
+    }
+
+    /// A row that has just come fades in.
+    fn cover(&mut self, row: Area, arrived: Option<&f32>) {
+        if let Some(far) = arrived.filter(|far| **far < 1.0) {
+            let opacity = SOLID - seen(0.0, *far);
+            self.canvas.fill(row, BACKGROUND, opacity);
+        }
     }
 
     /// The heading above a row, if it starts a group.
@@ -89,7 +94,7 @@ impl Tools<'_> {
         let (name, value) = (&row.row.label, &row.row.value);
         let fresh = self.motion.words(Topic::Value(place), (name, value));
         let under = if has_focus {
-            LIT
+            highlight.colour
         } else {
             card(row.look).unwrap_or(BACKGROUND)
         };
@@ -108,6 +113,14 @@ fn card(look: Look) -> Option<Pixel> {
         Look::Plain | Look::Off => None,
         Look::On => Some(CHOSEN),
     }
+}
+
+/// The space above each row, and its height.
+fn sizes(heads: &[Option<&str>]) -> impl Iterator<Item = (i32, i32)> {
+    heads.iter().enumerate().map(|(place, heading)| {
+        let gap = if place == 0 { 0 } else { ROW_GAP };
+        (gap + heading.map_or(0, |_| HEADING), ROW_HEIGHT)
+    })
 }
 
 /// The heading above each row, where a new group starts.

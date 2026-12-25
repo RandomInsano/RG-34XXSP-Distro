@@ -134,7 +134,7 @@ impl Tools<'_> {
             let place = number(key);
             if hit == Some(key) {
                 let card = if highlight.is_at(place) {
-                    LIT
+                    highlight.colour
                 } else {
                     card(place).unwrap_or(CARD)
                 };

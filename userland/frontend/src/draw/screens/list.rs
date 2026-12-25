@@ -10,6 +10,8 @@ use super::Tools;
 const PEEK: i32 = 36;
 /// The focus is drawn a little outside its item.
 const EDGE: i32 = 4;
+/// How far below its place an item comes from.
+const BELOW: f32 = 14.0;
 
 /// Where the items of a list are.
 pub(super) struct List {
@@ -49,19 +51,28 @@ impl Tools<'_> {
 }
 
 impl List {
-    /// Items that have a name make way when others come or go.
+    /// Items that have a name make way when others come or go. Says how far each is that has just come, from 0 to 1.
     pub(super) fn make_way<'a>(
         &mut self,
         tools: &mut Tools<'_>,
         names: impl Iterator<Item = &'a str>,
-    ) {
+    ) -> Vec<f32> {
+        let is_old = tools.motion.knows(|track| matches!(track, Track::Row(..)));
         let mut before = std::collections::HashMap::new();
+        let mut arrived = Vec::new();
         for (item, name) in self.items.iter_mut().zip(names) {
             let same = before.entry(name).or_insert(0_usize);
             let track = Track::Row(name.to_owned(), *same);
             *same += 1;
-            item.y = tools.motion.slide(track, item.y, MAKE_WAY);
+            if is_old {
+                tools.motion.arrive(&track);
+            }
+            let far = tools.motion.arrived(&track);
+            arrived.push(far);
+            let below = (BELOW * (1.0 - far)).round() as i32;
+            item.y = tools.motion.slide(track, item.y, MAKE_WAY) + below;
         }
+        arrived
     }
 
     /// Places items with these heights, each with a space above it, so that the one with the focus can be seen.

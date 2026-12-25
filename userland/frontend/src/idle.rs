@@ -1,0 +1,237 @@
+//! What happens when the handheld is left alone: its screen rests, and later it goes to sleep. The menus and a paused game
+//! both do that. Knows neither the screen nor the clock.
+
+use std::time::Duration;
+
+use crate::date;
+use crate::key::Key;
+use crate::timer::Timer;
+
+/// How long nobody has to press a button until the handheld goes to sleep.
+pub const SLEEP_AFTER: Duration = Duration::from_secs(10 * 60);
+
+/// What is due because nobody has pressed a button.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Due {
+    /// The screen goes dark, but for the time and the battery.
+    Rest,
+    /// The handheld goes to sleep, unless something speaks against it. Then this comes again after the same time.
+    Sleep,
+}
+
+/// How long the handheld has been left alone.
+#[derive(Clone, Debug)]
+pub struct Idle {
+    untouched: Timer<Due>,
+    /// How long until the screen rests, or no time at all if it never does.
+    rest_after: Duration,
+    is_resting: bool,
+}
+
+impl Default for Idle {
+    fn default() -> Self {
+        Self::new(Duration::ZERO)
+    }
+}
+
+impl Idle {
+    /// Left alone since the start. The screen rests after this long; no time at all means never.
+    #[must_use]
+    pub fn new(rest_after: Duration) -> Self {
+        let mut untouched = Timer::new();
+        untouched.every(SLEEP_AFTER, Due::Sleep, Duration::ZERO);
+        untouched.every(rest_after, Due::Rest, Duration::ZERO);
+        untouched.run(Duration::ZERO);
+        Self {
+            untouched,
+            rest_after,
+            is_resting: false,
+        }
+    }
+
+    /// Changes how long until the screen rests.
+    pub fn rest_after(&mut self, after: Duration, now: Duration) {
+        if self.rest_after != after {
+            self.rest_after = after;
+            self.untouched.every(after, Due::Rest, now);
+        }
+    }
+
+    /// Something that nobody has to press buttons for goes on, such as a game: that is not being left alone.
+    pub fn is_busy(&mut self, now: Duration) {
+        self.untouched.stop(now);
+        self.untouched.restart(now);
+        self.is_resting = false;
+    }
+
+    /// A button was pressed. When the screen rests, that only wakes it, and the answer is true.
+    pub fn touch(&mut self, now: Duration) -> bool {
+        self.untouched.restart(now);
+        std::mem::take(&mut self.is_resting)
+    }
+
+    /// Whether this button does nothing now: not every one ends the screen's rest, and the others do not put sleep off.
+    #[must_use]
+    pub const fn ignores(&self, key: Key) -> bool {
+        self.is_resting && !key.ends_rest()
+    }
+
+    /// What is due now, each once.
+    pub fn take_due(&mut self, now: Duration) -> Option<Due> {
+        self.untouched.run(now);
+        let due = self.untouched.take_due(now)?;
+        self.is_resting |= due == Due::Rest;
+        Some(due)
+    }
+
+    /// Whether the screen rests.
+    #[must_use]
+    pub const fn is_resting(&self) -> bool {
+        self.is_resting
+    }
+
+    /// How long until something is due.
+    #[must_use]
+    pub fn wait(&self, now: Duration) -> Option<Duration> {
+        self.untouched.wait(now)
+    }
+}
+
+/// What the resting screen shows.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RestView {
+    /// `9:05`.
+    pub time: String,
+    /// `AM` or `PM`.
+    pub half: &'static str,
+    /// `Friday, December 25`.
+    pub day: String,
+    /// The battery's level in percent, if there is one.
+    pub battery: Option<u8>,
+}
+
+/// The resting screen. It only changes with the minute, so that it is hardly ever drawn.
+#[derive(Clone, Debug, Default)]
+pub struct RestFace {
+    shown: Option<(u64, RestView)>,
+}
+
+impl RestFace {
+    /// Looks at the time, in seconds since 1970. Says whether there is something else to show.
+    pub fn look(&mut self, now: u64, battery: Option<u8>) -> bool {
+        let minute = now / 60;
+        if self.shown.as_ref().is_some_and(|(of, _)| *of == minute) {
+            return false;
+        }
+        let (time, half) = date::clock(now);
+        let day = date::day(now);
+        let view = RestView {
+            time,
+            half,
+            day,
+            battery,
+        };
+        self.shown = Some((minute, view));
+        true
+    }
+
+    /// What to show, once the time is known.
+    #[must_use]
+    pub fn view(&self) -> Option<&RestView> {
+        self.shown.as_ref().map(|(_, view)| view)
+    }
+
+    /// The screen rests no more: the next time starts afresh.
+    pub fn forget(&mut self) {
+        self.shown = None;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const fn at(seconds: u64) -> Duration {
+        Duration::from_secs(seconds)
+    }
+
+    fn idle() -> Idle {
+        let mut idle = Idle::new(at(120));
+        assert_eq!(idle.take_due(at(0)), None);
+        idle
+    }
+
+    #[test]
+    fn it_rests_and_then_sleeps_and_the_press_that_wakes_it_does_nothing_else() {
+        let mut idle = idle();
+        assert!(!idle.touch(at(100)));
+        assert_eq!(idle.take_due(at(219)), None);
+        assert_eq!(idle.take_due(at(220)), Some(Due::Rest));
+        assert!(idle.is_resting() && idle.touch(at(230)));
+        assert!(!idle.is_resting() && !idle.touch(at(231)));
+        assert_eq!(idle.take_due(at(351)), Some(Due::Rest));
+        let mut due = Vec::new();
+        for second in 352..=831 {
+            due.extend(idle.take_due(at(second)));
+        }
+        assert_eq!(due.last(), Some(&Due::Sleep));
+        assert!(due.iter().rev().skip(1).all(|due| *due == Due::Rest));
+    }
+
+    #[test]
+    fn the_shoulder_buttons_the_sticks_and_power_do_not_end_the_rest() {
+        let mut idle = idle();
+        assert!(!idle.ignores(Key::L1));
+        assert_eq!(idle.take_due(at(120)), Some(Due::Rest));
+        for key in [Key::L1, Key::R2, Key::L3, Key::Power] {
+            assert!(idle.ignores(key), "{key:?}");
+        }
+        for key in [
+            Key::Down,
+            Key::A,
+            Key::Y,
+            Key::Start,
+            Key::Select,
+            Key::Menu,
+        ] {
+            assert!(!idle.ignores(key), "{key:?}");
+        }
+    }
+
+    #[test]
+    fn a_screen_that_never_rests_still_sleeps() {
+        let mut idle = idle();
+        idle.rest_after(at(0), at(60));
+        assert_eq!(idle.take_due(at(599)), None);
+        assert_eq!(idle.take_due(at(600)), Some(Due::Sleep));
+        assert!(!idle.is_resting());
+    }
+
+    #[test]
+    fn a_game_that_is_played_is_not_left_alone() {
+        let mut idle = idle();
+        for minute in 1..60 {
+            idle.is_busy(at(minute * 60));
+            assert_eq!(idle.wait(at(minute * 60)), None);
+        }
+        assert_eq!(idle.take_due(at(3600)), None);
+        assert_eq!(idle.take_due(at(3719)), None);
+        assert_eq!(idle.take_due(at(3720)), Some(Due::Rest));
+    }
+
+    #[test]
+    fn the_resting_screen_changes_only_with_the_minute() {
+        let mut face = RestFace::default();
+        assert_eq!(face.view(), None);
+        // 24 December 2026, 14:30.
+        assert!(face.look(1_798_122_600, Some(72)));
+        let first = face.view().unwrap().clone();
+        assert_eq!((&*first.time, first.half), ("2:30", "PM"));
+        assert_eq!(first.day, "Thursday, December 24");
+        assert!(!face.look(1_798_122_659, Some(71)));
+        assert_eq!(face.view(), Some(&first));
+        assert!(face.look(1_798_122_660, Some(71)));
+        let next = face.view().unwrap();
+        assert_eq!((&*next.time, next.battery), ("2:31", Some(71)));
+    }
+}

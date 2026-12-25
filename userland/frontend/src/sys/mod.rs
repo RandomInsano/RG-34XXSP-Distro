@@ -5,6 +5,8 @@ pub mod awake;
 #[cfg(target_os = "linux")]
 pub mod background;
 #[cfg(target_os = "linux")]
+pub mod backlight;
+#[cfg(target_os = "linux")]
 pub mod battery;
 #[cfg(target_os = "linux")]
 pub mod buttons;

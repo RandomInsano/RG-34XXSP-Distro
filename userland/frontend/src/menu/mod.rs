@@ -2,6 +2,7 @@
 //! a [`View`] and [`Request`]s come out.
 
 use std::collections::HashSet;
+use std::time::Duration;
 
 mod console;
 mod discs;
@@ -199,6 +200,23 @@ impl Menus {
         self.world.preferences.downloads_covers
     }
 
+    /// How long until the screen rests when nobody presses a button. No time at all: never.
+    #[must_use]
+    pub fn rest_after(&self) -> Duration {
+        self.world.preferences.rest_after.duration()
+    }
+
+    /// The battery's level in percent, if there is one.
+    #[must_use]
+    pub const fn battery(&self) -> Option<u8> {
+        self.world.battery
+    }
+
+    /// The screen rests now. The power menu does not wait for that to end.
+    pub const fn rest(&mut self) {
+        self.power = None;
+    }
+
     /// Whether something is being unpacked.
     #[must_use]
     pub const fn is_unpacking(&self) -> bool {
@@ -315,11 +333,11 @@ impl Menus {
     /// Takes in something that happened outside.
     pub fn handle(&mut self, event: Event) {
         let world = &mut self.world;
-        let has_new_games = matches!(event, Event::Library(_));
         match event {
             Event::Library(contents) => {
                 world.library_seen(*contents);
                 self.resume();
+                self.search_again();
             }
             Event::LibraryIsComplete => {
                 world.knowledge = Knowledge::Complete;
@@ -337,12 +355,17 @@ impl Menus {
                 want.iter().for_each(|want| self.unpacked(want));
             }
             Event::GameEnded(game, result) => self.game_ended(game, result),
+            Event::Checking(check, percent) => world.checking = Some((check, percent)),
             Event::Checked(check, copy) => world.checked(check, copy),
             Event::Drive(state) => world.drive = state,
             Event::Battery(level) => world.battery = level,
         }
-        if has_new_games && matches!(self.screens.last(), Some(Screen::Search(_))) {
-            self.arrive();
+    }
+
+    /// There are other games than when the user searched.
+    fn search_again(&mut self) {
+        if let Some(Screen::Search(search)) = self.screens.last_mut() {
+            search.look(&self.world);
         }
     }
 

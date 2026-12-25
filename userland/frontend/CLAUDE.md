@@ -4,7 +4,7 @@ The game menus for the RG34XX SP: pick a console, pick a game, play it in a libr
 project inside the distribution's repository, licensed MIT OR Apache-2.0. The emulators keep their own licences.
 
 **Not built yet:** Wi-Fi, clock and brightness (step 9 of `docs/PLAN.md`). **Never tried:** real games in the
-libretro emulators, the sticks, and box art over the handheld's own Wi-Fi. Remove an item when it is done, and never report a check as passed when it did not run.
+libretro emulators, the sticks, box art over the handheld's own Wi-Fi, and falling asleep by itself on the battery. Remove an item when it is done, and never report a check as passed when it did not run.
 
 ## Checks
 
@@ -72,10 +72,12 @@ libretro emulators, the sticks, and box art over the handheld's own Wi-Fi. Remov
   time. Enlarging a game's picture takes at most 3 ms and copying it to the screen 2 ms; the emulator needs the rest.
 - Never block drawing or a running game: card access, network and other programs belong on another thread.
 - Do nothing when idle: redraw only what changed, and sleep until a button press or an event.
+  Only the highlight's glow goes on, until the screen rests.
 - Nothing allocates per frame while a game runs. Elsewhere `Vec` and `String` are fine.
 - Store each piece of state once, in the clearest form. Drawing and the emulator loop read stored values and never
   parse again.
-- Judge battery use by processor time and wake-ups: `battery/current_now` only reads while charging.
+- Judge battery use with `ci/measure-battery.sh`: `battery/current_now` only reads while charging, reads too much, and
+  says nothing above about 85 % charge, when the charger slows down by itself. Processor time shows where to look.
 
 ## Bad input and failures
 

@@ -107,6 +107,8 @@ pub enum Event {
     GameEnded(GameId, Result<(), Trouble>),
     /// A game was looked up in the lists of known copies. None if that could not be done.
     Checked(Check, Option<Finding>),
+    /// This many percent of a game have been read to find that out.
+    Checking(Check, u8),
     /// Where the games drive is now.
     Drive(DriveState),
     /// The battery's level in percent.

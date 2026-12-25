@@ -19,6 +19,9 @@ One crate: a library with everything in it, and a small program that starts it.
 | `power` | The power menu, for the menus and for games | done |
 | `covers/` | Which picture of a collection belongs to a game, and making a tile of it in a program without rights | done |
 | `settings/` | Choices and history in `frontend.txt` | done |
+| `timer` | How long something went on, and what is due every so often: when nobody presses a button, and later the time played | done; play time is not kept yet |
+| `idle` | When the screen rests and when the handheld sleeps, for the menus and a paused game | done; falling asleep by itself was never tried on the battery |
+| `date` | The time and the date as text | done |
 | `text` | Numbers, sizes, and the order of names in a list | done |
 | `menu/` | What each screen shows and does, one module per screen. Button presses and events go in; a view, as plain data, and requests come out. Never uses `sys/` | done, but for Wi-Fi, clock and brightness |
 | `saves` | Save states: their names, and which there are | done |
@@ -91,7 +94,16 @@ checks, and that `menu/` stays away from the device.
 - A save state is written when the user asks, when they save and quit, and when the handheld switches off. The last two
   replace each other. A save that cannot be read stops the game from starting, as playing on would replace it.
 - Things that move (`draw/motion`) remember where they were, and a painter says when it has to paint again. When nothing
-  moves, nothing is painted. The design's endless glow of the highlight is left out for that reason.
+  moves, nothing is painted. The highlight's endless glow is the exception: 20 pictures a second, until the screen rests.
+- Left alone, the screen rests (`idle`, `draw/resting`): the light goes down to a quarter, and only the time and the battery
+  are shown, painted again when the minute changes. Two minutes at first; a setting changes that. A game that is played is
+  never left alone, a paused one is. The shoulder buttons, the sticks and the power button do not end the rest, as they
+  are easily pressed by accident; any other button does, and does nothing else.
+  - After ten minutes the handheld goes to sleep, but not on a cable, nor while a game is unpacked. Its hardware
+    decides what ends that: the power button, the lid or a cable. The gamepad's buttons are read by asking them, which nothing does then.
+  - `/run/rg-backlight` holds the light from before, so that a crash or switching off does not keep the low one.
+- `timer` knows no clock and nothing about what it is for. It can stop and go on, so it can also count how long a game is
+  played without its pauses.
 - While the menus run, the power button is theirs alone: `sys/buttons` takes it from the rest of the system. Without them,
   the system switches off when it is pressed, as it always did. The first press after sleep only wakes the handheld
   (`sys/awake`).

@@ -7,7 +7,7 @@ use std::thread;
 use std::time::Duration;
 
 use super::pictures::load;
-use super::{App, Display, Ending, Message};
+use super::{App, Display, Ending, Light, Message};
 use crate::draw::canvas::Canvas;
 use crate::menu::request::{DriveState, Event};
 use crate::script::{Command, Commands, save_screenshot};
@@ -32,6 +32,12 @@ impl Display for NoScreen {
         Ok(())
     }
 
+    fn light(&mut self, _: Light) {}
+
+    fn may_sleep(&self) -> bool {
+        true
+    }
+
     fn sleep(&mut self) {}
 
     fn switch_off(&mut self) -> io::Result<()> {
@@ -44,7 +50,6 @@ const GLANCE: Duration = Duration::from_millis(1);
 
 pub(super) fn run(setup: Setup) -> io::Result<()> {
     let mut app = App::new(setup);
-    let mut time = Duration::ZERO;
     let battery = Event::Battery(app.setup.battery);
     app.event(battery, &mut NoScreen)?;
     app.event(Event::Drive(DriveState::Here), &mut NoScreen)?;
@@ -58,13 +63,13 @@ pub(super) fn run(setup: Setup) -> io::Result<()> {
             Command::Press(key) => app.press(key, &mut NoScreen)?,
             Command::Hold(key, duration) => {
                 app.press(key, &mut NoScreen)?;
-                time = time.saturating_add(duration);
+                app.pass(duration)?;
             }
-            Command::Wait(duration) => time = time.saturating_add(duration),
+            Command::Wait(duration) => app.pass(duration)?,
             Command::Settle => app.settle()?,
             Command::TakeScreenshot(name) => {
                 app.load_pictures();
-                app.paint(time);
+                app.paint();
                 save_screenshot(&app.setup, &name, &app.canvas)?;
             }
         }
@@ -76,6 +81,12 @@ pub(super) fn run(setup: Setup) -> io::Result<()> {
 }
 
 impl App {
+    /// Lets time pass.
+    fn pass(&mut self, duration: Duration) -> io::Result<()> {
+        self.set_time(self.now.saturating_add(duration));
+        self.look_after_itself(&mut NoScreen)
+    }
+
     /// Waits until nothing goes on in the background, also not what the menus want done because of it.
     fn settle(&mut self) -> io::Result<()> {
         loop {

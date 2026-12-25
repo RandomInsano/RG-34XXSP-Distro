@@ -2,6 +2,7 @@
 
 use std::ffi::OsString;
 use std::path::PathBuf;
+use std::time::Duration;
 
 use crate::power::Off;
 
@@ -24,12 +25,14 @@ pub struct Session {
     pub disc: u8,
     /// Width of the picture divided by its height, in thousandths, if the emulator does not say.
     pub shape: u32,
+    /// How long until the screen rests while the game is paused. No time at all: never.
+    pub rest_after: Duration,
 }
 
 impl Session {
     /// The arguments for the program.
     #[must_use]
-    pub fn to_arguments(&self) -> [OsString; 8] {
+    pub fn to_arguments(&self) -> [OsString; 9] {
         let state = self.state.clone().unwrap_or_default();
         [
             self.emulator.clone().into(),
@@ -40,14 +43,25 @@ impl Session {
             state.into(),
             self.disc.to_string().into(),
             self.shape.to_string().into(),
+            self.rest_after.as_secs().to_string().into(),
         ]
     }
 
     /// From the arguments of the program. `None` if they are not [`Self::to_arguments`].
     #[must_use]
     pub fn from_arguments(arguments: Vec<OsString>) -> Option<Self> {
-        let arguments: [OsString; 8] = arguments.try_into().ok()?;
-        let [emulator, file, saves, version, title, state, disc, shape] = arguments;
+        let arguments: [OsString; 9] = arguments.try_into().ok()?;
+        let [
+            emulator,
+            file,
+            saves,
+            version,
+            title,
+            state,
+            disc,
+            shape,
+            rest,
+        ] = arguments;
         Some(Self {
             emulator: emulator.into_string().ok()?,
             file: file.into(),
@@ -57,6 +71,7 @@ impl Session {
             state: Some(state.into()).filter(|state: &PathBuf| !state.as_os_str().is_empty()),
             disc: disc.to_str()?.parse().ok()?,
             shape: shape.to_str()?.parse().ok()?,
+            rest_after: Duration::from_secs(rest.to_str()?.parse().ok()?),
         })
     }
 }
@@ -171,6 +186,7 @@ mod tests {
             state: None,
             disc: 2,
             shape: 1111,
+            rest_after: Duration::from_secs(120),
         };
         let there = |session: &Session| Session::from_arguments(session.to_arguments().to_vec());
         assert_eq!(there(&session).as_ref(), Some(&session));

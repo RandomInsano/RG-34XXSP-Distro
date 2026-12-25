@@ -191,7 +191,7 @@ def names():
 
 def looking_around():
     check("starts and stops", run("shot=01-home DOWN shot=02-home-down X shot=03-storage-empty B Y shot=04-settings "
-                                  "DOWN DOWN DOWN DOWN DOWN DOWN shot=05-settings-end"))
+                                  "DOWN DOWN DOWN DOWN DOWN DOWN DOWN shot=05-settings-end"))
     library = read("/roms/.library")
     is_right = library.startswith("library 1\n") and "Test Card (U) (V1.1) [!].gb" in library
     check("the library is remembered", is_right and "read me" not in library and "._" not in library, library[:400])
@@ -277,6 +277,18 @@ def power_menu():
     run("shot=123-home-again")
 
 
+def left_alone():
+    """The screen rests after two minutes, and the handheld goes to sleep after ten."""
+    minute = " wait=60000"
+    run("DOWN shot=130-touched wait=60000 wait=59000 shot=131-not-resting-yet wait=1000 shot=132-resting L1 "
+        "POWER wait=1000 shot=142-still-resting DOWN shot=133-only-awake" + 10 * minute + " shot=134-after-sleep")
+    run("wait=60000 wait=60000 shot=135-resting-battery-low", battery=15)
+    run("A A A hold=RIGHT=200" + 3 * minute + " shot=136-played-is-not-alone MENU" + 2 * minute
+        + " shot=137-paused-rests R1 POWER shot=143-paused-still-rests DOWN shot=138-still-paused" + 10 * minute + " settle shot=139-paused-slept DOWN DOWN DOWN DOWN A")
+    run("Y DOWN LEFT shot=140-never-rests" + 9 * minute + " shot=141-never-rested RIGHT")
+    check("when the screen rests can be set", "setting\trest-minutes\t2\n" in settings(), settings())
+
+
 def power_menu_while_unpacking():
     shutil.rmtree(CACHE + "/psx", ignore_errors=True)
     run("DOWN RIGHT DOWN A A A POWER shot=124-power-unpacking DOWN DOWN A")
@@ -342,7 +354,7 @@ def failures_to_unpack():
 def storage_and_settings():
     run("X shot=70-storage X shot=71-remove DOWN A shot=72-removed settle B shot=73-home")
     check("a removed game is gone", "snes/Evil" not in unpacked(), unpacked())
-    run("Y shot=80-settings DOWN DOWN RIGHT shot=81-more-space settle")
+    run("Y shot=80-settings DOWN DOWN DOWN RIGHT shot=81-more-space settle")
     with open(TOP + "/share") as file:
         check("the share of the card can be set", file.read().strip() == "4", os.listdir(TOP))
     run("DOWN DOWN A Y shot=82-languages X shot=83-all-languages B shot=84-all-games")
@@ -385,7 +397,7 @@ def main():
     build()
     make_games()
     make_storage_tool()
-    for part in (names, looking_around, a_zip, versions, emulators, playing, switching_off, power_menu, known_copies,
+    for part in (names, looking_around, a_zip, versions, emulators, playing, switching_off, power_menu, left_alone, known_copies,
                  games_that_do_not_start, discs, making_room, failures_to_unpack,
                  storage_and_settings, box_art, power_menu_while_unpacking, games_that_are_gone, screens):
         part()

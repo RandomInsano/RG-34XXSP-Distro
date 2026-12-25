@@ -9,7 +9,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use super::company::{self, News};
-use super::{App, Display, Ending, Message, pictures};
+use super::{App, Display, Ending, Light, Message, pictures};
 use crate::draw::canvas::Canvas;
 use crate::draw::shelf::Art;
 use crate::drive::Drive;
@@ -18,9 +18,9 @@ use crate::menu::request::{DriveState, Event};
 use crate::player::link::Signal;
 use crate::setup::Setup;
 use crate::sys::awake::Awake;
-use crate::sys::battery;
 use crate::sys::buttons::{Buttons, Change};
 use crate::sys::screen::Screen;
+use crate::sys::{backlight, battery};
 
 /// How often the battery and the drive are looked at, and the time on the screen.
 const GLANCE: Duration = Duration::from_secs(2);
@@ -94,12 +94,22 @@ impl Display for OwnScreen {
 
     fn take_back(&mut self) -> io::Result<()> {
         self.screen = Some(open_screen()?);
+        // The game may have ended in the middle of its rest.
+        set_light(Light::Full);
         *lock(&self.listener) = Listener::Menus;
         Ok(())
     }
 
     fn show(&mut self, canvas: &Canvas) -> io::Result<()> {
         self.put_up(canvas)
+    }
+
+    fn light(&mut self, light: Light) {
+        set_light(light);
+    }
+
+    fn may_sleep(&self) -> bool {
+        !battery::is_on_cable()
     }
 
     fn sleep(&mut self) {
@@ -114,6 +124,17 @@ impl Display for OwnScreen {
         loop {
             thread::park();
         }
+    }
+}
+
+/// Without it, all still works.
+fn set_light(light: Light) {
+    let result = match light {
+        Light::Full => backlight::restore(),
+        Light::Low => backlight::dim(),
+    };
+    if let Err(error) = result {
+        eprintln!("rg-front: the light: {error}");
     }
 }
 
@@ -162,6 +183,7 @@ pub(super) fn run(setup: Setup) -> io::Result<()> {
         screen: Some(open_screen()?),
         listener: Arc::new(Mutex::new(Listener::Menus)),
     };
+    set_light(Light::Full);
     let mut app = App::new(setup);
     let (sender, messages) = (app.sender.clone(), app.sender.clone());
     let (drive, art_drive) = (app.setup.drive.clone(), app.setup.drive.clone());
@@ -183,37 +205,52 @@ pub(super) fn run(setup: Setup) -> io::Result<()> {
     let start = Instant::now();
     let mut held = Held::default();
     loop {
-        app.show(&mut screen, start, &wanted)?;
+        app.set_time(start.elapsed());
+        app.look_after_itself(&mut screen)?;
+        app.show(&mut screen, &wanted)?;
         app.wait(&mut screen, start, &mut held)?;
     }
 }
 
 impl App {
-    fn show(
-        &mut self,
-        screen: &mut OwnScreen,
-        start: Instant,
-        wanted: &Sender<Art>,
-    ) -> io::Result<()> {
-        for art in self.missing_pictures() {
-            let _ = wanted.send(art);
+    fn show(&mut self, screen: &mut OwnScreen, wanted: &Sender<Art>) -> io::Result<()> {
+        if !self.idle.is_resting() {
+            for art in self.missing_pictures() {
+                let _ = wanted.send(art);
+            }
         }
-        if self.paint(start.elapsed()) {
+        if self.paint() {
             screen.put_up(&self.canvas)?;
+            if self.idle.is_resting() && self.paint_at.is_none() {
+                screen.light(Light::Low);
+            }
         }
         Ok(())
     }
 
+    /// How long nothing has to be done, unless something happens.
+    fn rest_of_wait(&self, start: Instant, held: &Held) -> Duration {
+        let now = start.elapsed();
+        let moves = self.paint_at.map(|at| at.saturating_sub(now));
+        // The time stands on the resting screen, and saves are so many minutes old.
+        let clock = if self.idle.is_resting() {
+            self.setup.until_minute()
+        } else {
+            GLANCE
+        };
+        let waits = [moves, held.wait(), self.idle.wait(now)];
+        waits.into_iter().flatten().fold(clock, Duration::min)
+    }
+
     /// Sleeps until something happens, and takes it in with everything else that has happened by then.
     fn wait(&mut self, screen: &mut OwnScreen, start: Instant, held: &mut Held) -> io::Result<()> {
-        let moves = self.paint_at.map(|at| at.saturating_sub(start.elapsed()));
-        let waits = [Some(GLANCE), moves, held.wait()];
-        let wait = waits.into_iter().flatten().min().unwrap_or(GLANCE);
+        let wait = self.rest_of_wait(start, held);
         let mut next = match self.messages.recv_timeout(wait) {
             Ok(message) => Some(message),
             Err(RecvTimeoutError::Timeout) => None,
             Err(RecvTimeoutError::Disconnected) => return Err(io::ErrorKind::BrokenPipe.into()),
         };
+        self.set_time(start.elapsed());
         self.menus.set_time(self.setup.now());
         while let Some(message) = next {
             self.take(message, screen, held)?;
@@ -232,6 +269,10 @@ impl App {
         held: &mut Held,
     ) -> io::Result<()> {
         match message {
+            // A button that wakes the screen does nothing else, also when it is held.
+            Message::Button(_, Action::Pressed) if self.idle.is_resting() => {
+                self.wake(screen);
+            }
             Message::Button(key, action) => {
                 held.change(key, action);
                 if action == Action::Pressed {

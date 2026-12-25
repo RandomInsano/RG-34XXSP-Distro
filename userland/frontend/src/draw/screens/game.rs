@@ -5,7 +5,7 @@ use std::time::Duration;
 use super::super::area::Area;
 use super::super::colour::{BACKGROUND, CARD, DIM, LIT, SOLID, TEXT, WARNING, tint};
 use super::super::marks::{Mark, SIZE};
-use super::super::motion::{FILL, MAKE_WAY, Part, Topic, Track, seen};
+use super::super::motion::{Curve, FILL, Part, Topic, Track, seen};
 use super::super::text::{Block, Style};
 use super::super::widgets::{Colours, MARGIN, PADDING, ROW_GAP, Value};
 use super::tile::SIDE;
@@ -19,6 +19,8 @@ const GAP: i32 = 12;
 const ROW_HEIGHT: i32 = 48;
 /// Something that was not there before.
 const APPEARS: Duration = Duration::from_millis(260);
+/// What can be done makes way for what stands above it.
+const MAKES_WAY: (Duration, Curve) = (Duration::from_millis(220), Curve::Swift);
 /// From an hourglass to a question mark and back.
 const WONDERS: Duration = Duration::from_millis(3200);
 const SMALL: Block = Block {
@@ -67,25 +69,21 @@ impl Tools<'_> {
 
     /// Says whether the game is a known copy, after the version or below it. Gives where that ends.
     fn copy(&mut self, view: &GameView, y: i32) -> i32 {
-        let shown = view.copy.map(|copy| (copy, view.progress.is_none()));
-        let context = format!("{} {}", view.tile.game, view.version);
-        let fresh = self
-            .motion
-            .fresh(Topic::Copy, (&context, &format!("{shown:?}")), APPEARS);
-        let Some((copy, has_mark)) = shown else {
-            return y;
-        };
+        let fresh = self.copy_changed(view);
+        let Some(copy) = view.copy else { return y };
         let colour = if copy == CopyView::Is(Finding::Bad) {
             WARNING
         } else {
             DIM
         };
         let style = Style::regular(18, colour);
-        let has_mark = has_mark && !matches!(copy, CopyView::Is(Finding::Bad | Finding::Unknown));
+        let is_plain = matches!(copy, CopyView::Is(Finding::Bad | Finding::Unknown));
+        let has_mark = view.progress.is_none() && !is_plain;
         let before = if has_mark { SIZE + 6 } else { 0 };
         let version = self.canvas.text_width(style, &view.version) + 12;
-        let words = copy.text();
-        let is_same_line = version + before + self.canvas.text_width(style, words) <= COLUMN;
+        // Its place does not change with the percentage.
+        let words = self.canvas.text_width(style, &copy.at_its_widest().text());
+        let is_same_line = version + before + words <= COLUMN;
         let (x, y) = if is_same_line {
             (LEFT + version, y)
         } else {
@@ -95,8 +93,17 @@ impl Tools<'_> {
         if has_mark {
             self.copy_mark(copy, (x, middle - SIZE / 2), fresh);
         }
-        self.canvas.text((x + before, middle), style, words);
+        self.canvas.text((x + before, middle), style, &copy.text());
         y
+    }
+
+    /// How long ago that was something else. The percentage counts up without a stir.
+    fn copy_changed(&mut self, view: &GameView) -> f32 {
+        let shown = view.copy.map(CopyView::at_its_widest);
+        let shown = shown.map(|copy| (copy, view.progress.is_none()));
+        let context = format!("{} {}", view.tile.game, view.version);
+        self.motion
+            .fresh(Topic::Copy, (&context, &format!("{shown:?}")), APPEARS)
     }
 
     /// An hourglass fades to a question mark and back while the game is read.
@@ -160,7 +167,7 @@ impl Tools<'_> {
     /// The rows are `pitch` apart, and lower if they would not all fit. The one with the highlight is `shift` pixels to
     /// the side.
     fn actions(&mut self, view: &GameView, (shift, top): (i32, i32), pitch: i32) {
-        let top = self.motion.slide(Track::Actions, top, MAKE_WAY);
+        let top = self.motion.slide(Track::Actions, top, MAKES_WAY);
         let area = |place: usize| {
             let x = LEFT + if place == view.focus { shift } else { 0 };
             let x = x - PADDING;
@@ -193,14 +200,15 @@ impl Tools<'_> {
 
     fn action(&mut self, (place, row): (usize, &Row), area: Area, colours: Colours) {
         let topic = Topic::Value(place);
-        let fresh = self.motion.words(topic, (&row.label, &row.value));
+        let fresh = self.motion.words(topic, ("", &row.value));
         let value = Value {
             text: &row.value,
             size: 20,
             colour: tint(colours.card, colours.dim, fresh),
             below: rise(fresh),
         };
-        let label = Style::bold(20, colours.text);
+        let changed = self.motion.words(Topic::Label(place), ("", &row.label));
+        let label = Style::bold(20, tint(colours.card, colours.text, changed));
         self.canvas.label_and_value(area, &row.label, label, &value);
     }
 }

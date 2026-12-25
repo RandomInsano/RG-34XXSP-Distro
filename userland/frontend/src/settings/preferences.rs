@@ -1,5 +1,7 @@
 //! What the user likes: languages, region, and which versions of games to show.
 
+use std::time::Duration;
+
 use super::{Settings, Topic};
 use crate::names::language::Language;
 
@@ -40,6 +42,50 @@ pub enum PreferredRevision {
     Newest,
 }
 
+/// How long nobody has to press a button until the screen rests.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum RestAfter {
+    /// Two minutes.
+    #[default]
+    Two,
+    /// Five minutes.
+    Five,
+    /// Ten minutes.
+    Ten,
+    /// It never does.
+    Never,
+}
+
+impl RestAfter {
+    /// Every choice.
+    pub const ALL: [Self; 4] = [Self::Two, Self::Five, Self::Ten, Self::Never];
+
+    /// 0 for never.
+    const fn minutes(self) -> u16 {
+        match self {
+            Self::Two => 2,
+            Self::Five => 5,
+            Self::Ten => 10,
+            Self::Never => 0,
+        }
+    }
+
+    /// How long that is: no time at all for never.
+    #[must_use]
+    pub fn duration(self) -> Duration {
+        Duration::from_secs(u64::from(self.minutes()).saturating_mul(60))
+    }
+
+    /// How it is said to the user.
+    #[must_use]
+    pub fn text(self) -> String {
+        match self {
+            Self::Never => "Never".to_owned(),
+            Self::Two | Self::Five | Self::Ten => format!("{} minutes", self.minutes()),
+        }
+    }
+}
+
 /// Which versions of games are shown besides releases.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Shows {
@@ -66,6 +112,8 @@ pub struct Preferences {
     pub shows: Shows,
     /// Whether box art may be downloaded.
     pub downloads_covers: bool,
+    /// When the screen rests.
+    pub rest_after: RestAfter,
     /// The address of a cache of box art to use instead of the internet. Only set by hand, in the file.
     pub cover_cache: Option<String>,
 }
@@ -83,6 +131,7 @@ impl Default for Preferences {
                 problems: false,
             },
             downloads_covers: true,
+            rest_after: RestAfter::default(),
             cover_cache: None,
         }
     }
@@ -96,6 +145,7 @@ const TRANSLATIONS: &str = "translations";
 const MODIFIED: &str = "modified";
 const PROBLEMS: &str = "problems";
 const COVERS: &str = "covers";
+const REST: &str = "rest-minutes";
 const COVER_CACHE: &str = "cover-cache";
 
 impl Preferences {
@@ -106,6 +156,8 @@ impl Preferences {
         let text = |name| settings.get(Topic::Setting, name);
         let is_on = |name, usual| text(name).map_or(usual, |value| value != "0");
         let region = text(REGION).and_then(|number| number.parse::<usize>().ok());
+        let rest = text(REST).and_then(|minutes| minutes.parse().ok());
+        let mut rests = RestAfter::ALL.into_iter();
         Self {
             languages: text(LANGUAGES).map_or(usual.languages, languages),
             region: region
@@ -123,6 +175,9 @@ impl Preferences {
                 problems: is_on(PROBLEMS, usual.shows.problems),
             },
             downloads_covers: is_on(COVERS, usual.downloads_covers),
+            rest_after: rests
+                .find(|choice| rest == Some(choice.minutes()))
+                .unwrap_or_default(),
             cover_cache: text(COVER_CACHE).and_then(web_address),
         }
     }
@@ -138,6 +193,8 @@ impl Preferences {
         let region = Region::ALL.iter().position(|region| *region == self.region);
         let region = region.unwrap_or_default().to_string();
         settings.set(Topic::Setting, REGION, &region);
+        let rest = self.rest_after.minutes().to_string();
+        settings.set(Topic::Setting, REST, &rest);
         for (name, is_on) in [
             (REVISION, self.revision == PreferredRevision::Newest),
             (ASKS, self.asks_for_version),
@@ -188,6 +245,7 @@ mod tests {
                 problems: true,
             },
             downloads_covers: false,
+            rest_after: RestAfter::Never,
             cover_cache: None,
         };
         let mut settings = Settings::default();

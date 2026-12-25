@@ -20,6 +20,8 @@ const fn ms(milliseconds: u64) -> Duration {
 pub(super) const GLIDE: (Duration, Curve) = (ms(130), Curve::Out);
 /// Rows that make way for others.
 pub(super) const MAKE_WAY: (Duration, Curve) = (ms(200), Curve::Swift);
+/// Something that comes to a list.
+const ARRIVAL: Duration = ms(240);
 /// How full something is.
 pub(super) const FILL: (Duration, Curve) = (ms(500), Curve::Linear);
 /// A text or picture that has changed.
@@ -29,6 +31,10 @@ const INKING: Duration = ms(90);
 /// The highlight does not travel further than this, but appears where it belongs.
 const FAR: (i32, i32) = (400, 290);
 const FLASH: Duration = ms(600);
+/// The highlight breathes: it goes this far down in this time, and back, once the buttons have rested for a while.
+const EXHALED: Pixel = colour(0x74_9f_e6);
+const BREATH: Duration = ms(1300);
+const HELD_BREATH: Duration = ms(500);
 const FLASHED: Pixel = colour(0xe3_ee_ff);
 const SHAKE: Duration = ms(320);
 const SHAKEN: [f32; 6] = [0.0, -7.0, 6.0, -4.0, 3.0, 0.0];
@@ -51,6 +57,8 @@ pub(super) enum Curve {
     Linear,
     /// Starts slowly: for what goes.
     In,
+    /// Starts and ends slowly.
+    Both,
     /// Ends slowly.
     Out,
     /// Starts fast and ends slowly: for what comes.
@@ -63,6 +71,7 @@ impl Curve {
         match self {
             Self::Linear => time,
             Self::In => bezier((0.42, 0.0), (1.0, 1.0), time),
+            Self::Both => bezier((0.42, 0.0), (0.58, 1.0), time),
             Self::Out => 1.0 - (1.0 - time).powi(3),
             Self::Swift => bezier((0.2, 0.7), (0.2, 1.0), time),
         }
@@ -116,6 +125,7 @@ pub(super) enum Track {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(super) enum Topic {
     Aside,
+    Label(usize),
     Value(usize),
     Letter,
     Tab,
@@ -203,9 +213,15 @@ pub struct Motion {
     /// When to paint again.
     due: Option<Duration>,
     runs: HashMap<Track, Run>,
+    /// When something came to a list that was there already.
+    arrivals: HashMap<Track, Duration>,
     changes: HashMap<Topic, Change>,
     chosen: Option<Chosen>,
     flash: Option<Duration>,
+    /// The last press of a button.
+    touched: Duration,
+    /// Another highlight, over this one, breathes instead.
+    is_below: bool,
 }
 
 impl Motion {
@@ -222,6 +238,17 @@ impl Motion {
     pub fn begin(&mut self, now: Duration) {
         self.now = now;
         self.due = None;
+        self.is_below = false;
+    }
+
+    /// A button was pressed: the highlight holds its breath.
+    pub const fn touch(&mut self, now: Duration) {
+        self.touched = now;
+    }
+
+    /// In this picture, the buttons act on something over all of this.
+    pub(super) const fn hold_still(&mut self) {
+        self.is_below = true;
     }
 
     /// When to paint the next picture, if anything moves.
@@ -233,6 +260,7 @@ impl Motion {
     /// Another screen: nothing of the one before goes on.
     pub(super) fn forget(&mut self) {
         self.runs.clear();
+        self.arrivals.clear();
         self.changes.clear();
         (self.chosen, self.flash) = (None, None);
     }
@@ -287,6 +315,24 @@ impl Motion {
             self.wake(if is_slow { SLOW_STEP } else { Duration::ZERO });
         }
         run.at(now)
+    }
+
+    /// Whether anything like this was painted before.
+    pub(super) fn knows(&self, is_like_this: impl Fn(&Track) -> bool) -> bool {
+        self.runs.keys().any(is_like_this)
+    }
+
+    /// Something comes to a list now. It has to be told before its place is.
+    pub(super) fn arrive(&mut self, track: &Track) {
+        if self.moves() && !self.runs.contains_key(track) {
+            self.arrivals.insert(track.clone(), self.now);
+        }
+    }
+
+    /// How far something is that came to a list, from 0 to 1.
+    pub(super) fn arrived(&mut self, track: &Track) -> f32 {
+        let since = self.arrivals.get(track).copied();
+        since.map_or(1.0, |since| Curve::Swift.at(self.since(since, ARRIVAL)))
     }
 
     /// The same for one number.
@@ -415,14 +461,31 @@ impl Motion {
     }
 
     fn highlight_colour(&mut self) -> Pixel {
-        let Some(start) = self.flash else { return LIT };
+        let lit = self.breath();
+        let Some(start) = self.flash else { return lit };
         let time = self.since(start, FLASH);
         let bright = if time < 0.3 {
             time / 0.3
         } else {
             (1.0 - time) / 0.7
         };
-        mix(LIT, FLASHED, (bright * 256.0) as u32)
+        mix(lit, FLASHED, (bright * 256.0) as u32)
+    }
+
+    /// A still picture never looks stuck: the highlight's colour goes down and up, slowly.
+    fn breath(&mut self) -> Pixel {
+        if !self.moves() || self.is_below {
+            return LIT;
+        }
+        let start = self.touched + HELD_BREATH;
+        let Some(passed) = self.now.checked_sub(start) else {
+            self.wake(start - self.now);
+            return LIT;
+        };
+        self.wake(SLOW_STEP);
+        let breaths = passed.as_secs_f32() / BREATH.as_secs_f32();
+        let far = 1.0 - (breaths % 2.0 - 1.0).abs();
+        mix(LIT, EXHALED, (Curve::Both.at(far) * 256.0) as u32)
     }
 }
 
@@ -435,7 +498,7 @@ pub(super) struct Highlight {
     /// How far the text below it has changed colour, of 256.
     ink: u32,
     opacity: Opacity,
-    colour: Pixel,
+    pub(super) colour: Pixel,
     /// It is where it belongs, so nothing can be seen of what is below.
     rests: bool,
 }
@@ -481,7 +544,11 @@ impl Highlight {
     /// The usual colours of item `place`.
     pub(super) fn colours(&self, place: usize) -> Colours {
         Colours {
-            card: if self.is_at(place) { LIT } else { BACKGROUND },
+            card: if self.is_at(place) {
+                self.colour
+            } else {
+                BACKGROUND
+            },
             text: self.ink(place, TEXT),
             dim: self.ink(place, DIM),
         }
@@ -604,10 +671,38 @@ mod tests {
 
     #[test]
     fn curves_start_and_end_where_they_should() {
-        for curve in [Curve::Linear, Curve::In, Curve::Out, Curve::Swift] {
+        for curve in [
+            Curve::Linear,
+            Curve::In,
+            Curve::Both,
+            Curve::Out,
+            Curve::Swift,
+        ] {
             assert!(curve.at(0.0).abs() < 0.01 && (curve.at(1.0) - 1.0).abs() < 0.001);
         }
         assert!(Curve::In.at(0.3) < 0.3 && Curve::Swift.at(0.3) > 0.6);
+    }
+
+    #[test]
+    fn the_highlight_breathes_once_the_buttons_rest() {
+        let mut motion = moving();
+        motion.touch(ms(1000));
+        let mut at = |time| {
+            motion.begin(ms(time));
+            let highlight = motion.highlight((Part::Rows, 0), Area::new(0, 0, 9, 9));
+            (highlight.colour, motion.due())
+        };
+        assert_eq!(at(1000), (LIT, Some(ms(1500))));
+        assert_eq!(at(1500), (LIT, Some(ms(1550))));
+        assert_eq!(at(2800).0, EXHALED);
+        assert_eq!(at(4100).0, LIT);
+        assert_eq!(at(5400).0, EXHALED);
+        motion.touch(ms(5450));
+        motion.begin(ms(5450));
+        assert_eq!(motion.highlight_colour(), LIT);
+        motion.begin(ms(9000));
+        motion.hold_still();
+        assert_eq!((motion.highlight_colour(), motion.due()), (LIT, None));
     }
 
     #[test]

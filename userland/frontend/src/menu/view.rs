@@ -193,19 +193,28 @@ pub struct Progress {
 /// Whether a game is a known copy.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CopyView {
-    /// It is being read.
-    Checking,
+    /// It is being read, and this many percent of it have been.
+    Checking(u8),
     /// It was looked up.
     Is(Finding),
 }
 
 impl CopyView {
+    /// The same with the longest text it can have.
+    #[must_use]
+    pub const fn at_its_widest(self) -> Self {
+        match self {
+            Self::Checking(_) => Self::Checking(100),
+            Self::Is(copy) => Self::Is(copy),
+        }
+    }
+
     /// How it is said to the user.
     #[must_use]
-    pub const fn text(self) -> &'static str {
+    pub fn text(self) -> String {
         match self {
-            Self::Checking => "Checking",
-            Self::Is(copy) => copy.text(),
+            Self::Checking(percent) => format!("Checking locally… {percent}%"),
+            Self::Is(copy) => copy.text().to_owned(),
         }
     }
 }

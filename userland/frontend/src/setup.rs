@@ -3,7 +3,7 @@
 use std::env;
 use std::ffi::OsString;
 use std::path::PathBuf;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use crate::draw::motion::Pace;
 use crate::drive::Drive;
@@ -45,6 +45,8 @@ pub enum Fetching {
     Always,
 }
 
+const MINUTE: Duration = Duration::from_secs(60);
+
 fn number<T: std::str::FromStr>(name: &str) -> Option<T> {
     env::var(name).ok()?.parse().ok()
 }
@@ -85,6 +87,15 @@ impl Setup {
             let since = SystemTime::now().duration_since(UNIX_EPOCH);
             since.unwrap_or_default().as_secs()
         })
+    }
+
+    /// How long until the clock shows another minute.
+    #[must_use]
+    pub fn until_minute(&self) -> Duration {
+        let since = SystemTime::now().duration_since(UNIX_EPOCH);
+        let since = since.unwrap_or_default();
+        let passed = Duration::new(since.as_secs() % 60, since.subsec_nanos());
+        MINUTE.saturating_sub(passed)
     }
 
     /// The folder with the libretro emulators.

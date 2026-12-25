@@ -95,6 +95,8 @@ pub(crate) struct World {
     pub(crate) off: Option<Off>,
     /// The consoles with a list of known copies.
     pub(crate) lists: HashSet<String>,
+    /// The one that is looked up now, and how much of it was read, in percent.
+    pub(crate) checking: Option<(Check, u8)>,
     /// The last one that could not be looked up.
     pub(crate) unreadable: Option<Check>,
     /// For [`Self::listing`].
@@ -172,10 +174,13 @@ impl World {
             return Finding::named(copy).map(CopyView::Is);
         }
         let check = self.check(game)?;
-        (self.unreadable != Some(check)).then_some(CopyView::Checking)
+        let percent = self.checking.as_ref().filter(|(now, _)| *now == check);
+        let percent = percent.map_or(0, |(_, percent)| *percent);
+        (self.unreadable.as_ref() != Some(&check)).then_some(CopyView::Checking(percent))
     }
 
     pub(crate) fn checked(&mut self, check: Check, copy: Option<Finding>) {
+        self.checking = None;
         if let Some(copy) = copy {
             let value = format!("{} {}", copy.name(), check.version);
             self.settings.set(Topic::Copy, check.game.as_str(), &value);

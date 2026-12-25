@@ -103,6 +103,19 @@ impl FromStr for Key {
     }
 }
 
+impl Key {
+    /// Whether it ends the screen's rest. The buttons on the edges and the sticks are too easily pressed by accident.
+    #[must_use]
+    pub const fn ends_rest(self) -> bool {
+        match self {
+            Self::Up | Self::Down | Self::Left | Self::Right => true,
+            Self::A | Self::B | Self::X | Self::Y => true,
+            Self::Select | Self::Start | Self::Menu => true,
+            Self::L1 | Self::R1 | Self::L2 | Self::R2 | Self::L3 | Self::R3 | Self::Power => false,
+        }
+    }
+}
+
 #[cfg(any(target_os = "linux", test))]
 impl Key {
     /// A number for each button, for [`Self::from_number`].

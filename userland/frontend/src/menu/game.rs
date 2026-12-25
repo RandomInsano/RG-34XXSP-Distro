@@ -415,8 +415,12 @@ mod tests {
         let mut menus = TryOut::new(1000, &[("snes/Alpha", 1, 30)]);
         menus.menus.set_lists(HashSet::from(["snes".to_owned()]));
         assert_eq!(menus.menus.check(), None);
-        menus.press(TO_ALPHA).shows(&["Alpha | USA | Checking"]);
+        menus
+            .press(TO_ALPHA)
+            .shows(&["Alpha | USA | Checking locally… 0%"]);
         let check = menus.menus.check().unwrap();
+        menus.menus.handle(Event::Checking(check.clone(), 42));
+        menus.shows(&["Alpha | USA | Checking locally… 42%"]);
         assert_eq!(check.version, "Alpha (U) [!]");
         menus.press("POWER");
         assert_eq!(menus.menus.check(), None);

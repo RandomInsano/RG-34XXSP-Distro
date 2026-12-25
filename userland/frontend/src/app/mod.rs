@@ -28,8 +28,10 @@ mod watch;
 
 use crate::draw::canvas::Canvas;
 use crate::draw::picture::Picture;
+use crate::draw::resting::Curtain;
 use crate::draw::screens::Painter;
 use crate::draw::shelf::{Art, Shelf};
+use crate::idle::{Due, Idle, RestFace};
 use crate::key::Key;
 use crate::library::GameId;
 use crate::menu::Menus;
@@ -61,6 +63,16 @@ enum Ending {
     Closed,
 }
 
+/// How bright the screen is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Light {
+    /// As the user has it.
+    Full,
+    /// The screen rests.
+    #[cfg(target_os = "linux")]
+    Low,
+}
+
 /// The screen and the buttons, which only one program can have.
 trait Display {
     /// A game needs it now.
@@ -71,6 +83,10 @@ trait Display {
     fn take_back(&mut self) -> io::Result<()>;
     /// Shows a picture that is no screen of the menus.
     fn show(&mut self, canvas: &Canvas) -> io::Result<()>;
+    /// Sets the light behind the screen.
+    fn light(&mut self, light: Light);
+    /// Whether going to sleep would save anyone's battery.
+    fn may_sleep(&self) -> bool;
     /// Comes back when the handheld is awake again.
     fn sleep(&mut self);
     /// Tells the handheld to switch off, and shows nothing any more after a while.
@@ -87,6 +103,11 @@ struct App {
     errands: Errands,
     canvas: Canvas,
     painter: Painter,
+    /// Since the start of the program.
+    now: Duration,
+    idle: Idle,
+    rest: RestFace,
+    curtain: Curtain,
     /// Looks games up in the lists of known copies.
     checks: Sender<Option<Check>>,
     /// The game it was told to look up last, and whether it still is at it.
@@ -152,10 +173,14 @@ impl App {
             errands: Errands::start(&setup, sender.clone()),
             #[cfg(target_os = "linux")]
             sender,
+            idle: Idle::new(menus.rest_after()),
             menus,
             messages,
             canvas: Canvas::default(),
             painter: Painter::new(setup.pace),
+            now: Duration::ZERO,
+            rest: RestFace::default(),
+            curtain: Curtain::new(setup.pace),
             lacking: Vec::new(),
             shelf: Shelf::default(),
             shown: None,
@@ -165,9 +190,44 @@ impl App {
         }
     }
 
+    /// Counted from the start of the program.
+    const fn set_time(&mut self, now: Duration) {
+        self.now = now;
+    }
+
     fn press(&mut self, key: Key, display: &mut dyn Display) -> io::Result<()> {
-        self.menus.press(key);
+        if self.idle.ignores(key) {
+            return Ok(());
+        }
+        if !self.wake(display) {
+            self.menus.press(key);
+        }
         self.carry_out(display)
+    }
+
+    /// Someone is there. If that ended the screen's rest, it was all that was wanted.
+    fn wake(&mut self, display: &mut dyn Display) -> bool {
+        self.painter.touch(self.now);
+        let was_resting = self.idle.touch(self.now);
+        if was_resting {
+            display.light(Light::Full);
+            self.rest.forget();
+            self.shown = None;
+        }
+        was_resting
+    }
+
+    /// Does what is due because nobody has pressed a button.
+    fn look_after_itself(&mut self, display: &mut dyn Display) -> io::Result<()> {
+        self.idle.rest_after(self.menus.rest_after(), self.now);
+        match self.idle.take_due(self.now) {
+            Some(Due::Rest) => self.menus.rest(),
+            Some(Due::Sleep) if display.may_sleep() && !self.menus.is_unpacking() => {
+                return self.put_away(Off::Sleep, "", display);
+            }
+            Some(Due::Sleep) | None => {}
+        }
+        Ok(())
     }
 
     fn event(&mut self, event: Event, display: &mut dyn Display) -> io::Result<()> {
@@ -202,11 +262,13 @@ impl App {
     }
 
     fn play(&mut self, order: &Order, display: &mut dyn Display) -> io::Result<()> {
+        // A game may start by itself, once it is unpacked.
+        self.wake(display);
         // The game needs the card, and most of it has been read by now.
         self.look_up(None);
         self.errands.send(Errand::NotePlayed(order.game.clone()));
         display.let_go();
-        let result = launch::play(&self.setup, order, display);
+        let result = launch::play(&self.setup, order, self.menus.rest_after(), display);
         display.take_back()?;
         self.come_back();
         self.errands.send(Errand::LookAtSaves);
@@ -236,6 +298,7 @@ impl App {
     fn come_back(&mut self) {
         self.shown = None;
         self.painter.come_back();
+        self.curtain.lift();
     }
 
     /// `text` is what to say while it switches off.
@@ -244,6 +307,7 @@ impl App {
         if off == Off::Sleep {
             display.show(&Canvas::default())?;
             display.sleep();
+            self.wake(display);
             self.come_back();
             return Ok(());
         }
@@ -258,27 +322,50 @@ impl App {
         if check != self.checked {
             // An error means that its thread has died, and then nothing is looked up.
             let _ = self.checks.send(check.clone());
+            if let Some(check) = check.clone() {
+                self.menus.handle(Event::Checking(check, 0));
+            }
             self.is_checking = check.is_some();
             self.checked = check;
         }
     }
 
-    /// Paints the screen if it changed. `now` is counted from the start of the program.
-    fn paint(&mut self, now: Duration) -> bool {
+    /// Paints the screen if it changed.
+    fn paint(&mut self) -> bool {
+        let now = self.now;
+        let moves = self.paint_at.is_some_and(|at| now >= at);
+        if self.idle.is_resting() {
+            return self.paint_rest();
+        }
         self.look_up(self.menus.check());
         let view = self.menus.view();
-        let moves = self.paint_at.is_some_and(|at| now >= at);
         if self.shown.as_ref() == Some(&view) && !moves {
             return false;
         }
-        self.paint_at = self
+        self.curtain.begin(&mut self.canvas, None, now);
+        let next = self
             .painter
             .paint(&mut self.canvas, &view, &self.shelf, now);
+        let curtain = self.curtain.finish(&mut self.canvas);
+        self.paint_at = [next, curtain].into_iter().flatten().min();
         self.shown = Some(view);
         if self.painter.lacking() != self.lacking {
             self.lacking = self.painter.lacking().to_vec();
             self.errands.send(Errand::LackCovers(self.lacking.clone()));
         }
+        true
+    }
+
+    /// Paints the resting screen when the minute has changed, or while it still comes.
+    fn paint_rest(&mut self) -> bool {
+        self.shown = None;
+        let is_new = self.rest.look(self.setup.now(), self.menus.battery());
+        if !is_new && self.paint_at.is_none_or(|at| self.now < at) {
+            return false;
+        }
+        self.curtain
+            .begin(&mut self.canvas, self.rest.view(), self.now);
+        self.paint_at = self.curtain.finish(&mut self.canvas);
         true
     }
 

@@ -20,7 +20,7 @@ pub(super) const ROW_GAP: i32 = 4;
 /// How round rows and tiles are.
 pub const RADIUS: i32 = 8;
 /// Below this many percent the battery changes colour.
-const BATTERY_LOW: u8 = 15;
+pub(super) const BATTERY_LOW: u8 = 15;
 
 /// Whether the buttons act on something now.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -190,19 +190,24 @@ impl Canvas {
     }
 
     fn battery(&mut self, level: u8) {
-        let level = level.min(100);
         let colour = if level > BATTERY_LOW {
             BAR_TEXT
         } else {
             WARNING
         };
+        self.battery_in(level, (colour, BAR));
+    }
+
+    /// Draws the battery in this colour, on what is below it.
+    pub(super) fn battery_in(&mut self, level: u8, (colour, under): (Pixel, Pixel)) {
+        let level = level.min(100);
         let style = Style::regular(18, colour);
         let text = format!("{level}%");
         let (x, y) = (SCREEN.w - MARGIN - 34, SCREEN.h - 23);
         let width = self.text_width(style, &text);
         self.text((x - 8 - width, y), style, &text);
         self.rounded(Area::new(x, y - 8, 30, 16), 4, colour);
-        self.rounded(Area::new(x + 2, y - 6, 26, 12), 2, BAR);
+        self.rounded(Area::new(x + 2, y - 6, 26, 12), 2, under);
         let filled = (22 * i32::from(level) + 50) / 100;
         self.fill(Area::new(x + 4, y - 4, filled, 8), colour, SOLID);
         self.rounded(Area::new(x + 31, y - 4, 3, 8), 1, colour);

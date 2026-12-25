@@ -18,7 +18,8 @@ start)
 	;;
 stop)
 	vol=$(rgctl mixer 'Line Out Playback Volume' 2>/dev/null) && echo "$vol" > "$VOLUME"
-	rg-brightness get > "$STATE" 2>/dev/null
+	# While the menus rest, the light is low, and this file holds what it was before.
+	cat /run/rg-backlight > "$STATE" 2>/dev/null || rg-brightness get > "$STATE" 2>/dev/null
 	[ -e /dev/rtc0 ] && hwclock -w -u -f /dev/rtc0
 	;;
 esac

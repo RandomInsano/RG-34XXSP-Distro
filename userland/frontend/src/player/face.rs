@@ -8,7 +8,9 @@ use crate::draw::enlarge::{Enlarger, Fit};
 use crate::draw::motion::Pace;
 use crate::draw::panel::{PausePanel, PauseView, PowerPanel};
 use crate::draw::picture::Picture;
+use crate::draw::resting::Curtain;
 use crate::draw::widgets::Hint;
+use crate::idle::RestView;
 use crate::power::PowerView;
 use crate::sys::emulator::Output;
 
@@ -25,6 +27,9 @@ pub(super) struct Face {
     pub(super) notices: Notices,
     pause: PausePanel,
     power: PowerPanel,
+    curtain: Curtain,
+    /// When the way to the resting screen, or back, goes on.
+    curtain_due: Option<Duration>,
     /// Something was drawn over the game, perhaps beside its picture, where nothing else would clean it away.
     is_covered: bool,
 }
@@ -43,6 +48,7 @@ impl Face {
         Self {
             pause: PausePanel::new(pace),
             power: PowerPanel::new(pace),
+            curtain: Curtain::new(pace),
             ..Self::default()
         }
     }
@@ -73,6 +79,7 @@ impl Face {
         (pause, power): (Option<PauseView>, Option<PowerView>),
         now: Duration,
     ) {
+        self.curtain.begin(&mut self.canvas, None, now);
         self.game(output, usual_shape);
         let hints = match (&power, &pause) {
             (Some(_), _) => Some(&POWER_HINTS),
@@ -90,12 +97,30 @@ impl Face {
         }
         self.power.draw(&mut self.canvas, power, now);
         self.is_covered |= self.pause.is_there() || self.power.is_there();
+        self.finish_curtain();
+    }
+
+    fn finish_curtain(&mut self) {
+        self.curtain_due = self.curtain.finish(&mut self.canvas);
+        self.is_covered |= self.curtain_due.is_some();
+    }
+
+    /// The resting screen.
+    pub(super) fn rest(&mut self, view: Option<&RestView>, now: Duration) {
+        self.curtain.begin(&mut self.canvas, view, now);
+        self.is_covered = true;
+        self.finish_curtain();
+    }
+
+    /// A button was pressed.
+    pub(super) const fn touch(&mut self, now: Duration) {
+        self.pause.touch(now);
+        self.power.touch(now);
     }
 
     /// When a menu on its way in or out has to be painted again.
-    #[cfg(target_os = "linux")]
     pub(super) fn due(&self) -> Option<Duration> {
-        [self.pause.due(), self.power.due()]
+        [self.pause.due(), self.power.due(), self.curtain_due]
             .into_iter()
             .flatten()
             .min()
@@ -103,6 +128,8 @@ impl Face {
 
     /// The handheld is switching off.
     pub(super) fn farewell(&mut self, title: &str, text: &str) {
+        self.curtain.lift();
+        self.curtain_due = None;
         self.canvas.farewell(title, text);
         self.is_covered = true;
     }

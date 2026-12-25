@@ -131,6 +131,11 @@ impl PausePanel {
         self.last.is_some()
     }
 
+    /// A button was pressed.
+    pub const fn touch(&mut self, now: Duration) {
+        self.drawer.motion.touch(now);
+    }
+
     /// When it has to be drawn again.
     #[must_use]
     pub const fn due(&self) -> Option<Duration> {
@@ -177,6 +182,11 @@ impl PowerPanel {
     #[must_use]
     pub const fn is_there(&self) -> bool {
         self.last.is_some()
+    }
+
+    /// A button was pressed.
+    pub const fn touch(&mut self, now: Duration) {
+        self.drawer.motion.touch(now);
     }
 
     /// When it has to be drawn again.
@@ -230,10 +240,13 @@ mod tests {
         let mut canvas = Canvas::default();
         let mut width_at = |time, view| {
             canvas.fill(SCREEN, SCRIM, SOLID);
-            panel.draw(&mut canvas, view, Duration::from_millis(time));
+            let now = Duration::from_millis(time);
+            panel.draw(&mut canvas, view, now);
             let row = &canvas.pixels()[..SCREEN.w as usize];
             let seen = row.iter().filter(|pixel| **pixel != SCRIM).count();
-            (seen, panel.due().is_some(), panel.is_there())
+            // The highlight breathes more slowly than anything else moves.
+            let moves = panel.due().is_some_and(|due| due <= now);
+            (seen, moves, panel.is_there())
         };
         assert_eq!(width_at(1000, None), (0, false, false));
         assert_eq!(width_at(2000, Some(view.clone())), (0, true, true));

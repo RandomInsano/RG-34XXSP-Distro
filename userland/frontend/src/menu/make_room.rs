@@ -557,7 +557,7 @@ mod tests {
     fn less_space_is_asked_if_games_have_to_go() {
         let mut menus = TryOut::new(100, &[("snes/Beta", 1, 80)]);
         menus
-            .press("Y DOWN DOWN")
+            .press("Y DOWN DOWN DOWN")
             .shows(&["> Space for unpacked games | 100 MB, 1/8 of the card"]);
         menus.press("LEFT").shows(&[
             "Use 50 MB for unpacked games?",

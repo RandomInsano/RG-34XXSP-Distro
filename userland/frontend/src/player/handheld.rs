@@ -13,12 +13,13 @@ use super::link::{Answer, Signal};
 use super::session::{Left, Session};
 use super::{Error, Message};
 use crate::app::{open_screen, sleep};
+use crate::idle::Due;
 use crate::key::{Action, Key};
 use crate::setup::Setup;
 use crate::sound::{Sample, Stretcher};
 use crate::sys::nintendo64::{SharedScreen, lock, show_on};
 use crate::sys::sound::Sound;
-use crate::sys::{battery, emulator, stopping};
+use crate::sys::{backlight, battery, emulator, stopping};
 
 const RATE: u32 = 48_000;
 /// Between two looks at the battery.
@@ -49,6 +50,7 @@ pub(super) fn run(
         game,
         link,
         owed: Vec::new(),
+        is_dark: false,
     };
     player.play(messages)?;
     player.show()?;
@@ -77,6 +79,8 @@ struct Player {
     link: UnixStream,
     /// What to tell them once this turn is done.
     owed: Vec<Answer>,
+    /// The screen rests, and its light is low.
+    is_dark: bool,
 }
 
 impl Player {
@@ -90,6 +94,9 @@ impl Player {
                 self.wait(messages, start)?;
             }
             self.game.set_time(start.elapsed());
+            if self.game.look_after_itself() == Some(Due::Sleep) && !battery::is_on_cable() {
+                self.game.fall_asleep();
+            }
             self.go_on()?;
             if self.game.is_asleep() {
                 // Dark at once: the last picture may stay for a moment while everything is written.
@@ -108,15 +115,16 @@ impl Player {
 
     /// Sleeps until something happens or a menu has to be painted on its way.
     fn wait(&mut self, messages: &Receiver<Message>, start: Instant) -> io::Result<()> {
-        let due = self.game.due().filter(|_| !self.game.moves());
-        let message = match due {
+        self.game.set_time(start.elapsed());
+        let message = match self.game.wait() {
             // The screen sets the pace.
-            Some(due) => match messages.recv_timeout(due.saturating_sub(start.elapsed())) {
+            Some(wait) => match messages.recv_timeout(wait) {
                 Err(RecvTimeoutError::Timeout) => None,
                 message => Some(message.map_err(io::Error::other)?),
             },
             None => Some(messages.recv().map_err(io::Error::other)?),
         };
+        self.game.set_time(start.elapsed());
         if let Some(message) = message {
             self.take(message);
         }
@@ -142,9 +150,29 @@ impl Player {
         lock(&self.screen).show(self.game.paint().pixels())
     }
 
+    /// The game stands still. The resting screen only changes with the minute.
+    fn show_still(&mut self) -> io::Result<()> {
+        if self.is_dark && self.game.is_dark() {
+            return Ok(());
+        }
+        self.show()?;
+        let is_dark = self.game.is_dark();
+        if is_dark != self.is_dark {
+            self.is_dark = is_dark;
+            let result = if is_dark {
+                backlight::dim()
+            } else {
+                backlight::restore()
+            };
+            // Without it, all still works.
+            result.unwrap_or_else(|error| eprintln!("rg-front: the light: {error}"));
+        }
+        Ok(())
+    }
+
     fn go_on(&mut self) -> io::Result<()> {
         if !self.game.moves() {
-            return self.show();
+            return self.show_still();
         }
         if self.game.runs_itself() {
             return Ok(());

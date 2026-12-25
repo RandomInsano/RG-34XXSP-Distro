@@ -7,16 +7,12 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
+use crate::date::{CLOCK_WAS_SET, DAY, HOUR, MINUTE, clock, date};
 use crate::drive::Drive;
 use crate::library::GameId;
 
 const ENDING: &str = ".state";
 const AUTOMATIC: &str = ".auto";
-/// The start of 2025, in seconds since 1970. A clock that says less was never set.
-const CLOCK_WAS_SET: u64 = 1_735_689_600;
-const MINUTE: u64 = 60;
-const HOUR: u64 = 60 * MINUTE;
-const DAY: u64 = 24 * HOUR;
 
 /// Why a save state was made.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -108,7 +104,8 @@ impl SaveName {
             Some(ago @ MINUTE..HOUR) => return format!("{} min ago", ago / MINUTE),
             _ => {}
         }
-        let clock = clock(self.time);
+        let (clock, half) = clock(self.time);
+        let clock = format!("{clock} {half}");
         let days = (now / DAY).checked_sub(self.time / DAY);
         match days {
             Some(0) => format!("Today, {clock}"),
@@ -124,64 +121,6 @@ impl SaveState {
     pub fn picture(&self) -> PathBuf {
         self.path.with_extension("jpg")
     }
-}
-
-/// `9:05 PM`.
-fn clock(time: u64) -> String {
-    let (hour, minute) = (time % DAY / HOUR, time % HOUR / MINUTE);
-    let half = if hour < 12 { "AM" } else { "PM" };
-    let hour = match hour % 12 {
-        0 => 12,
-        hour => hour,
-    };
-    format!("{hour}:{minute:02} {half}")
-}
-
-const MONTHS: [(&str, u64); 12] = [
-    ("January", 31),
-    ("February", 28),
-    ("March", 31),
-    ("April", 30),
-    ("May", 31),
-    ("June", 30),
-    ("July", 31),
-    ("August", 31),
-    ("September", 30),
-    ("October", 31),
-    ("November", 30),
-    ("December", 31),
-];
-
-/// The month and day, with the year if it is not this one.
-fn date(time: u64, now: u64) -> String {
-    let (year, mut day) = year(time);
-    let is_leap = year.is_multiple_of(4);
-    for (month, days) in MONTHS {
-        let days = days.saturating_add(u64::from(is_leap && days == 28));
-        let Some(rest) = day.checked_sub(days) else {
-            let day = day.saturating_add(1);
-            return if year == self::year(now).0 {
-                format!("{month} {day}")
-            } else {
-                format!("{month} {day} {year}")
-            };
-        };
-        day = rest;
-    }
-    year.to_string()
-}
-
-/// The year, and the days since it began. Right until 2100, and never slow.
-fn year(time: u64) -> (u64, u64) {
-    let mut days = time.saturating_sub(CLOCK_WAS_SET) / DAY;
-    for year in 2025_u64..2100 {
-        let length = if year.is_multiple_of(4) { 366 } else { 365 };
-        match days.checked_sub(length) {
-            Some(rest) => days = rest,
-            None => return (year, days),
-        }
-    }
-    (2100, days)
 }
 
 /// The save states of every game.

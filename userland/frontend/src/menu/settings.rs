@@ -8,12 +8,13 @@ use super::page::{Cursor, Page, Pressed, Step, hints};
 use super::view::{Body, ListRow, Row, RowsView};
 use super::world::World;
 use crate::key::Key;
-use crate::settings::preferences::{PreferredRevision, Region};
+use crate::settings::preferences::{PreferredRevision, Region, RestAfter};
 use crate::text;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Setting {
     Covers,
+    Rest,
     Languages,
     Space,
     Region,
@@ -24,8 +25,9 @@ enum Setting {
     Problems,
 }
 
-const SETTINGS: [(Setting, &str, &str); 9] = [
+const SETTINGS: [(Setting, &str, &str); 10] = [
     (Setting::Covers, "System", "Download box art over Wi-Fi"),
+    (Setting::Rest, "", "Rest the screen after"),
     (Setting::Languages, "", "Languages I read"),
     (Setting::Space, "", "Space for unpacked games"),
     (Setting::Region, "Version settings", "Preferred region"),
@@ -101,6 +103,7 @@ fn value(setting: Setting, world: &World) -> String {
             let limit = text::size(space.limit);
             return format!("{limit}, 1/{} of the card", space.share);
         }
+        Setting::Rest => return preferences.rest_after.text(),
         Setting::Region => return preferences.region.name().to_owned(),
         Setting::Revision => {
             return match preferences.revision {
@@ -122,6 +125,10 @@ fn change(setting: Setting, direction: Direction, world: &mut World) {
     world.prefer(|preferences| {
         let is_on = match setting {
             Setting::Languages | Setting::Space => return,
+            Setting::Rest => {
+                preferences.rest_after = next(&RestAfter::ALL, &preferences.rest_after, direction);
+                return;
+            }
             Setting::Region => {
                 preferences.region = next(&Region::ALL, &preferences.region, direction);
                 return;

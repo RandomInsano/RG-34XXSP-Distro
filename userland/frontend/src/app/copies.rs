@@ -32,7 +32,14 @@ fn run(
     (wanted, messages): (&Receiver<Option<Check>>, &Sender<Message>),
 ) -> Option<Option<Check>> {
     let mut next = None;
-    let result = look_at(setup, &check, || {
+    let mut told = 0;
+    let result = look_at(setup, &check, |percent| {
+        if percent > told {
+            told = percent;
+            let read = Event::Checking(check.clone(), percent);
+            // Without the menus, the next thing sent ends this thread.
+            let _ = messages.send(Message::Event(read));
+        }
         next = wanted.try_iter().last();
         next.is_none()
     });
@@ -45,7 +52,7 @@ fn run(
     wanted.recv().ok()
 }
 
-fn look_at(setup: &Setup, check: &Check, goes_on: impl FnMut() -> bool) -> Option<Finding> {
+fn look_at(setup: &Setup, check: &Check, goes_on: impl FnMut(u8) -> bool) -> Option<Finding> {
     // A computer may take the drive right after this, but not in the middle.
     let _held = setup.drive.hold().ok()?;
     let console = check.console;

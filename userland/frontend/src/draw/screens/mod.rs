@@ -96,6 +96,12 @@ impl Painter {
         &self.traces.lacking
     }
 
+    /// A button was pressed: what moves by itself waits a little.
+    pub const fn touch(&mut self, now: Duration) {
+        self.motion.touch(now);
+        self.power.touch(now);
+    }
+
     /// Something else had the screen: the next picture comes out of the dark.
     pub fn come_back(&mut self) {
         self.name = None;
@@ -110,6 +116,9 @@ impl Painter {
         now: Duration,
     ) -> Option<Duration> {
         self.motion.begin(now);
+        if view.power.is_some() {
+            self.motion.hold_still();
+        }
         self.turn_to(canvas, view);
         if self.place != view.place {
             self.place.clone_from(&view.place);
@@ -381,19 +390,27 @@ mod tests {
                 ..view(&depth.to_string(), body)
             };
             let start = number as u64 * 1000;
+            painter.touch(Duration::from_millis(start));
             assert!(
                 picture(&mut painter, &mut canvas, &screen, start),
                 "{number}"
             );
             picture(&mut painter, &mut canvas, &screen, start + 100);
-            assert!(!picture(&mut painter, &mut canvas, &screen, start + 700));
-            let mut other = Painter {
-                scroll: painter.scroll,
-                place: painter.place.clone(),
-                ..Painter::default()
-            };
-            picture(&mut other, &mut still, &screen, 0);
+            // By now only the highlight still waits to breathe.
+            let end = Duration::from_millis(start + 450);
+            let due = painter.paint(&mut canvas, &screen, &Shelf::default(), end);
+            assert_eq!(due, Some(Duration::from_millis(start + 500)), "{number}");
+            still_like(&painter).paint(&mut still, &screen, &Shelf::default(), Duration::ZERO);
             assert!(canvas.pixels() == still.pixels(), "{number}");
+        }
+    }
+
+    /// A painter without movements, whose lists are at the same place.
+    fn still_like(painter: &Painter) -> Painter {
+        Painter {
+            scroll: painter.scroll,
+            place: painter.place.clone(),
+            ..Painter::default()
         }
     }
 

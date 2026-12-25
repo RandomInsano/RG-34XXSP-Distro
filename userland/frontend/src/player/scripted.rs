@@ -8,6 +8,7 @@ use std::time::Duration;
 use super::Message;
 use super::game::Game;
 use super::session::Left;
+use crate::idle::Due;
 use crate::key::Action;
 use crate::script::{Command, Commands, save_screenshot};
 use crate::setup::Setup;
@@ -73,6 +74,9 @@ impl Script<'_> {
         while self.now < end {
             self.now = self.now.saturating_add(STEP).min(end);
             self.game.set_time(self.now);
+            if self.game.look_after_itself() == Some(Due::Sleep) {
+                self.game.fall_asleep();
+            }
             if self.game.moves() {
                 self.game.step();
             }

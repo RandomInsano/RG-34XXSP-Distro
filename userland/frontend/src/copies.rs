@@ -119,7 +119,7 @@ fn header(console: &str, start: &[u8], size: u64) -> usize {
 }
 
 /// Looks up a game's file in the list of its console. It reads all of the file, so that the system has it in memory when the
-/// game starts. None if `goes_on` said to stop.
+/// game starts. None if `goes_on` said to stop: it is asked again and again, with how many percent have been read.
 ///
 /// # Errors
 ///
@@ -128,7 +128,7 @@ pub fn look_up(
     lists: &Path,
     console: &str,
     file: &Path,
-    mut goes_on: impl FnMut() -> bool,
+    mut goes_on: impl FnMut(u8) -> bool,
 ) -> io::Result<Option<Finding>> {
     let list = File::open(lists.join(format!("{console}.txt")))?;
     let mut file = File::open(file)?;
@@ -140,7 +140,7 @@ pub fn look_up(
     let mut piece = Vec::with_capacity(PIECE);
     let mut start = None;
     loop {
-        if !goes_on() {
+        if !goes_on(percent(whole.amount(), size)) {
             return Ok(None);
         }
         piece.clear();
@@ -156,6 +156,12 @@ pub fn look_up(
     }
     let sums = [whole, without_header].map(|sum| format!("{:08X} {} ", sum.sum(), sum.amount()));
     find(BufReader::new(list), &sums).map(Some)
+}
+
+/// Whole percents, so that a file is not all read until it is.
+fn percent(done: u32, size: u64) -> u8 {
+    let percent = u64::from(done).saturating_mul(100).checked_div(size);
+    percent.map_or(0, |percent| u8::try_from(percent).unwrap_or(100))
 }
 
 /// Finds the first of the sums that is in a list. Its lines are the sum, the size and the name.
@@ -197,7 +203,7 @@ mod tests {
         let game = game();
         let look = |console: &str, data: &[u8]| {
             fs::write(&file, data).unwrap();
-            look_up(&folder, console, &file, || true).unwrap()
+            look_up(&folder, console, &file, |_| true).unwrap()
         };
         for console in ["nes", "lynx", "snes", "gb"] {
             let list = sum(b"other", "Other") + &sum(&game, "Game (U) [!].rom");
@@ -227,7 +233,7 @@ mod tests {
             let mut swapped = game.clone();
             order.put_right(&mut swapped);
             fs::write(&file, swapped).unwrap();
-            let found = look_up(&folder, "n64", &file, || true).unwrap();
+            let found = look_up(&folder, "n64", &file, |_| true).unwrap();
             assert_eq!(found, Some(Finding::Known), "{order:?}");
         }
     }
@@ -237,10 +243,10 @@ mod tests {
         let folder = test_folder("copies-stop");
         let file = folder.join("game");
         fs::write(&file, vec![0; 3 * PIECE]).unwrap();
-        assert!(look_up(&folder, "gb", &file, || true).is_err());
+        assert!(look_up(&folder, "gb", &file, |_| true).is_err());
         fs::write(folder.join("gb.txt"), "").unwrap();
         let mut pieces = 0;
-        let stopped = look_up(&folder, "gb", &file, || {
+        let stopped = look_up(&folder, "gb", &file, |_| {
             pieces += 1;
             pieces < 3
         });

@@ -15,6 +15,7 @@ pub mod panel;
 pub mod picture;
 pub mod pixel;
 pub mod playing;
+pub mod resting;
 pub mod screens;
 pub mod shelf;
 pub mod text;
