@@ -175,6 +175,8 @@ image() {
 	ln -sfn /run "$r/var/run"; ln -sfn /run/log "$r/var/log"
 	install -m755 "$OUT"/dropbear{,key} "$r/usr/sbin/"; install -m755 "$OUT/scp" "$r/usr/bin/"
 	chmod 600 "$r/etc/shadow"
+	# Built apart, in a container (see the README); included when their folders are here
+	local p; for p in frontend n64; do [ ! -d "$OUT/$p" ] || { mkdir -p "$r/opt"; cp -a "$OUT/$p" "$r/opt/"; chmod -R go-w "$r/opt/$p"; }; done
 	# SSH keys allowed to log in: $SSH_AUTHORIZED_KEYS, else local/authorized_keys (not in git)
 	mkdir -p "$r/root/.ssh"
 	if [ -n "${SSH_AUTHORIZED_KEYS:-}" ]; then printf '%s\n' "$SSH_AUTHORIZED_KEYS" > "$r/root/.ssh/authorized_keys"

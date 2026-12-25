@@ -1,8 +1,8 @@
 ::sysinit:/etc/init.d/rcS
-# Physical consoles only: serial/QEMU console, USB-C serial, LCD status page, USB-keyboard shell.
+# Physical consoles only: serial/QEMU console, USB-C serial, LCD menus or status page, USB-keyboard shell.
 ::respawn:-/bin/sh
 ::respawn:/usr/sbin/rg-console
-tty1::respawn:/usr/sbin/rg-status
+tty1::respawn:/usr/sbin/rg-screen
 tty2::respawn:-/bin/sh
 ::ctrlaltdel:/sbin/reboot
 ::shutdown:/etc/init.d/rcK

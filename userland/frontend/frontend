@@ -1,0 +1,5 @@
+#!/bin/sh
+# frontend     the menus. Everything it needs is in this folder; games are on /games (see rg-games).
+D=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
+export RG_ROOT=${RG_ROOT:-$D} ALSA_CONFIG_PATH=$D/data/alsa.conf
+exec "$D/lib/ld-linux-aarch64.so.1" --library-path "$D/lib" "$D/bin/rg-front" "$@"

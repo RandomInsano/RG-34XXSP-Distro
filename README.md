@@ -30,7 +30,7 @@ The test boots the kernel and userland in a virtual machine and presses its powe
 |---|---|
 | `kernel/` | Linux config, patches and the panel data built into it |
 | `bootloader/` | U-Boot and TF-A configs and patches, and the boot menu (`extlinux/`) |
-| `userland/` | Build settings for BusyBox, wpa_supplicant and Dropbear; `mupen64plus/` is an experiment, not in the image yet |
+| `userland/` | Build settings for BusyBox, wpa_supplicant and Dropbear; `frontend/` (game menus and emulators) and `mupen64plus/` are built apart |
 | `tools/` | Our own compiled programs, one folder each |
 | `rootfs/overlay/` | Files copied as they are onto the root filesystem, including our `rg-*` scripts |
 | `tests/` | QEMU checks |
@@ -51,6 +51,44 @@ Write the image to a spare SD card and put it in the first slot. The original ca
 - **Keys:** power shuts down, closing the lid sleeps, the volume keys change volume.
 - **Wi-Fi:** `rg-wifi scan`, then `rg-wifi join "Network name"`; it asks for the password (WPA2 or WPA3) and reconnects at every start. One network is saved, in plain text, in `/etc/wpa_supplicant.conf`, readable by root only. `rg-wifi forget` removes it. Power saving is switched off: with it on, the RTL8821CS stops passing data on 2.4 GHz after some seconds.
 - `rgctl input` prints button events, `rgctl rumble 500` tests the motor, `rgctl tone` plays left, right, then both speakers, `rgctl mixer` lists audio controls. The volume is remembered at shutdown.
+
+## Game menus
+
+`userland/frontend/` is the program for the built-in screen: pick a console, pick a game, play. It has 15 [libretro](https://www.libretro.com) emulators and runs Nintendo 64 games with the program below, if that is installed.
+
+**It needs the games drive** (`/games`: `rg-games`, and `rg-cache` for the space limit), which is not in this branch yet. Without a `/games` folder, or without the program, the screen shows the status page as before (`rg-screen` decides).
+
+| Folder in `roms/` | Console | Emulators, the first is the default |
+|---|---|---|
+| `nes` | NES | FCEUmm |
+| `snes` | Super Nintendo | Snes9x 2010, Snes9x |
+| `n64` | Nintendo 64 | Mupen64Plus with GLideN64 or Rice |
+| `gb`, `gbc` | Game Boy, Game Boy Color | Gambatte, mGBA |
+| `gba` | Game Boy Advance | gpSP, mGBA |
+| `vb` | Virtual Boy | Beetle VB |
+| `sms`, `gen` | Master System, Genesis | Genesis Plus GX, PicoDrive |
+| `gg` | Game Gear | Genesis Plus GX |
+| `scd` | Sega CD | Genesis Plus GX, PicoDrive. Needs `bios_CD_U.bin` |
+| `32x` | Sega 32X | PicoDrive |
+| `psx` | PlayStation | PCSX ReARMed. Better with `scph5501.bin` |
+| `tg16` | TurboGrafx-16 | Beetle PCE Fast |
+| `a26` | Atari 2600 | Stella 2014 |
+| `lynx` | Atari Lynx | Handy. Needs `lynxboot.img` |
+| `ngpc` | Neo Geo Pocket Color | Beetle NeoPop |
+| `ws` | WonderSwan | Beetle Cygne |
+
+- **Games** can be zip, 7z or rar archives, or not packed. An archive may hold many versions of a game: names from GoodTools, No-Intro and Redump are read, one version is suggested and the others can be chosen. Archived games are unpacked into `cache/` first, and the least useful ones are removed when it is full. For PlayStation and Sega CD, discs are unpacked one at a time.
+- **BIOS files** go in `bios/` on the games drive.
+- **Menu** during a game: save state, load state, quit. Saves are in `saves/CONSOLE/GAME/`. The games' own saves are written every 10 seconds and when you quit. Save states only load in the emulator and version that made them. Nintendo 64 games have none of this: there, Menu quits.
+- **Box art** comes from [libretro-thumbnails](https://github.com/libretro-thumbnails) on GitHub when Wi-Fi is on. That tells GitHub which games you have, and the connection's certificate is not checked (BusyBox cannot). To turn it off: Y, "Download box art over Wi-Fi".
+- **Dates** of save states are missing while the handheld's clock is wrong, which it is after every start: they are numbered instead.
+- There is no arcade or Nintendo DS yet.
+
+**Build:** in an Ubuntu 26.04 arm64 container, with `userland/frontend/` at `/s` and an output folder at `/out`: `build.sh deps`, `sources`, `cores`, `front`, `bundle`. Put the resulting `frontend/` in `~/rg34xxsp-work/out/` before `./build.sh image`, or in `/opt` on the handheld; the same goes for `n64/`. It takes 57 MB. GitHub Actions does not build either.
+
+**Test:** `test.py /out/frontend RG-CACHE` in the same container (RG-CACHE is the `rg-cache` script) presses the buttons without a screen, on a made-up games drive. It needs mGBA's sources in `/work`, which `sources` puts there.
+
+**Licences:** Snes9x, Snes9x 2010, Genesis Plus GX and PicoDrive may not be sold or used commercially, so neither may an image that contains them. The others are free software, mostly GPL-2.0. Their repositories are listed in `build.sh`.
 
 ## Nintendo 64 (experiment)
 
@@ -109,6 +147,6 @@ The suspend code that TF-A loads is [`h700-suspend-stub`](https://github.com/Mag
 
 - BlueZ: the Bluetooth driver loads, but there is no tool to pair a device yet.
 - Business (802.1X) Wi-Fi networks.
-- Emulators, Mesa and any graphical interface.
+- The game menus and emulators: they are built apart, see [Game menus](#game-menus).
 
 Licences: GPL for the kernel, U-Boot and BusyBox parts (the GPL-2.0 text is in `LICENSES/GPL-2.0.txt`); BSD for wpa_supplicant; LGPL-2.1 for libnl; Apache-2.0 for OpenSSL; BSD-3-Clause for TF-A; Realtek firmware under its linux-firmware licence.

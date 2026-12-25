@@ -1,0 +1,10 @@
+#!/bin/sh
+# What the built-in screen shows: the game menus when they are installed (userland/frontend) and there is
+# a games drive, else the status page. init starts this again whenever it ends.
+if [ -x /opt/frontend/frontend ] && [ -d /games ]; then
+	t=$(cut -d. -f1 /proc/uptime)
+	/opt/frontend/frontend 2>/run/log/frontend.log && exit
+	# Stopped by an error after a while: start it again. At once: it cannot run here.
+	[ $(($(cut -d. -f1 /proc/uptime) - t)) -lt 15 ] || exit
+fi
+exec rg-status
