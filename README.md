@@ -58,20 +58,26 @@ Write the image to a spare SD card and put it in the first slot. The original ca
 
 GLideN64 is the default: it draws more accurately than Rice and is faster in every scene compared. Pictures per second with the speed limit off, off-screen:
 
-| Scene | Needed for real time | Now | Before the last speed round | Rice |
+| Scene | Needed for real time | Now | Before the texture and shader round | Rice |
 |---|---|---|---|---|
-| Perfect Dark, first mission | 14.9 | 31.8 | 28.0 | 26.4 |
-| Conker's Bad Fur Day, inn in the rain | 14.7 | 19.7 | 16.9 | 18.4 |
-| Zelda: Ocarina of Time, Kokiri Forest | about 20 | 54.7 | not measured | 38.5 |
-| Zelda: Ocarina of Time, title ride | about 20 | 48.7 | not measured | not measured |
+| Perfect Dark, first mission | 14.9 | 32.8 | 31.8 | 26.4 |
+| Perfect Dark, intro | not measured | 171.7 | 89.5 | not measured |
+| Conker's Bad Fur Day, inn in the rain | 14.7 | 19.9 | 19.6 | 18.4 |
+| Zelda: Ocarina of Time, title ride | about 20 | 54.6 | 48.7 | not measured |
+| Harvest Moon 64, intro | not measured | 158.7 | 140.8 | not measured |
+
+Zelda's Kokiri Forest reached 54.7 (Rice: 38.5) before that round and has not been measured since.
 
 What made the difference:
 
 - Settings in the launcher: `ThreadedVideo`, `EnableFragmentDepthWrite=False`, `EnableLegacyBlending`, `EnableInaccurateTextureCoordinates` (edges move by less than a pixel) and, on the real screen, `BufferSwapMode=1`. Give on/off settings as `True` or `False`: Mupen64Plus ignores `=1`.
 - `patches/gliden64-speed.py` and a compiler profile recorded from gameplay (`profile.tgz`, made by `train.sh`): 12% in Conker's inn, 1% in Perfect Dark.
 - `patches/core-skip-repeat-checks.py`: 4% in Conker's inn, nothing in Perfect Dark.
+- `patches/gliden64-hardware-filter.py`: the graphics chip smooths textures itself, with one read instead of four and a calculation. Same pictures. In Perfect Dark's first mission on the screen, the chip's load fell from 46% to 23%.
 
-Against gaps in the sound: `patches/core-sound-sets-pace.py` and a larger sound buffer (`PRIMARY_BUFFER_TARGET=4096`). The first time a scene appears, the game can still freeze for up to about 2 seconds while its shaders are compiled; they are then kept in `/root/.n64`.
+Against gaps in the sound: `patches/core-sound-sets-pace.py` and a larger sound buffer (`PRIMARY_BUFFER_TARGET=4096`).
+
+Against freezes: compiling a new shader stops the game for about 70 ms. `patches/gliden64-keep-shaders.py` compiles every shader a game is known to need before it starts, and saves the list whenever one is added (in `/root/.n64/.cache`), so switching the handheld off loses nothing. `shaders/` holds lists for the four games above, collected from their intros and a few scenes; they are named after a hash of the game's internal name. To improve one, play the game and copy its `.keys` file from `/root/.n64/.cache/mupen64plus/shaders`. Other games, and scenes not in a list, still freeze once per new shader. The first start of a game takes up to about 3 seconds longer, later ones up to about 0.6.
 
 When comparing speeds, add `--set Core[RandomizeInterrupt]=False`. Otherwise every run plays a little differently, and the same frame numbers show different scenes.
 
