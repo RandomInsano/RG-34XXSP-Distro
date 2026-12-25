@@ -1,0 +1,255 @@
+diff --git a/src/panfrost/compiler/bifrost/bifrost/bi_schedule.c b/src/panfrost/compiler/bifrost/bifrost/bi_schedule.c
+index 070179d..86ecadc 100644
+--- a/src/panfrost/compiler/bifrost/bifrost/bi_schedule.c
++++ b/src/panfrost/compiler/bifrost/bifrost/bi_schedule.c
+@@ -349,6 +349,7 @@ bi_lower_atom_c(bi_context *ctx, struct bi_clause_state *clause,
+    bi_instr *atom_cx =
+       bi_atom_cx_to(&b, pinstr->dest[0], pinstr->src[0], pinstr->src[1],
+                     pinstr->src[2], pinstr->src[0], pinstr->sr_count);
++   atom_cx->atom_opc = pinstr->atom_opc;
+    tuple->add = atom_cx;
+    bi_remove_instruction(pinstr);
+ 
+@@ -370,6 +371,7 @@ bi_lower_atom_c1(bi_context *ctx, struct bi_clause_state *clause,
+    bi_instr *atom_cx =
+       bi_atom_cx_to(&b, pinstr->dest[0], bi_null(), pinstr->src[0],
+                     pinstr->src[1], bi_dontcare(&b), pinstr->sr_count);
++   atom_cx->atom_opc = pinstr->atom_opc;
+    tuple->add = atom_cx;
+    bi_remove_instruction(pinstr);
+ 
+@@ -391,6 +393,7 @@ bi_lower_atom_c_64(bi_context *ctx, struct bi_clause_state *clause,
+    bi_instr *atom_cx =
+       bi_atom_cx_to(&b, pinstr->dest[0], pinstr->src[0], pinstr->src[1],
+                     pinstr->src[2], pinstr->src[0], pinstr->sr_count);
++   atom_cx->atom_opc = pinstr->atom_opc;
+    tuple->add = atom_cx;
+    bi_remove_instruction(pinstr);
+ 
+@@ -412,6 +415,7 @@ bi_lower_atom_c1_64(bi_context *ctx, struct bi_clause_state *clause,
+    bi_instr *atom_cx =
+       bi_atom_cx_to(&b, pinstr->dest[0], bi_null(), pinstr->src[0],
+                     pinstr->src[1], bi_dontcare(&b), pinstr->sr_count);
++   atom_cx->atom_opc = pinstr->atom_opc;
+    tuple->add = atom_cx;
+    bi_remove_instruction(pinstr);
+ 
+@@ -617,6 +621,11 @@ bi_can_add(bi_instr *ins)
+ static bool
+ bi_must_not_last(bi_instr *ins)
+ {
++   /* One 64-bit destination, but expands to *SEG_ADD/+SEG_ADD which write a
++    * register each */
++   if (ins->op == BI_OPCODE_SEG_ADD_I64)
++      return true;
++
+    return (ins->nr_dests >= 2) && (ins->op != BI_OPCODE_TEXC_DUAL);
+ }
+ 
+@@ -1027,6 +1036,9 @@ bi_write_count(bi_instr *instr, uint64_t live_after_temp)
+    if (instr->op == BI_OPCODE_ATEST || instr->op == BI_OPCODE_BLEND)
+       return 1;
+ 
++   if (instr->op == BI_OPCODE_SEG_ADD_I64)
++      return 2;
++
+    unsigned count = 0;
+ 
+    bi_foreach_dest(instr, d) {
+diff --git a/src/panfrost/compiler/bifrost/bir.c b/src/panfrost/compiler/bifrost/bir.c
+index 8da950f..143fa22 100644
+--- a/src/panfrost/compiler/bifrost/bir.c
++++ b/src/panfrost/compiler/bifrost/bir.c
+@@ -71,6 +71,11 @@ bi_count_read_registers(const bi_instr *ins, unsigned s)
+       return (ins->atom_opc == BI_ATOM_OPC_ACMPXCHG) ? 2 : 1;
+    else if (s == 0 && ins->op == BI_OPCODE_ATOM_RETURN_I64)
+       return (ins->atom_opc == BI_ATOM_OPC_ACMPXCHG) ? 4 : 2;
++   else if (s == 0 && ins->op == BI_OPCODE_ATOM_CX)
++      /* Must match the ATOM_RETURN it was lowered from, or registers come back
++       * to life after the scheduler has relied on them being dead */
++      return (ins->atom_opc == BI_ATOM_OPC_ACMPXCHG) ? ins->sr_count
++                                                     : ins->sr_count / 2;
+    else if (s == 0 && bi_get_opcode_props(ins)->sr_read)
+       return bi_count_staging_registers(ins);
+    else if (s == 4 && ins->op == BI_OPCODE_BLEND)
+diff --git a/src/panfrost/vulkan/panvk_device_memory.c b/src/panfrost/vulkan/panvk_device_memory.c
+index 3e302ef..3f6f743 100644
+--- a/src/panfrost/vulkan/panvk_device_memory.c
++++ b/src/panfrost/vulkan/panvk_device_memory.c
+@@ -3,6 +3,10 @@
+  * SPDX-License-Identifier: MIT
+  */
+ 
++#include <unistd.h>
++#include <xf86drm.h>
++
++#include "drm-uapi/drm_mode.h"
+ #include "genxml/decode.h"
+ 
+ #include "vulkan/util/vk_util.h"
+@@ -17,6 +21,7 @@
+ #include "util/u_atomic.h"
+ #include "vk_debug_utils.h"
+ #include "vk_log.h"
++#include "wsi_common.h"
+ 
+ static void
+ panvk_memory_emit_report(struct panvk_device *device,
+@@ -49,6 +54,38 @@ panvk_memory_emit_report(struct panvk_device *device,
+       (uintptr_t)(mem), heap_index);
+ }
+ 
++#ifndef VK_USE_PLATFORM_ANDROID_KHR
++/* The display controller may only be able to show physically contiguous
++ * memory, which the GPU's driver does not provide. Allocate pictures for the
++ * screen on the display device and import them. */
++static struct pan_kmod_bo *
++panvk_alloc_scanout_bo(struct panvk_device *device, int display_fd,
++                       uint64_t size)
++{
++   struct drm_mode_create_dumb create = {
++      .width = 1024, /* one page */
++      .height = align64(size, 4096) / 4096,
++      .bpp = 32,
++   };
++   struct pan_kmod_bo *bo = NULL;
++   int fd;
++
++   if (drmIoctl(display_fd, DRM_IOCTL_MODE_CREATE_DUMB, &create))
++      return NULL;
++
++   if (!drmPrimeHandleToFD(display_fd, create.handle, DRM_CLOEXEC | DRM_RDWR,
++                           &fd)) {
++      bo = pan_kmod_bo_import(device->kmod.dev, fd);
++      close(fd);
++   }
++
++   /* The import holds its own reference to the memory */
++   struct drm_mode_destroy_dumb destroy = {.handle = create.handle};
++   drmIoctl(display_fd, DRM_IOCTL_MODE_DESTROY_DUMB, &destroy);
++   return bo;
++}
++#endif
++
+ VKAPI_ATTR VkResult VKAPI_CALL
+ panvk_AllocateMemory(VkDevice _device,
+                      const VkMemoryAllocateInfo *pAllocateInfo,
+@@ -105,6 +142,17 @@ panvk_AllocateMemory(VkDevice _device,
+          result = panvk_error(device, VK_ERROR_INVALID_EXTERNAL_HANDLE);
+          goto err_destroy_mem;
+       }
++#ifndef VK_USE_PLATFORM_ANDROID_KHR
++   } else if (physical_device->display_fd >= 0 &&
++              vk_find_struct_const(pAllocateInfo->pNext,
++                                   WSI_MEMORY_ALLOCATE_INFO_MESA)) {
++      mem->bo = panvk_alloc_scanout_bo(device, physical_device->display_fd,
++                                       pAllocateInfo->allocationSize);
++      if (!mem->bo) {
++         result = panvk_error(device, VK_ERROR_OUT_OF_DEVICE_MEMORY);
++         goto err_destroy_mem;
++      }
++#endif
+    } else {
+       uint32_t bo_flags = 0;
+ 
+diff --git a/src/panfrost/vulkan/panvk_physical_device.h b/src/panfrost/vulkan/panvk_physical_device.h
+index 2211e74..0bd47f3 100644
+--- a/src/panfrost/vulkan/panvk_physical_device.h
++++ b/src/panfrost/vulkan/panvk_physical_device.h
+@@ -84,6 +84,9 @@ struct panvk_physical_device {
+ 
+    struct wsi_device wsi_device;
+ 
++   /* Display controller used for VK_KHR_display, or -1 */
++   int display_fd;
++
+    uint64_t compute_core_mask;
+    uint64_t fragment_core_mask;
+ };
+diff --git a/src/panfrost/vulkan/panvk_wsi.c b/src/panfrost/vulkan/panvk_wsi.c
+index 1b4acc0..6cbac0c 100644
+--- a/src/panfrost/vulkan/panvk_wsi.c
++++ b/src/panfrost/vulkan/panvk_wsi.c
+@@ -9,6 +9,11 @@
+  * SPDX-License-Identifier: MIT
+  */
+ 
++#include <fcntl.h>
++#include <unistd.h>
++#include <xf86drm.h>
++#include <xf86drmMode.h>
++
+ #include "panvk_wsi.h"
+ #include "panvk_instance.h"
+ #include "panvk_physical_device.h"
+@@ -40,6 +45,40 @@ panvk_can_present_on_device(VkPhysicalDevice pdevice, int fd)
+    return match;
+ }
+ 
++/* The Mali has no display output of its own. For VK_KHR_display, find the
++ * display controller: the DRM device with a connected output. */
++static int
++panvk_open_display(void)
++{
++   drmDevicePtr devices[8];
++   int found = -1, count = drmGetDevices2(0, devices, ARRAY_SIZE(devices));
++
++   for (int i = 0; i < count && found < 0; i++) {
++      if (!(devices[i]->available_nodes & (1 << DRM_NODE_PRIMARY)))
++         continue;
++
++      int fd = open(devices[i]->nodes[DRM_NODE_PRIMARY], O_RDWR | O_CLOEXEC);
++      if (fd < 0)
++         continue;
++
++      drmModeResPtr res = drmModeGetResources(fd);
++      for (int c = 0; res && c < res->count_connectors && found < 0; c++) {
++         drmModeConnectorPtr conn = drmModeGetConnector(fd, res->connectors[c]);
++         if (conn && conn->connection == DRM_MODE_CONNECTED)
++            found = fd;
++         drmModeFreeConnector(conn);
++      }
++      drmModeFreeResources(res);
++
++      if (found < 0)
++         close(fd);
++   }
++
++   if (count > 0)
++      drmFreeDevices(devices, count);
++   return found;
++}
++
+ VkResult
+ panvk_wsi_init(struct panvk_physical_device *physical_device)
+ {
+@@ -47,13 +86,20 @@ panvk_wsi_init(struct panvk_physical_device *physical_device)
+       to_panvk_instance(physical_device->vk.instance);
+    VkResult result;
+ 
++   physical_device->display_fd =
++      instance->vk.enabled_extensions.KHR_display ? panvk_open_display() : -1;
++
+    result = wsi_device_init(&physical_device->wsi_device,
+                             panvk_physical_device_to_handle(physical_device),
+-                            panvk_wsi_proc_addr, &instance->vk.alloc, -1,
++                            panvk_wsi_proc_addr, &instance->vk.alloc,
++                            physical_device->display_fd,
+                             &instance->drirc.options,
+                             &(struct wsi_device_options){.sw_device = false});
+-   if (result != VK_SUCCESS)
++   if (result != VK_SUCCESS) {
++      if (physical_device->display_fd >= 0)
++         close(physical_device->display_fd);
+       return result;
++   }
+ 
+    physical_device->wsi_device.supports_modifiers = true;
+    physical_device->wsi_device.can_present_on_device =
+@@ -72,4 +118,6 @@ panvk_wsi_finish(struct panvk_physical_device *physical_device)
+ 
+    physical_device->vk.wsi_device = NULL;
+    wsi_device_finish(&physical_device->wsi_device, &instance->vk.alloc);
++   if (physical_device->display_fd >= 0)
++      close(physical_device->display_fd);
+ }

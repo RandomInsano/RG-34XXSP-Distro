@@ -1,0 +1,26 @@
+#!/bin/busybox sh
+# Startup-log add-on: saves kernel and display state to the card's FAT partition, then
+# carries on with the normal boot. Used through the "initrd" line in extlinux.conf.
+B=/bin/busybox
+$B mkdir -p /proc /sys /dev /new
+$B mount -t proc proc /proc; $B mount -t sysfs sysfs /sys
+$B mountpoint -q /dev || $B mount -t devtmpfs devtmpfs /dev
+i=0
+while [ $i -lt 40 ]; do
+	BOOT=$($B findfs LABEL=RG34BOOT 2>/dev/null); ROOT=$($B findfs LABEL=rg34root 2>/dev/null)
+	[ -n "$BOOT" ] && [ -n "$ROOT" ] && break
+	i=$((i+1)); $B sleep 0.5
+done
+# Without the card there is nowhere to log; leave the messages on the consoles.
+[ -n "$ROOT" ] || { echo "rg-log: root partition not found"; exec $B sh; }
+$B mount -t ext4 -o rw "$ROOT" /new || { echo "rg-log: cannot mount root"; exec $B sh; }
+$B mount -t devtmpfs devtmpfs /new/dev
+if [ -n "$BOOT" ] && $B mount -t vfat -o rw,sync "$BOOT" /new/mnt; then
+	[ -f /new/mnt/rg-log.txt ] && $B mv /new/mnt/rg-log.txt /new/mnt/rg-log-previous.txt
+	{ echo "== reached initramfs"; $B cat /proc/uptime /proc/cmdline; $B dmesg; } > /new/mnt/rg-log.txt
+	$B sync
+	$B cp /rg-log.sh /new/dev/rg-log.sh
+	$B chroot /new /bin/sh /dev/rg-log.sh </dev/null >/dev/null 2>&1 &
+fi
+$B umount /proc; $B umount /sys
+exec $B switch_root /new /sbin/init

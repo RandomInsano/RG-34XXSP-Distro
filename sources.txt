@@ -1,0 +1,14 @@
+# name  sha256  url
+linux-7.4.tar.xz 59e4a4492710120c2bbbb4308a230137d40e5c3addfda656ef443153f02c5db6 https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-7.4.tar.xz
+u-boot-2026.01.tar.gz 03bb43c58d2343ee48dd191e0f181f0108425b179d84519add3a977071c3f654 https://github.com/u-boot/u-boot/archive/v2026.01.tar.gz
+tf-a-2.12.0.tar.gz d95aaf292792c98035910d7e6c64ebfb297c897fef510415db1612f6d39f9223 https://github.com/TrustedFirmware-A/trusted-firmware-a/archive/v2.12.0.tar.gz
+suspend-stub.tar.gz 3698da9aad40c26c10f6aa31f8366158914e0a351d31f1084c6b8032147f4616 https://github.com/MagnominusGit/h700-suspend-stub/archive/712653d11230b2450061ddb8e25f31e072da7a48.tar.gz
+rocknix-joypad.tar.gz fe66820546d4477a01c52363c11d2bd471eb36d036b8cc652f7ab8e123d294c9 https://github.com/ROCKNIX/rocknix-joypad/archive/ac1be0fa0c4e1f7feb9a900fc428d7ac6014029c.tar.gz
+busybox-1.38.0.tar.bz2 34f9ea6ff8636f2c9241153b9114eefa9e65674a45318ae1ef95bb5f31c53bb2 https://busybox.net/downloads/busybox-1.38.0.tar.bz2
+rtw8821c_fw.bin 2ef409bc418549fcf294061dd0cae1fc22fd9da79b60524950b25de18732f3f0 https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/rtw88/rtw8821c_fw.bin
+rtl8821cs_fw.bin 3baa2eeaa43c959054687a67771e7435e73b2ff3e79dfb765121d8b7dc719391 https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/rtl_bt/rtl8821cs_fw.bin
+rtl8821cs_config.bin 6ddeb15f23588053e00cb08d25588bd7cf98d60fa93d9478efcef4ae8064a7ac https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/rtl_bt/rtl8761b_config.bin
+wpa_supplicant-2.12.2.tar.gz 69355cba5418b1beefbb0ab1dee8516ad863b19abab942b22535b6cd113012c5 https://w1.fi/releases/wpa_supplicant-2.12.2.tar.gz
+libnl-3.12.0.tar.gz fc51ca7196f1a3f5fdf6ffd3864b50f4f9c02333be28be4eeca057e103c0dd18 https://github.com/thom311/libnl/releases/download/libnl3_12_0/libnl-3.12.0.tar.gz
+wireless-regdb-2026.09.03.tar.xz b22e0901227b820cd1c280abe681a15b773a5103a5e10dc442e94ebb34cbf58d https://cdn.kernel.org/pub/software/network/wireless-regdb/wireless-regdb-2026.09.03.tar.xz
+dropbear-2026.95.tar.bz2 931b8ed5e8f5493951af656bf0e52164e7cc49a073f8942fabb580472680ad36 https://matt.ucc.asn.au/dropbear/releases/dropbear-2026.95.tar.bz2

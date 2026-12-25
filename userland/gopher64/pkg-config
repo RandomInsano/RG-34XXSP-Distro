@@ -1,0 +1,19 @@
+#!/usr/bin/env python3
+"""Just enough pkg-config for SDL's build to find libdrm and libgbm in the sysroot (/tmp/g64/sysroot)."""
+import os, re, sys
+S = '/tmp/g64/sysroot'; a = sys.argv[1:]
+if '--version' in a: print('0.29.2'); sys.exit(0)
+names = [x for x in a if not x.startswith('-') and re.match(r'^[a-z]', x)]
+if not names or any(n not in ('libdrm', 'gbm') for n in names): sys.exit(1)
+for n in names:
+	text = open(f'{S}/usr/lib/aarch64-linux-gnu/pkgconfig/{n}.pc').read(); v = dict(re.findall(r'^(\w+)=(.*)$', text, re.M))
+	def ex(s):
+		while '${' in s: s = re.sub(r'\$\{(\w+)\}', lambda m: v.get(m[1], ''), s)
+		return s
+	field = lambda f: ex((re.findall(rf'^{f}:(.*)$', text, re.M) or [''])[0]).strip()
+	fix = lambda s: re.sub(r'(-[IL])/usr', rf'\1{S}/usr', s)
+	for x in a:
+		if x == '--modversion': print(field('Version'))
+		elif x.startswith('--variable='): print(ex(v.get(x[11:], '')))
+		elif x.startswith('--cflags'): print(fix(field('Cflags')) if 'other' not in x else '')
+		elif x.startswith('--libs'): print({'--libs-only-l': f"-l{n.removeprefix('lib')}", '--libs-only-L': f'-L{S}/usr/lib/aarch64-linux-gnu', '--libs-only-other': ''}.get(x, f"-L{S}/usr/lib/aarch64-linux-gnu -l{n.removeprefix('lib')}"))

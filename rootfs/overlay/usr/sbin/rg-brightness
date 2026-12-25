@@ -1,0 +1,16 @@
+#!/bin/sh
+# rg-brightness get | set N | off | on
+for B in /sys/class/backlight/*; do break; done
+[ -e "$B/brightness" ] || { echo "no backlight" >&2; exit 2; }
+case "$1" in
+get) cat "$B/brightness" ;;
+set)
+	case "$2" in ''|*[!0-9]*) echo "need a number" >&2; exit 64 ;; esac
+	max=$(cat "$B/max_brightness"); v=$2
+	[ "$v" -gt "$max" ] && v=$max
+	[ "$v" -lt 1 ] && v=1
+	echo "$v" > "$B/brightness" ;;
+off) echo 4 > "$B/bl_power" ;;
+on) echo 0 > "$B/bl_power" ;;
+*) echo "usage: rg-brightness get|set N|off|on" >&2; exit 64 ;;
+esac

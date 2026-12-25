@@ -1,0 +1,413 @@
+diff --git a/.cargo/config.toml b/.cargo/config.toml
+index 1fe243b..4d2ab28 100644
+--- a/.cargo/config.toml
++++ b/.cargo/config.toml
+@@ -1,5 +1,5 @@
+ [target.'cfg(all(target_arch = "aarch64", target_os = "linux"))']
+-rustflags = ["-C", "link-arg=-fuse-ld=lld"]
++rustflags = ["-C", "link-arg=-fuse-ld=lld", "-C", "linker-plugin-lto"]
+ 
+ [target.'cfg(any(target_os = "windows", target_os = "macos"))']
+ linker = "rust-lld"
+@@ -17,7 +17,7 @@ rustflags = [
+ ]
+ 
+ [target.'cfg(all(target_arch = "aarch64", not(target_os = "macos")))']
+-rustflags = ["-C", "target-cpu=cortex-a76"]
++rustflags = ["-C", "target-cpu=cortex-a53"]
+ 
+ [env]
+ CC = "clang"
+diff --git a/Cargo.toml b/Cargo.toml
+index d47931e..fadb5cb 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -71,6 +71,9 @@ strip = true
+ 
+ [profile.release-with-debug]
+ inherits = "release"
++lto = "thin"
++codegen-units = 1
++panic = "abort"
+ debug = true
+ strip = false
+ 
+diff --git a/build.rs b/build.rs
+index d4bd4a1..c2d2b18 100644
+--- a/build.rs
++++ b/build.rs
+@@ -124,7 +124,7 @@ fn main() {
+     } else if arch == "aarch64" && os == "macos" {
+         "-march=armv8.4-a"
+     } else if arch == "aarch64" && os != "macos" {
+-        "-march=armv8.2-a"
++        "-mcpu=cortex-a53"
+     } else {
+         panic!("unknown arch")
+     };
+diff --git a/parallel-rdp/interface.cpp b/parallel-rdp/interface.cpp
+index 67a39b3..1f53c02 100644
+--- a/parallel-rdp/interface.cpp
++++ b/parallel-rdp/interface.cpp
+@@ -94,6 +94,51 @@ typedef struct {
+   FrameBufferInfo frame_buffer_info;
+ } RDP_DEVICE;
+ 
++// GOPHER64_PRINT_FPS: where the emulator thread spends its time, each second.
++// GOPHER64_DUMP=dir: writes every GOPHER64_DUMP_EVERY'th picture as a PPM.
++enum { T_WAIT, T_COMMANDS, T_SCANOUT, T_PRESENT, T_COUNT };
++static uint64_t spent[T_COUNT], calls[T_COUNT];
++static const bool timing = getenv("GOPHER64_PRINT_FPS") != nullptr;
++struct Timed {
++  int what;
++  uint64_t start;
++  explicit Timed(int w) : what(w), start(timing ? SDL_GetTicksNS() : 0) {}
++  ~Timed() {
++    if (timing) {
++      spent[what] += SDL_GetTicksNS() - start;
++      calls[what]++;
++    }
++  }
++};
++static void print_timing() {
++  static uint64_t last;
++  uint64_t now = SDL_GetTicksNS();
++  if (!timing || now - last < 1000000000ull)
++    return;
++  static const char *names[] = {"wait", "commands", "scanout", "present"};
++  fprintf(stderr, "TIME %4.0f ms:", (now - last) / 1e6);
++  for (int i = 0; i < T_COUNT; i++) {
++    fprintf(stderr, " %s %.0f ms (%u)", names[i], spent[i] / 1e6,
++            unsigned(calls[i]));
++    spent[i] = calls[i] = 0;
++  }
++  fprintf(stderr, "\n");
++  last = now;
++}
++
++// Most games draw 10 to 30 pictures a second, but the video interface shows 60.
++// Filtering and presenting the same picture again costs a small GPU a lot, so
++// leave the last one up until a register or the RDP's output changes. Games
++// that draw with the CPU cause no SyncFull; nothing is skipped for them.
++// GOPHER64_SKIP_UNCHANGED=0 turns this off.
++static const bool skip_unchanged = [] {
++  const char *env = getenv("GOPHER64_SKIP_UNCHANGED");
++  return !env || atoi(env) != 0;
++}();
++static bool picture_changed = true, picture_skipped;
++static unsigned frames_since_sync, frames_skipped;
++static uint32_t shown_vi_registers[32];
++
+ static void *g_tmem = nullptr;
+ static void *g_hidden_rdram = nullptr;
+ 
+@@ -754,6 +799,11 @@ static uint32_t pop_message_callback(void *userdata, SDL_TimerID timerID,
+ static void render_frame(Vulkan::Device &device) {
+   RDP::ScanoutOptions options = {};
+   options.persist_frame_on_invalid_input = true;
++  // GOPHER64_VI_FILTERS=0: skip the video interface's smoothing filters
++  static const char *filters = getenv("GOPHER64_VI_FILTERS");
++  if (filters && atoi(filters) == 0)
++    options.vi.aa = options.vi.dither_filter = options.vi.divot_filter =
++        options.vi.gamma_dither = false;
+   options.blend_previous_frame = !gfx_info.ssaa;
+   options.upscale_deinterlacing = gfx_info.ssaa;
+   if (gfx_info.ssaa) {
+@@ -784,6 +834,28 @@ static void render_frame(Vulkan::Device &device) {
+     }
+   }
+ 
++  static const char *dump = getenv("GOPHER64_DUMP");
++  if (dump) {
++    static const char *every = getenv("GOPHER64_DUMP_EVERY");
++    static unsigned frame;
++    if (++frame % (every ? atoi(every) : 60) == 0) {
++      std::vector<RDP::RGBA> colors;
++      unsigned w = 0, h = 0;
++      processor->scanout_sync(colors, w, h, options);
++      if (w && h) {
++        std::string name =
++            std::string(dump) + "/" + std::to_string(100000 + frame) + ".ppm";
++        if (FILE *f = fopen(name.c_str(), "wb")) {
++          fprintf(f, "P6 %u %u 255\n", w, h);
++          for (auto &c : colors) {
++            uint8_t rgb[3] = {c.r, c.g, c.b};
++            fwrite(rgb, 1, 3, f);
++          }
++          fclose(f);
++        }
++      }
++    }
++  }
+   Vulkan::ImageHandle image = processor->scanout(options);
+ 
+   Vulkan::ResourceLayout vertex_layout = {};
+@@ -872,9 +944,28 @@ static void render_frame(Vulkan::Device &device) {
+ 
+ void rdp_set_vi_register(uint32_t reg, uint32_t value) {
+   processor->set_vi_register(RDP::VIRegister(reg), value);
++  // The field only matters for an interlaced (serrated) picture
++  constexpr uint32_t VI_STATUS = 0, VI_CURRENT = 4, SERRATE = 1 << 6;
++  if (reg == VI_CURRENT && !(shown_vi_registers[VI_STATUS] & SERRATE))
++    return;
++  if (reg < 32 && shown_vi_registers[reg] != value) {
++    shown_vi_registers[reg] = value;
++    picture_changed = true;
++  }
+ }
+ 
+ void rdp_render_frame() {
++  Timed t(T_SCANOUT);
++  frames_since_sync++;
++  picture_skipped = skip_unchanged && !picture_changed &&
++                    frames_since_sync < 30 && frames_skipped < 10 &&
++                    messages.empty();
++  if (picture_skipped) {
++    frames_skipped++;
++    return;
++  }
++  picture_changed = false;
++  frames_skipped = 0;
+   auto &device = wsi->get_device();
+   render_frame(device);
+ }
+@@ -889,6 +980,12 @@ void rdp_update_screen() {
+       props, SDL_PROP_WINDOW_ANDROID_WINDOW_POINTER, nullptr);
+   if (android_pointer && wsi_platform->is_surface_valid()) {
+ #endif
++    print_timing();
++    if (picture_skipped) {
++      SDL_PumpEvents();
++      return;
++    }
++    Timed t(T_PRESENT);
+     wsi->end_frame();
+     wsi->begin_frame();
+ #ifdef __ANDROID__
+@@ -924,6 +1021,7 @@ void rdp_check_rdram(uint32_t address, uint32_t length, bool write) {
+   // Signal the queued commands if they haven't been submitted yet.
+   if (stamp > processor->get_timeline_value())
+     processor->signal_timeline();
++  Timed t(T_WAIT);
+   processor->wait_for_timeline(stamp);
+ }
+ 
+@@ -1094,6 +1192,7 @@ void rdp_translate_busy_until(uint64_t old_count, uint64_t new_count) {
+ }
+ 
+ uint64_t rdp_process_commands(uint64_t now) {
++  Timed t(T_COMMANDS);
+   uint64_t interrupt_timer = 0;
+ 
+   // the RDP starts on this batch once it has finished any earlier work
+@@ -1253,6 +1352,8 @@ uint64_t rdp_process_commands(uint64_t now) {
+     } break;
+     case RDP::Op::SyncFull:
+       processor->signal_timeline();
++      picture_changed = true;
++      frames_since_sync = 0;
+       // SyncFull itself adds RDP_SYNC_CLOCKS, so busy_until > now here
+       interrupt_timer = rdp_device.busy_until - now;
+       break;
+diff --git a/src/device.rs b/src/device.rs
+index ced2472..a07bfe1 100644
+--- a/src/device.rs
++++ b/src/device.rs
+@@ -401,6 +401,9 @@ impl Device {
+                 }; events::EVENT_TYPE_COUNT],
+                 next_event_count: u64::MAX,
+                 next_event: events::EVENT_TYPE_NONE,
++                wait_loop_pc: 0,
++                wait_loop_event: 0,
++                wait_loop_gpr: [0; 32],
+             },
+             pif: pif::Pif {
+                 rom: [0; 1984],
+diff --git a/src/device/cpu.rs b/src/device/cpu.rs
+index 07aedb0..1b4d1dc 100644
+--- a/src/device/cpu.rs
++++ b/src/device/cpu.rs
+@@ -44,6 +44,13 @@ pub struct Cpu {
+     pub events: [device::events::Event; device::events::EVENT_TYPE_COUNT],
+     pub next_event_count: u64,
+     pub next_event: usize,
++    // state of the last pass through a possible wait loop
++    #[serde(skip)]
++    pub wait_loop_pc: u64,
++    #[serde(skip)]
++    pub wait_loop_event: u64,
++    #[serde(skip)]
++    pub wait_loop_gpr: [u64; 32],
+ }
+ 
+ pub fn decode_opcode(device: &device::Device, opcode: u32) -> fn(&mut device::Device, u32) {
+@@ -273,7 +280,28 @@ pub fn run(device: &mut device::Device) {
+         }
+ 
+         if let Some(virt_address) = cached {
+-            device::cache::icache_fetch(device, virt_address, device.cpu.pc_phys)
++            // Straight-line code: stay in this cache line without translating
++            // the address and checking the tag again for every instruction.
++            // Leaves as soon as anything but a plain step happens.
++            let line = device::cache::icache_line(virt_address);
++            device::cache::icache_fetch(device, virt_address, device.cpu.pc_phys);
++            let tag = device.memory.icache[line].tag;
++            while matches!(device.cpu.branch_state.state, State::Step)
++                && device.cpu.pc_phys & 0x1C != 0x1C
++                && device.cpu.cop0.regs[device::cop0::COP0_COUNT_REG] + 1
++                    <= device.cpu.next_event_count
++                && device.memory.icache[line].valid
++                && device.memory.icache[line].tag == tag
++                && device.cpu.running
++            {
++                device.cpu.pc += 4;
++                device.cpu.pc_phys += 4;
++                device::cop0::add_cycles(device, 1);
++                device.cpu.gpr[0] = 0;
++                let item = ((device.cpu.pc_phys >> 2) & 7) as usize;
++                let entry = &device.memory.icache[line];
++                entry.instruction[item](device, entry.words[item]);
++            }
+         } else {
+             let opcode = device.memory.memory_map_read[(device.cpu.pc_phys >> 16) as usize](
+                 device,
+diff --git a/src/device/cpu_instructions.rs b/src/device/cpu_instructions.rs
+index 6496c9b..07d0d7a 100644
+--- a/src/device/cpu_instructions.rs
++++ b/src/device/cpu_instructions.rs
+@@ -57,7 +57,76 @@ pub fn check_relative_idle_loop(device: &mut device::Device, opcode: u32) {
+         ) == 0
+     {
+         device.cpu.cop0.regs[device::cop0::COP0_COUNT_REG] = device.cpu.next_event_count
++    } else if (-8..-1).contains(&(imm(opcode) as i16)) {
++        check_wait_loop(device, imm(opcode) as i16)
++    }
++}
++
++// Follow one instruction of a possible wait loop. Returns false if it could do
++// real work: only register arithmetic and loads from cached RDRAM are allowed.
++// `known` holds the registers whose value at this point is certain.
++fn only_computes(known: &mut [Option<u64>; 32], opcode: u32) -> bool {
++    let (target, value) = match opcode >> 26 {
++        0 => match opcode & 0x3F {
++            0 | 2 | 3 | 4 | 6 | 7 | 33 | 35..=39 | 42 | 43 => (rd(opcode), None),
++            _ => return false,
++        },
++        9 => (
++            rt(opcode),
++            known[rs(opcode) as usize]
++                .map(|v| se32((v as i32).wrapping_add(imm(opcode) as i16 as i32))),
++        ), // addiu
++        10..=14 => (rt(opcode), None), // slti, sltiu, andi, ori, xori
++        15 => (rt(opcode), Some(se32((imm(opcode) as i32) << 16))), // lui
++        32 | 33 | 35 | 36 | 37 | 39 => {
++            // lb, lh, lw, lbu, lhu, lwu
++            let Some(base) = known[rs(opcode) as usize] else {
++                return false;
++            };
++            let address = base.wrapping_add(se16(imm(opcode) as i16));
++            if address.wrapping_sub(0xFFFFFFFF80000000) >= 0x800000 {
++                return false;
++            }
++            (rt(opcode), None)
++        }
++        _ => return false,
++    };
++    if target != 0 {
++        known[target as usize] = value;
++    }
++    true
++}
++
++// Games wait for a flag in memory with a short loop of loads and a branch. When
++// such a loop comes around with every register unchanged and no event in
++// between, only the next event can end it, so skip ahead to that event.
++#[cold]
++#[inline(never)]
++fn check_wait_loop(device: &mut device::Device, offset: i16) {
++    if device.cpu.wait_loop_pc != device.cpu.pc
++        || device.cpu.wait_loop_event != device.cpu.next_event_count
++        || device.cpu.wait_loop_gpr != device.cpu.gpr
++    {
++        device.cpu.wait_loop_pc = device.cpu.pc;
++        device.cpu.wait_loop_event = device.cpu.next_event_count;
++        device.cpu.wait_loop_gpr = device.cpu.gpr;
++        return;
++    }
++    // the delay slot, then from the branch target up to the branch
++    let branch = device.cpu.pc_phys as i64;
++    let mut known = device.cpu.gpr.map(Some);
++    for i in std::iter::once(1).chain(offset as i64 + 1..0) {
++        let address = (branch + i * 4) as u64;
++        let opcode = device.memory.fast_read[(address >> 16) as usize](
++            device,
++            address,
++            device::memory::AccessSize::Word,
++        );
++        if !only_computes(&mut known, opcode) {
++            return;
++        }
+     }
++    device.cpu.cop0.regs[device::cop0::COP0_COUNT_REG] = device.cpu.next_event_count
+ }
+ 
+ fn check_absolute_idle_loop(device: &mut device::Device, target: u64) {
+diff --git a/src/device/events.rs b/src/device/events.rs
+index 5aba34e..7e4249d 100644
+--- a/src/device/events.rs
++++ b/src/device/events.rs
+@@ -30,7 +30,7 @@ pub fn create_event(device: &mut device::Device, name: usize, when: u64) {
+         enabled: true,
+         count: device.cpu.cop0.regs[device::cop0::COP0_COUNT_REG] + when,
+     };
+-    set_next_event(device);
++    event_added(device, name);
+ }
+ 
+ pub fn create_event_at(device: &mut device::Device, name: usize, when: u64) {
+@@ -38,7 +38,7 @@ pub fn create_event_at(device: &mut device::Device, name: usize, when: u64) {
+         enabled: true,
+         count: when,
+     };
+-    set_next_event(device);
++    event_added(device, name);
+ }
+ 
+ pub fn get_event(device: &device::Device, name: usize) -> Option<&Event> {
+@@ -50,7 +50,21 @@ pub fn get_event(device: &device::Device, name: usize) -> Option<&Event> {
+ 
+ pub fn remove_event(device: &mut device::Device, name: usize) {
+     device.cpu.events[name].enabled = false;
+-    set_next_event(device);
++    if name == device.cpu.next_event {
++        set_next_event(device);
++    }
++}
++
++// Only look through all events when the next one itself moved.
++fn event_added(device: &mut device::Device, name: usize) {
++    let count = device.cpu.events[name].count;
++    let next = device.cpu.next_event_count;
++    if name == device.cpu.next_event {
++        set_next_event(device);
++    } else if count < next || (count == next && name < device.cpu.next_event) {
++        device.cpu.next_event_count = count;
++        device.cpu.next_event = name;
++    }
+ }
+ 
+ fn get_event_handler(name: usize) -> fn(&mut device::Device) {
+diff --git a/src/ui/video.rs b/src/ui/video.rs
+index 88385fb..ea7bbb7 100644
+--- a/src/ui/video.rs
++++ b/src/ui/video.rs
+@@ -167,6 +167,9 @@ fn fps_counter(ui: &mut ui::Ui) {
+                 }
+             }
+             unsafe { rdp_set_fps(fps, vis) };
++            if std::env::var_os("GOPHER64_PRINT_FPS").is_some() {
++                eprintln!("FPS {fps} VIS {vis}");
++            }
+             tokio::time::sleep(std::time::Duration::from_secs(1)).await;
+         }
+     });

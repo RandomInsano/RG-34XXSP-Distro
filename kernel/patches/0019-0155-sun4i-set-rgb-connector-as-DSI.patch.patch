@@ -1,0 +1,30 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philippe Simons <simons.philippe@gmail.com>
+Date: Wed, 24 Jul 2024 21:03:31 +0200
+Subject: [PATCH 1/1] sun4i: set rgb connector as DSI
+
+Origin: https://github.com/ROCKNIX/distribution/blob/6e1b1bf4d3a413e18fae91e67d3636fca4590d3c/projects/ROCKNIX/devices/H700/patches/linux/0155-sun4i-set-rgb-connector-as-DSI.patch
+
+Changes here (rg34xxsp-linux, 2026-12-23):
+regenerated against Linux 7.4; the code
+change itself is unmodified.
+---
+ drivers/gpu/drm/sun4i/sun4i_rgb.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/drivers/gpu/drm/sun4i/sun4i_rgb.c b/drivers/gpu/drm/sun4i/sun4i_rgb.c
+index 94fda035a..771afd43a 100644
+--- a/drivers/gpu/drm/sun4i/sun4i_rgb.c
++++ b/drivers/gpu/drm/sun4i/sun4i_rgb.c
+@@ -239,7 +239,7 @@ int sun4i_rgb_init(struct drm_device *drm, struct sun4i_tcon *tcon)
+ 					 &sun4i_rgb_con_helper_funcs);
+ 		ret = drm_connector_init(drm, &rgb->connector,
+ 					 &sun4i_rgb_con_funcs,
+-					 DRM_MODE_CONNECTOR_Unknown);
++					 DRM_MODE_CONNECTOR_DSI);
+ 		if (ret) {
+ 			dev_err(drm->dev, "Couldn't initialise the rgb connector\n");
+ 			goto err_cleanup_connector;
+-- 
+2.50.1 (Apple Git-155)
+

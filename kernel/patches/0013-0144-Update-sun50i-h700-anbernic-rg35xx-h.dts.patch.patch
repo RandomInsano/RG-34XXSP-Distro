@@ -1,0 +1,32 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philippe Simons <simons.philippe@gmail.com>
+Date: Wed, 18 Dec 2024 10:30:24 +0100
+Subject: [PATCH] Update sun50i-h700-anbernic-rg35xx-h.dts
+
+Origin: https://github.com/ROCKNIX/distribution/blob/6e1b1bf4d3a413e18fae91e67d3636fca4590d3c/projects/ROCKNIX/devices/H700/patches/linux/0144-Update-sun50i-h700-anbernic-rg35xx-h.dts.patch
+
+Changes here (rg34xxsp-linux, 2026-12-23):
+regenerated against Linux 7.4; the code
+change itself is unmodified.
+---
+ .../boot/dts/allwinner/sun50i-h700-anbernic-rg35xx-h.dts      | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/allwinner/sun50i-h700-anbernic-rg35xx-h.dts b/arch/arm64/boot/dts/allwinner/sun50i-h700-anbernic-rg35xx-h.dts
+index 89ce45661..dc12f5b37 100644
+--- a/arch/arm64/boot/dts/allwinner/sun50i-h700-anbernic-rg35xx-h.dts
++++ b/arch/arm64/boot/dts/allwinner/sun50i-h700-anbernic-rg35xx-h.dts
+@@ -49,6 +49,10 @@ reg_usb1_vbus: regulator-usb1-vbus {
+ 	};
+ };
+ 
++&joypad {
++	amux-count = <4>;
++};
++
+ &ehci1 {
+ 	status = "okay";
+ };
+-- 
+2.50.1 (Apple Git-155)
+

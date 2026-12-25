@@ -1,0 +1,54 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philippe Simons <simons.philippe@gmail.com>
+Date: Tue, 22 Apr 2025 12:48:35 +0200
+Subject: [PATCH] rg35xx: enable usb OTG
+
+Origin: https://github.com/ROCKNIX/distribution/blob/6e1b1bf4d3a413e18fae91e67d3636fca4590d3c/projects/ROCKNIX/devices/H700/patches/linux/0152-rg35xx-2024-enable-usb-otg.patch
+
+Changes here (rg34xxsp-linux, 2026-12-23):
+regenerated against Linux 7.4; the code
+change itself is unmodified.
+---
+ .../sun50i-h700-anbernic-rg35xx-2024.dts          | 15 ++++++++++++++-
+ 1 file changed, 14 insertions(+), 1 deletion(-)
+
+diff --git a/arch/arm64/boot/dts/allwinner/sun50i-h700-anbernic-rg35xx-2024.dts b/arch/arm64/boot/dts/allwinner/sun50i-h700-anbernic-rg35xx-2024.dts
+index 08b5bf450..3a21363b6 100644
+--- a/arch/arm64/boot/dts/allwinner/sun50i-h700-anbernic-rg35xx-2024.dts
++++ b/arch/arm64/boot/dts/allwinner/sun50i-h700-anbernic-rg35xx-2024.dts
+@@ -333,6 +333,16 @@ reg_vcc3v3_mmc2: regulator-vcc3v3-mmc2 {
+ 		regulator-max-microvolt = <3300000>;
+ 		regulator-name = "vcc3v3-mmc2";
+ 	};
++
++	reg_usb0_vbus: regulator-usb0-vbus {
++		compatible = "regulator-fixed";
++		enable-active-high;
++		gpio = <&pio 8 16 GPIO_ACTIVE_HIGH>; /* PI16 */
++		regulator-min-microvolt = <5000000>;
++		regulator-max-microvolt = <5000000>;
++		regulator-name = "usb0-vbus";
++		vin-supply = <&reg_boost>;
++	};
+ };
+ 
+ &codec {
+@@ -584,11 +594,14 @@ &uart0 {
+ 
+ /* the AXP717 has USB type-C role switch functionality, not yet described by the binding */
+ &usbotg {
+-	dr_mode = "peripheral";   /* USB type-C receptable */
++	dr_mode = "otg";   /* USB type-C receptable */
+ 	status = "okay";
+ };
+ 
+ &usbphy {
++	usb0_id_det-gpios = <&pio 8 4 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
++	usb0_vbus_power-supply = <&usb_power>;
++	usb0_vbus-supply = <&reg_usb0_vbus>;
+ 	status = "okay";
+ };
+ 
+-- 
+2.50.1 (Apple Git-155)
+

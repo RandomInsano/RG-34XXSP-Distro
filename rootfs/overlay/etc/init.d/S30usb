@@ -1,0 +1,33 @@
+#!/bin/sh
+# USB-C to a computer: a network link (CDC-NCM) for SSH, plus a serial console as fallback.
+G=/sys/kernel/config/usb_gadget/rg34xxsp
+IP=10.34.34.1
+[ "$1" = start ] || exit 0
+UDC=$(ls /sys/class/udc 2>/dev/null | head -n 1)
+[ -n "$UDC" ] && [ -d /sys/kernel/config/usb_gadget ] || exit 0
+mkdir -p "$G/strings/0x409" "$G/configs/c.1/strings/0x409" "$G/functions/ncm.usb0" "$G/functions/acm.usb0"
+echo 0x1d6b > "$G/idVendor"
+echo 0x0104 > "$G/idProduct"
+# Two functions on one device need the "interface association" class.
+echo 0xEF > "$G/bDeviceClass"
+echo 0x02 > "$G/bDeviceSubClass"
+echo 0x01 > "$G/bDeviceProtocol"
+echo rg34xxsp > "$G/strings/0x409/serialnumber"
+echo rg34xxsp-linux > "$G/strings/0x409/manufacturer"
+echo "RG34XX SP" > "$G/strings/0x409/product"
+echo "SSH and serial" > "$G/configs/c.1/strings/0x409/configuration"
+echo 02:34:58:50:00:01 > "$G/functions/ncm.usb0/dev_addr"
+echo 02:34:58:50:00:02 > "$G/functions/ncm.usb0/host_addr"
+ln -sf "$G/functions/ncm.usb0" "$G/configs/c.1/"
+ln -sf "$G/functions/acm.usb0" "$G/configs/c.1/"
+echo "$UDC" > "$G/UDC"
+# init runs the serial shell: see rg-console in /etc/inittab.
+ip addr add $IP/24 dev usb0
+ip link set usb0 up
+: > /run/udhcpd-usb.leases
+udhcpd -S /etc/udhcpd-usb.conf
+# SSH: keys only (/root/.ssh/authorized_keys), and only on the USB link.
+# The handheld's own host key is made at the first connection.
+mkdir -p /etc/dropbear
+dropbear -R -p $IP:22 -P /run/dropbear.pid
+exit 0

@@ -1,0 +1,25 @@
+#!/bin/sh
+# Clock, audio routing and saved backlight level.
+STATE=/etc/rg-state
+VOLUME=/etc/rg-volume
+case "$1" in
+start)
+	[ -e /dev/rtc0 ] && hwclock -s -u -f /dev/rtc0
+	if [ -e /dev/snd/controlC0 ]; then
+		rgctl mixer 'DAC Playback Switch' 1
+		rgctl mixer 'DAC Playback Volume' 63
+		rgctl mixer 'Speaker Switch' 1
+		# The speakers hang off the line output, which starts muted at volume 0.
+		vol=$(cat "$VOLUME" 2>/dev/null)
+		rgctl mixer 'Line Out Playback Volume' "${vol:-28}"
+		rgctl mixer 'Line Out Playback Switch' 1
+	fi >/dev/null 2>&1
+	[ -s "$STATE" ] && rg-brightness set "$(cat "$STATE")" >/dev/null 2>&1
+	;;
+stop)
+	vol=$(rgctl mixer 'Line Out Playback Volume' 2>/dev/null) && echo "$vol" > "$VOLUME"
+	rg-brightness get > "$STATE" 2>/dev/null
+	[ -e /dev/rtc0 ] && hwclock -w -u -f /dev/rtc0
+	;;
+esac
+exit 0

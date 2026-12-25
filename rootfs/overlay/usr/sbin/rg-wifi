@@ -1,0 +1,82 @@
+#!/bin/sh
+# rg-wifi scan | join NAME | status | forget | start | stop
+# One saved network, in /etc/wpa_supplicant.conf (readable by root only).
+CONF=/etc/wpa_supplicant.conf
+IF=wlan0
+CLI="wpa_cli -p /run/wpa_supplicant -i $IF"
+
+need_if() { [ -e /sys/class/net/$IF ] || { echo "no Wi-Fi device" >&2; exit 2; }; }
+write_conf() {	# stdin: network block or nothing
+	umask 077
+	{ echo "ctrl_interface=/run/wpa_supplicant"; echo "sae_pwe=2"; cat; } > $CONF.new && mv $CONF.new $CONF
+}
+stop() {
+	killall udhcpc wpa_supplicant 2>/dev/null
+	ip addr flush dev $IF 2>/dev/null
+	ip link set $IF down 2>/dev/null
+}
+start() {
+	need_if
+	[ -f $CONF ] || write_conf < /dev/null
+	pidof wpa_supplicant >/dev/null && return 0
+	ip link set $IF up && wpa_supplicant -B -i $IF -D nl80211 -c $CONF >/run/log/wifi.log 2>&1 ||
+		{ echo "could not start Wi-Fi, see /run/log/wifi.log" >&2; return 1; }
+	# With power saving on, this chip stops passing data on 2.4 GHz after some
+	# seconds while still looking connected. Costs a little battery.
+	$CLI set ps 0 >/dev/null 2>&1
+	udhcpc -b -S -t 5 -T 2 -A 5 -i $IF -p /run/udhcpc.pid </dev/null >/dev/null 2>&1 &
+}
+status() {
+	need_if
+	$CLI status 2>/dev/null | grep -E '^(ssid|wpa_state|key_mgmt|freq|ip_address)=' || echo "not running"
+}
+
+case "$1" in
+start) start ;;
+stop) stop ;;
+status) status ;;
+forget) write_conf < /dev/null; [ -e /sys/class/net/$IF ] && { stop; start; } ;;
+scan)
+	start || exit 1
+	sleep 1; $CLI scan >/dev/null; sleep 5
+	# The first scan after start-up is slower: wait for something to show up.
+	for i in 1 2 3 4 5; do
+		[ "$($CLI scan_results | wc -l)" -gt 1 ] && break
+		$CLI scan >/dev/null; sleep 2
+	done
+	$CLI scan_results | awk -F'\t' 'NR > 1 { printf "%4s dBm  %-10s %s\n", $3, ($4 ~ /SAE|PSK/ ? "password" : "open/other"), $5 }' ;;
+join)
+	[ -n "$2" ] || { echo "usage: rg-wifi join NAME" >&2; exit 64; }
+	trap 'stty echo 2>/dev/null' EXIT
+	trap 'exit 130' INT
+	printf 'Password (empty for an open network): '
+	IFS= read -r -s pw; echo
+	hex=$(printf %s "$2" | hexdump -v -e '1/1 "%02x"')
+	if [ -z "$pw" ]; then
+		write_conf <<-END
+			network={
+			ssid=$hex
+			key_mgmt=NONE
+			}
+		END
+	else
+		[ ${#pw} -ge 8 ] && [ ${#pw} -le 63 ] || { echo "a Wi-Fi password has 8 to 63 characters" >&2; exit 64; }
+		write_conf <<-END
+			network={
+			ssid=$hex
+			scan_ssid=1
+			key_mgmt=WPA-PSK WPA-PSK-SHA256 SAE
+			ieee80211w=1
+			psk="$pw"
+			}
+		END
+	fi
+	need_if; stop; sleep 1; start || exit 1
+	printf 'Connecting'
+	for i in $(seq 1 30); do
+		if ip -4 -o addr show $IF | grep -q inet; then echo; status; exit 0; fi
+		printf .; sleep 1
+	done
+	echo; echo "Not connected yet. Check the name and password." >&2; status; exit 1 ;;
+*) sed -n '2,3s/^# //p' "$0" >&2; exit 64 ;;
+esac

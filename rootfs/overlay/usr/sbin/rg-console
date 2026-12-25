@@ -1,0 +1,5 @@
+#!/bin/sh
+# Shell on the USB-C serial port. Run by init, not from a startup script:
+# background jobs of a script ignore Ctrl-C, and so would everything run here.
+while [ ! -c /dev/ttyGS0 ]; do sleep 2; done
+exec getty -n -l /bin/sh 115200 ttyGS0 vt100

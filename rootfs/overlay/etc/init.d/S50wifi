@@ -1,0 +1,13 @@
+#!/bin/sh
+# Join the saved network, if there is one. The Wi-Fi chip can take a while to appear.
+case "$1" in
+start)
+	grep -qs '^network=' /etc/wpa_supplicant.conf || exit 0
+	(for i in $(seq 1 40); do
+		[ -e /sys/class/net/wlan0 ] && exec rg-wifi start
+		sleep 1
+	done) </dev/null >/dev/null 2>&1 &
+	;;
+stop) [ -e /sys/class/net/wlan0 ] && rg-wifi stop ;;
+esac
+exit 0

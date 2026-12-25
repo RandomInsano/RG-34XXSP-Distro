@@ -1,0 +1,51 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philippe Simons <simons.philippe@gmail.com>
+Date: Mon, 20 Jan 2025 12:23:51 +0100
+Subject: [PATCH] enable uart5
+
+Origin: https://github.com/ROCKNIX/distribution/blob/6e1b1bf4d3a413e18fae91e67d3636fca4590d3c/projects/ROCKNIX/devices/H700/patches/linux/0153-enable-rgb-leds.patch
+
+Changes here (rg34xxsp-linux, 2026-12-23):
+regenerated against Linux 7.4; the code
+change itself is unmodified.
+---
+ .../dts/allwinner/sun50i-h700-anbernic-rg35xx-2024.dts   | 9 ++++++++-
+ 1 file changed, 8 insertions(+), 1 deletion(-)
+
+diff --git a/arch/arm64/boot/dts/allwinner/sun50i-h700-anbernic-rg35xx-2024.dts b/arch/arm64/boot/dts/allwinner/sun50i-h700-anbernic-rg35xx-2024.dts
+index 3a21363b6..11b6785de 100644
+--- a/arch/arm64/boot/dts/allwinner/sun50i-h700-anbernic-rg35xx-2024.dts
++++ b/arch/arm64/boot/dts/allwinner/sun50i-h700-anbernic-rg35xx-2024.dts
+@@ -22,6 +22,7 @@ aliases {
+ 		mmc1 = &mmc2;
+ 		mmc2 = &mmc1;
+ 		serial0 = &uart0;
++		serial1 = &uart5;
+ 	};
+ 
+ 	backlight: backlight {
+@@ -229,7 +230,7 @@ button-vol-down {
+ 		};
+ 	};
+ 
+-	leds {
++	leds: leds {
+ 		compatible = "gpio-leds";
+ 
+ 		led-0 {
+@@ -437,6 +438,12 @@ joy_mux_pin: joy-mux-pin {
+ 		pins = "PI0";
+ 		function = "gpio_out";
+ 	};
++
++	/omit-if-no-ref/
++	uart5_ph_pins: uart5-ph-pins {
++		pins = "PH2", "PH3";
++		function = "uart5";
++	};	
+ };
+ 
+ &gpadc {
+-- 
+2.50.1 (Apple Git-155)
+

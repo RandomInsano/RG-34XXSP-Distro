@@ -1,0 +1,51 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philippe Simons <simons.philippe@gmail.com>
+Subject: [PATCH] arm64: dts: allwinner: rg35xx-plus: add PCF8563 RTC
+
+The RG35XX Plus has a NXP PCF8563 RTC on the same bus as the AXP717 PMIC.
+It is battery backed, so alias it to rtc0 and the SoC RTC to rtc1, making
+the PCF8563 the hctosys device.
+
+Origin: https://github.com/ROCKNIX/distribution/blob/6e1b1bf4d3a413e18fae91e67d3636fca4590d3c/projects/ROCKNIX/devices/H700/patches/linux/0156-rg35xx-plus-add-pcf8563-rtc.patch
+
+Changes here (rg34xxsp-linux, 2026-12-23):
+regenerated against Linux 7.4; the code
+change itself is unmodified.
+---
+ .../allwinner/sun50i-h700-anbernic-rg35xx-plus.dts  | 13 +++++++++++++
+ 1 file changed, 13 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/allwinner/sun50i-h700-anbernic-rg35xx-plus.dts b/arch/arm64/boot/dts/allwinner/sun50i-h700-anbernic-rg35xx-plus.dts
+index 20e3a3e18..c2bd820cb 100644
+--- a/arch/arm64/boot/dts/allwinner/sun50i-h700-anbernic-rg35xx-plus.dts
++++ b/arch/arm64/boot/dts/allwinner/sun50i-h700-anbernic-rg35xx-plus.dts
+@@ -10,6 +10,11 @@ / {
+ 	compatible = "anbernic,rg35xx-plus", "allwinner,sun50i-h700";
+ 	rocknix-dt-id = "sun50i-h700-anbernic-rg35xx-plus";
+ 
++	aliases {
++		rtc0 = &pcf8563;
++		rtc1 = &rtc;
++	};
++
+ 	wifi_pwrseq: pwrseq {
+ 		compatible = "mmc-pwrseq-simple";
+ 		clocks = <&rtc CLK_OSC32K_FANOUT>;
+@@ -38,6 +43,14 @@ sdio_wifi: wifi@1 {
+ 	};
+ };
+ 
++&r_i2c {
++	pcf8563: rtc@51 {
++		compatible = "nxp,pcf8563";
++		reg = <0x51>;
++		#clock-cells = <0>;
++	};
++};
++
+ /* Bluetooth RTL8821CS */
+ &uart1 {
+ 	pinctrl-names = "default";
+-- 
+2.50.1 (Apple Git-155)
+

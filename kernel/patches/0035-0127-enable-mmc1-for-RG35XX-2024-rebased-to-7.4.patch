@@ -1,0 +1,54 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philippe Simons <simons.philippe@gmail.com>
+Date: Mon, 20 Jan 2025 16:44:37 +0100
+Subject: [PATCH] enable mmc1 for RG35XX-2024
+
+Origin: https://github.com/ROCKNIX/distribution/blob/6e1b1bf4d3a413e18fae91e67d3636fca4590d3c/projects/ROCKNIX/devices/H700/patches/linux/0127-enable-mmc1-for-RG35XX-2024.patch
+
+Changes here (rg34xxsp-linux, 2026-12-23):
+rebased to Linux 7.4.
+---
+ .../dts/allwinner/sun50i-h700-anbernic-rg35xx-2024.dts   | 9 +++++++++
+ .../dts/allwinner/sun50i-h700-anbernic-rg35xx-plus.dts   | 5 -----
+ 2 files changed, 9 insertions(+), 5 deletions(-)
+
+diff --git a/arch/arm64/boot/dts/allwinner/sun50i-h700-anbernic-rg35xx-2024.dts b/arch/arm64/boot/dts/allwinner/sun50i-h700-anbernic-rg35xx-2024.dts
+index a4fff41e6..d05790150 100644
+--- a/arch/arm64/boot/dts/allwinner/sun50i-h700-anbernic-rg35xx-2024.dts
++++ b/arch/arm64/boot/dts/allwinner/sun50i-h700-anbernic-rg35xx-2024.dts
+@@ -398,6 +398,15 @@ &mmc0 {
+ 	status = "okay";
+ };
+ 
++&mmc1 {
++	vmmc-supply = <&reg_cldo4>;
++	vqmmc-supply = <&reg_aldo4>;
++	keep-power-in-suspend;
++	bus-width = <4>;
++	non-removable;
++	status = "okay";
++};
++
+ &mmc2 {
+ 	bus-width = <4>;
+ 	cd-gpios = <&pio 4 22 GPIO_ACTIVE_LOW>; /* PE22 */
+diff --git a/arch/arm64/boot/dts/allwinner/sun50i-h700-anbernic-rg35xx-plus.dts b/arch/arm64/boot/dts/allwinner/sun50i-h700-anbernic-rg35xx-plus.dts
+index c2bd820cb..324de40dc 100644
+--- a/arch/arm64/boot/dts/allwinner/sun50i-h700-anbernic-rg35xx-plus.dts
++++ b/arch/arm64/boot/dts/allwinner/sun50i-h700-anbernic-rg35xx-plus.dts
+@@ -28,12 +28,7 @@ wifi_pwrseq: pwrseq {
+ 
+ /* SDIO WiFi RTL8821CS */
+ &mmc1 {
+-	vmmc-supply = <&reg_cldo4>;
+-	vqmmc-supply = <&reg_aldo4>;
+ 	mmc-pwrseq = <&wifi_pwrseq>;
+-	bus-width = <4>;
+-	non-removable;
+-	status = "okay";
+ 
+ 	sdio_wifi: wifi@1 {
+ 		reg = <1>;
+-- 
+2.50.1 (Apple Git-155)
+

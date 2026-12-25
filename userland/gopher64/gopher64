@@ -1,0 +1,9 @@
+#!/bin/sh
+# gopher64 ROM [options]    Accurate but slow N64 emulator. Expects libvulkan.so.1 and libvulkan_panfrost.so in lib/
+# next to this script, and /opt/n64 for the other libraries. GOPHER64_PRINT_FPS=1 prints the speed: VIS 60 is real time.
+P=$(cd "$(dirname "$(readlink -f "$0")")" && pwd); L=$P/lib:/opt/n64/lib
+echo "{\"file_format_version\":\"1.0.1\",\"ICD\":{\"api_version\":\"1.4.363\",\"library_arch\":\"64\",\"library_path\":\"$P/lib/libvulkan_panfrost.so\"}}" > /run/panvk.json
+export LD_LIBRARY_PATH=$L VK_DRIVER_FILES=/run/panvk.json PAN_I_WANT_A_BROKEN_VULKAN_DRIVER=1
+export SDL_VIDEO_DRIVER=${VIDEO:-kmsdrm} SDL_AUDIO_DRIVER=${AUDIO:-alsa} ALSA_CONFIG_PATH=/opt/n64/data/alsa.conf HOME=${GHOME:-/root/.gopher64} XDG_RUNTIME_DIR=/run
+mkdir -p "$HOME"
+exec /opt/n64/lib/ld-linux-aarch64.so.1 --library-path "$L" "$P/gopher64.bin" "$@"

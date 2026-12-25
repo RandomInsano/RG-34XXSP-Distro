@@ -1,0 +1,56 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philippe Simons <simons.philippe@gmail.com>
+Date: Sun, 5 Jan 2025 15:11:47 +0100
+Subject: [PATCH] add forcefeedback
+
+Origin: https://github.com/ROCKNIX/distribution/blob/6e1b1bf4d3a413e18fae91e67d3636fca4590d3c/projects/ROCKNIX/devices/H700/patches/linux/0150-add-forcefeedback.patch
+
+Changes here (rg34xxsp-linux, 2026-12-23):
+regenerated against Linux 7.4; the code
+change itself is unmodified.
+---
+ .../sun50i-h700-anbernic-rg35xx-2024.dts      | 19 ++++++++++++++++++-
+ 1 file changed, 18 insertions(+), 1 deletion(-)
+
+diff --git a/arch/arm64/boot/dts/allwinner/sun50i-h700-anbernic-rg35xx-2024.dts b/arch/arm64/boot/dts/allwinner/sun50i-h700-anbernic-rg35xx-2024.dts
+index 6673b951c..08b5bf450 100644
+--- a/arch/arm64/boot/dts/allwinner/sun50i-h700-anbernic-rg35xx-2024.dts
++++ b/arch/arm64/boot/dts/allwinner/sun50i-h700-anbernic-rg35xx-2024.dts
+@@ -63,9 +63,14 @@ joypad: rocknix-singleadc-joypad {
+ 
+ 		status = "okay";
+ 
++		pwms = <&pwm 2 1000000 0>;
++		pwm-names = "enable";
++		rumble-boost-weak = <0>;
++		rumble-boost-strong = <0>;
++		
+ 		/* gpio pincontrol setup */
+ 		pinctrl-names = "default";
+-		pinctrl-0 = <&joy_mux_pin>;
++		pinctrl-0 = <&joy_mux_pin>, <&pwm2_pin>;
+ 
+ 		/* Analog mux define */
+ 		io-channel-names = "amux_adc";
+@@ -406,6 +411,18 @@ lcd_backlight_pin: pwm0-pin {
+ 		function = "pwm0";
+ 	};
+ 
++	/omit-if-no-ref/
++	pwm2_pin: pwm2-pin {
++		pins = "PH2";
++		function = "pwm2";
++	};
++
++	/omit-if-no-ref/
++	pwm3_pin: pwm3-pin {
++		pins = "PI13";
++		function = "pwm3";
++	};
++
+ 	joy_mux_pin: joy-mux-pin {
+ 		pins = "PI0";
+ 		function = "gpio_out";
+-- 
+2.50.1 (Apple Git-155)
+

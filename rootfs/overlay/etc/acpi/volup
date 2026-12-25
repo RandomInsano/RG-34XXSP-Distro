@@ -1,0 +1,2 @@
+#!/bin/sh
+exec rgctl mixer 'Line Out Playback Volume' +2

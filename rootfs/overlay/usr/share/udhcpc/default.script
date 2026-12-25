@@ -1,0 +1,10 @@
+#!/bin/sh
+# Apply what udhcpc learned from the DHCP server.
+case "$1" in
+deconfig) ip addr flush dev "$interface"; ip link set "$interface" up ;;
+bound|renew)
+	ip addr replace "$ip/${mask:-24}" dev "$interface"
+	for r in $router; do ip route replace default via "$r" dev "$interface"; break; done
+	{ [ -n "$domain" ] && echo "search $domain"; for d in $dns; do echo "nameserver $d"; done; } > /run/resolv.conf ;;
+esac
+exit 0

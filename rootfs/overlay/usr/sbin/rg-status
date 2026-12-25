@@ -1,0 +1,35 @@
+#!/bin/sh
+# Status page for the built-in screen.
+yes_no() { [ -e "$1" ] && echo ok || echo missing; }
+wifi() {
+	[ -e /sys/class/net/wlan0 ] || { echo missing; return; }
+	ip=$(ip -4 -o addr show wlan0 2>/dev/null | sed -n 's/.*inet \([0-9.]*\).*/\1/p')
+	echo "${ip:-ok, not connected}"
+}
+clear
+while :; do
+	printf '\033[H'
+	model=$(tr -d '\0' < /proc/device-tree/model 2>/dev/null)
+	bat=; for p in /sys/class/power_supply/*; do
+		[ -e "$p/capacity" ] && bat="$(cat "$p/capacity")% $(cat "$p/status")"
+	done
+	t=$(cat /sys/class/thermal/thermal_zone0/temp 2>/dev/null)
+	cat <<END
+  ${model:-unknown}   Linux $(uname -r)
+  -------------------------------------------
+  battery   ${bat:-missing}
+  cpu temp  ${t:+$((t / 1000)) C}
+  uptime    $(cut -d. -f1 /proc/uptime) s
+  gpu       $(yes_no /dev/dri/renderD128)
+  audio     $(yes_no /dev/snd/controlC0)
+  wifi      $(wifi)
+  bluetooth $(yes_no /sys/class/bluetooth/hci0)
+  gamepad   $(yes_no /dev/input/js0)
+  lid       $(rgctl lid 2>/dev/null || echo missing)
+
+  power key: shut down     lid: sleep
+  shell: USB-C serial      wifi: rg-wifi
+END
+	printf '\033[J'
+	sleep 2
+done

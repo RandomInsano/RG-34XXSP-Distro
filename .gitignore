@@ -1,0 +1,8 @@
+# Yours only: local/authorized_keys goes into the images you build
+/local/
+# Built images, card-writing script and device logs from this machine
+/image/
+*.img
+*.img.gz
+.DS_Store
+__pycache__/

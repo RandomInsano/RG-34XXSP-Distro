@@ -1,0 +1,67 @@
+name: Build image
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  image:
+    runs-on: ubuntu-24.04-arm
+    container: ubuntu:26.04
+    timeout-minutes: 180
+    env:
+      WORK: /work
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install build tools
+        run: |
+          ./build.sh deps
+          apt-get install -y --no-install-recommends qemu-system-arm python3
+
+      # Every download is checked against sources.txt, cached or not.
+      - name: Cache source downloads
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /work/dl
+          key: sources-${{ hashFiles('sources.txt') }}
+          restore-keys: sources-
+
+      - name: Build
+        env:
+          SSH_AUTHORIZED_KEYS: ${{ vars.SSH_AUTHORIZED_KEYS }}
+        run: |
+          for step in fetch unpack atf uboot busybox wifi ssh kernel image; do
+            echo "::group::$step"
+            ./build.sh "$step"
+            echo "::endgroup::"
+          done
+
+      - name: Test in QEMU
+        run: ./tests/test-qemu.py /work/out
+
+      - name: Compress
+        run: |
+          mkdir -p dist
+          gzip -9 -n -c /work/out/rg34xxsp.img > dist/rg34xxsp.img.gz
+          cd dist && sha256sum rg34xxsp.img.gz | tee rg34xxsp.img.gz.sha256
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rg34xxsp-image
+          path: dist/
+          compression-level: 0
+          if-no-files-found: error

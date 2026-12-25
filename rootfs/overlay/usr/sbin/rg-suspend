@@ -1,0 +1,14 @@
+#!/bin/sh
+# Suspend to RAM. Called for the lid, go back to sleep while it stays shut
+# (the same rule as Knulli's 99-postresume-sp).
+exec 9>/run/suspend.lock
+flock -n 9 || exit 0
+while :; do
+	sync
+	rgctl mixer 'DAC Playback Switch' 0 >/dev/null 2>&1
+	echo mem > /sys/power/state; rc=$?
+	rgctl mixer 'DAC Playback Switch' 1 >/dev/null 2>&1
+	[ $rc -eq 0 ] && [ "$1" = lid ] || exit $rc
+	sleep 2
+	[ "$(rgctl lid 2>/dev/null)" = closed ] || exit 0
+done

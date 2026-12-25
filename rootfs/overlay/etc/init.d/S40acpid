@@ -1,0 +1,10 @@
+#!/bin/sh
+# Power key, lid and volume keys. acpid exits if there are no input devices yet.
+case "$1" in
+start)
+	for i in 1 2 3 4 5; do [ -e /dev/input/event0 ] && break; sleep 1; done
+	[ -e /dev/input/event0 ] && acpid -l /run/log/acpid.log -p /run/acpid.pid
+	;;
+stop) [ -f /run/acpid.pid ] && kill "$(cat /run/acpid.pid)" ;;
+esac
+exit 0

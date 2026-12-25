@@ -1,0 +1,137 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Chris Morgan <macromorgan@hotmail.com>
+Subject: [PATCH] arm64: dts: allwinner: h700: add MMC2 and USB host for Anbernic RG35XX
+
+ROCKNIX ships this as one file holding the 2 messages below, each
+credited to its own author; the From line above can name only one of them.
+
+[1/2] arm64: dts: allwinner: h700: Add MMC2 for Anbernic RG35XX
+Author: Chris Morgan <macromorgan@hotmail.com>
+Authored: Fri, 18 Oct 2024 11:06:14 -0500
+
+Add support for the second MMC slot on the Anbernic RG35XX series.
+The second MMC card is connected to MMC2 (WiFi if present is MMC1).
+The MMC logic is powered by cldo3 via the power domain to which
+it is connected, and also has an external 3.3v GPIO controlled
+regulator required for functionality.
+
+Signed-off-by: Chris Morgan <macromorgan@hotmail.com>
+
+[2/2] arm64: dts: allwinner: h700: Add USB Host for RG35XX-H
+Author: Chris Morgan <macromorgan@hotmail.com>
+Authored: Fri, 18 Oct 2024 11:06:17 -0500
+
+The RG35XX-H has a USB host port in addition to the USB OTG port used
+for charging. The host port receives its power from two distinct GPIO
+controlled regulators.
+
+Signed-off-by: Chris Morgan <macromorgan@hotmail.com>
+
+Origin: https://github.com/ROCKNIX/distribution/blob/6e1b1bf4d3a413e18fae91e67d3636fca4590d3c/projects/ROCKNIX/devices/H700/patches/linux/0126-20241018_macroalpha82_rg35xx_add_additional_hardware_support.patch
+
+Changes here (rg34xxsp-linux, 2026-12-23):
+regenerated against Linux 7.4; the code
+change itself is unmodified.
+---
+ .../sun50i-h700-anbernic-rg35xx-2024.dts      | 27 +++++++++++++++++--
+ .../sun50i-h700-anbernic-rg35xx-h.dts         | 23 ++++++++++++++++
+ 2 files changed, 48 insertions(+), 2 deletions(-)
+
+diff --git a/arch/arm64/boot/dts/allwinner/sun50i-h700-anbernic-rg35xx-2024.dts b/arch/arm64/boot/dts/allwinner/sun50i-h700-anbernic-rg35xx-2024.dts
+index bebaf5b24..f2d923660 100644
+--- a/arch/arm64/boot/dts/allwinner/sun50i-h700-anbernic-rg35xx-2024.dts
++++ b/arch/arm64/boot/dts/allwinner/sun50i-h700-anbernic-rg35xx-2024.dts
+@@ -18,6 +18,9 @@ / {
+ 	compatible = "anbernic,rg35xx-2024", "allwinner,sun50i-h700";
+ 
+ 	aliases {
++		mmc0 = &mmc0;
++		mmc1 = &mmc2;
++		mmc2 = &mmc1;
+ 		serial0 = &uart0;
+ 	};
+ 
+@@ -271,6 +274,15 @@ opp-648000000 {
+ 			opp-microvolt = <960000>;
+ 		};
+ 	};
++
++	reg_vcc3v3_mmc2: regulator-vcc3v3-mmc2 {
++		compatible = "regulator-fixed";
++		enable-active-high;
++		gpio = <&pio 4 4 GPIO_ACTIVE_HIGH>; /* PE4 */
++		regulator-min-microvolt = <3300000>;
++		regulator-max-microvolt = <3300000>;
++		regulator-name = "vcc3v3-mmc2";
++	};
+ };
+ 
+ &codec {
+@@ -312,10 +324,21 @@ hdmi_out_con: endpoint {
+ };
+ 
+ &mmc0 {
+-	vmmc-supply = <&reg_cldo3>;
+-	disable-wp;
++	bus-width = <4>;
+ 	cd-gpios = <&pio 5 6 GPIO_ACTIVE_LOW>;  /* PF6 */
++	disable-wp;
++	no-1-8-v;
++	vmmc-supply = <&reg_cldo3>;
++	status = "okay";
++};
++
++&mmc2 {
+ 	bus-width = <4>;
++	cd-gpios = <&pio 4 22 GPIO_ACTIVE_LOW>; /* PE22 */
++	disable-wp;
++	no-1-8-v;
++	vmmc-supply = <&reg_vcc3v3_mmc2>;
++	vqmmc-supply = <&reg_cldo3>;
+ 	status = "okay";
+ };
+ 
+diff --git a/arch/arm64/boot/dts/allwinner/sun50i-h700-anbernic-rg35xx-h.dts b/arch/arm64/boot/dts/allwinner/sun50i-h700-anbernic-rg35xx-h.dts
+index bef4d1074..7600c3da4 100644
+--- a/arch/arm64/boot/dts/allwinner/sun50i-h700-anbernic-rg35xx-h.dts
++++ b/arch/arm64/boot/dts/allwinner/sun50i-h700-anbernic-rg35xx-h.dts
+@@ -90,6 +90,25 @@ reg_vcc5v0_usb: regulator-vcc5v0-usb {
+ 		regulator-name = "vcc5v0-usb";
+ 		vin-supply = <&reg_vcc3v8_usb>;
+ 	};
++
++	reg_vcc3v8_usb: regulator-vcc3v8-usb {
++		compatible = "regulator-fixed";
++		enable-active-high;
++		gpio = <&pio 4 5 GPIO_ACTIVE_HIGH>; /* PE5 */
++		regulator-min-microvolt = <3800000>;
++		regulator-max-microvolt = <3800000>;
++		regulator-name = "vcc3v8-usb";
++	};
++
++	reg_usb1_vbus: regulator-usb1-vbus {
++		compatible = "regulator-fixed";
++		enable-active-high;
++		gpio = <&pio 8 7 GPIO_ACTIVE_HIGH>; /* PI7 */
++		regulator-min-microvolt = <5000000>;
++		regulator-max-microvolt = <5000000>;
++		regulator-name = "usb1-vbus";
++		vin-supply = <&reg_vcc3v8_usb>;
++	};
+ };
+ 
+ &gpadc {
+@@ -133,6 +152,10 @@ joy_mux_pin: joy-mux-pin {
+ 	};
+ };
+ 
++&usbphy {
++	usb1_vbus-supply = <&reg_usb1_vbus>;
++};
++
+ &usbphy {
+ 	usb1_vbus-supply = <&reg_vcc5v0_usb>;
+ };
+-- 
+2.50.1 (Apple Git-155)
+

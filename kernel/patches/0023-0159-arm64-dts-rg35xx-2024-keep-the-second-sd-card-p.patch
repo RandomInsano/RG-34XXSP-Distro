@@ -1,0 +1,41 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Jacob Cook <jacobmcook1984@gmail.com>
+Subject: [PATCH] arm64: dts: allwinner: rg35xx-2024: Keep the second SD card powered
+
+The second SD slot's supply (vcc3v3-mmc2, PE4) is switched off when the
+card is powered down for system suspend, but the slot's pins stay
+pulled up from the always-on vcc-io rail, so the card is back-powered
+through its I/O lines for the whole sleep and can come up busy.
+
+Keep the supply on, as Anbernic's firmware effectively does: its device
+tree names PE4 "pwr-gpios", which the vendor driver never reads, so the
+card is never switched off there. The boot slot is powered from vcc-io
+directly and does not show the problem.
+
+Assisted-by: Claude:claude-opus-5
+
+Origin: https://github.com/ROCKNIX/distribution/blob/6e1b1bf4d3a413e18fae91e67d3636fca4590d3c/projects/ROCKNIX/devices/H700/patches/linux/0159-arm64-dts-rg35xx-2024-keep-the-second-sd-card-powered.patch
+
+Changes here (rg34xxsp-linux, 2026-12-23):
+regenerated against Linux 7.4; the code
+change itself is unmodified.
+---
+ .../boot/dts/allwinner/sun50i-h700-anbernic-rg35xx-2024.dts     | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/allwinner/sun50i-h700-anbernic-rg35xx-2024.dts b/arch/arm64/boot/dts/allwinner/sun50i-h700-anbernic-rg35xx-2024.dts
+index 5b4901453..111d1060c 100644
+--- a/arch/arm64/boot/dts/allwinner/sun50i-h700-anbernic-rg35xx-2024.dts
++++ b/arch/arm64/boot/dts/allwinner/sun50i-h700-anbernic-rg35xx-2024.dts
+@@ -334,6 +334,8 @@ reg_vcc3v3_mmc2: regulator-vcc3v3-mmc2 {
+ 		regulator-min-microvolt = <3300000>;
+ 		regulator-max-microvolt = <3300000>;
+ 		regulator-name = "vcc3v3-mmc2";
++		/* The card is back-powered through its pulled-up I/O pins when this is off. */
++		regulator-always-on;
+ 	};
+ 
+ 	reg_usb0_vbus: regulator-usb0-vbus {
+-- 
+2.50.1 (Apple Git-155)
+

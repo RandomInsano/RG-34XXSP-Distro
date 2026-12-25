@@ -1,0 +1,29 @@
+#!/bin/sh
+# n64 [rice|gliden64] ROM [mupen64plus options]     The Menu button exits.
+# gliden64 (default) is the more accurate one and, with the settings below, also the faster one in heavy games.
+D=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
+case "$1" in rice) gfx=rice; shift ;; gliden64) gfx=GLideN64; shift ;; *) gfx=GLideN64 ;; esac
+[ -f "$1" ] || { sed -n 2,3p "$0" >&2; exit 64; }
+export LD_LIBRARY_PATH=$D/lib GBM_BACKENDS_PATH=$D/lib/gbm __EGL_VENDOR_LIBRARY_DIRS=$D/lib/egl
+export ALSA_CONFIG_PATH=$D/data/alsa.conf SDL_VIDEODRIVER=kmsdrm SDL_AUDIODRIVER=alsa
+export HOME=${N64_HOME:-/root/.n64} XDG_RUNTIME_DIR=/run
+export N64_SHADERS=$D/data/shaders	# which shaders each game needs: built before the game starts, not during it
+mkdir -p "$HOME"
+rom=$(readlink -f "$1"); shift
+set -- --set 'CoreEvents[Joy Mapping Stop]=J0B10' --set 'Audio-SDL[PRIMARY_BUFFER_TARGET]=4096' "$@"	# more sound in store: no gaps after a slow picture
+# On/off settings need True or False: Mupen64Plus ignores =1.
+if [ $gfx = GLideN64 ]; then
+	# ThreadedVideo moves the graphics driver to a second CPU core. EnableFragmentDepthWrite=False was +40% in
+	# Perfect Dark. BufferSwapMode=1 sends each picture to the screen once instead of 60 times
+	# a second. With frame copies to N64 memory on, the test ROM ran under 10 fps.
+	# EnableInaccurateTextureCoordinates moves edges by less than a pixel and saves a quarter of the GPU's pixel work.
+	for s in ThreadedVideo=True EnableFragmentDepthWrite=False EnableLegacyBlending=True EnableInaccurateTextureCoordinates=True EnableHybridFilter=False \
+		EnableCopyColorToRDRAM=0 EnableCopyDepthToRDRAM=0 EnableN64DepthCompare=0 UseNativeResolutionFactor=1 MultiSampling=0 BufferSwapMode=1; do
+		set -- --set "Video-GLideN64[${s%=*}]=${s#*=}" "$@"
+	done
+else
+	set -- --set 'Video-Rice[Mipmapping]=0' "$@"	# making smaller copies of textures stalls the GPU
+fi
+exec "$D/lib/ld-linux-aarch64.so.1" --library-path "$D/lib" "$D/bin/mupen64plus" --corelib "$D/bin/libmupen64plus.so.2" \
+	--plugindir "$D/bin" --datadir "$D/data" --configdir "$HOME" --fullscreen --resolution 720x480 --noosd \
+	--gfx "mupen64plus-video-$gfx" "$@" "$rom"

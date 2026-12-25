@@ -1,0 +1,7 @@
+#!/bin/sh
+export PATH=/sbin:/usr/sbin:/bin:/usr/bin
+for s in $(ls -r /etc/init.d/S[0-9]*); do
+	[ -x "$s" ] && "$s" stop
+done
+sync
+umount -a -r 2>/dev/null
