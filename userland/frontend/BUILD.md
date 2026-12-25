@@ -46,6 +46,16 @@ gunzip -c rg34xxsp-frontend.img.gz | dd bs=1m iseek=144 of=root.ext4
 ci/build-here.sh opt/frontend/lib    # -> target/aarch64-unknown-linux-gnu/release/rg-front
 ```
 
+### Trying the hardware
+
+`examples/try-hardware` shows a picture, plays a tone, runs an emulator and lights up each button as you press it. With
+the handheld connected over USB:
+
+```sh
+ci/build-here.sh opt/frontend/lib --example try-hardware
+ci/try-hardware.sh root@10.34.34.1
+```
+
 ### Everything, with the emulators
 
 In an Ubuntu 26.04 arm64 container, with this folder at `/s` and an output folder at `/out`: `build.sh deps`,

@@ -8,6 +8,14 @@ publish = false
 
 [dependencies]
 
+# The device itself. Exact versions: each was read before it was first compiled (see CLAUDE.md).
+[target.'cfg(target_os = "linux")'.dependencies]
+alsa = "=0.12.2"
+drm = "=0.15.0"
+evdev = "=0.13.2"
+libloading = "=0.9.1"
+rustix = { version = "=1.1.7", features = ["event"] }
+
 # Limits for the readability lints are in clippy.toml. Tests are exempted from some in src/lib.rs.
 [lints.rust]
 unsafe_code = "deny" # only modules in src/sys/ may allow it

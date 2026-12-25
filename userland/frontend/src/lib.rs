@@ -15,6 +15,10 @@
     )
 )]
 
+pub mod draw;
 pub mod key;
 pub mod limits;
 pub mod script;
+pub mod sound;
+#[cfg(target_os = "linux")]
+pub mod sys;

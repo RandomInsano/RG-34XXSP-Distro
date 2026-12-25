@@ -7,6 +7,10 @@ cd "$(dirname "$0")/.."
 NIGHTLY="${RG_FRONT_NIGHTLY:-nightly-2026-09-02}"
 HANDHELD=aarch64-unknown-linux-gnu
 failed_steps=()
+# alsa-sys asks pkg-config about ALSA, which a Mac does not have.
+if [ "$(uname -s)" = Darwin ]; then
+  export PKG_CONFIG="$PWD/ci/mac/pkg-config" PKG_CONFIG_ALLOW_CROSS=1
+fi
 
 run_step() {
   local name=$1

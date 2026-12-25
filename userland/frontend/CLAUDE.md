@@ -11,8 +11,8 @@ and never report a check as passed when it did not run.
 
 - `ci/check-all.sh` runs everything a commit must pass and prints one line on success: formatting, conventions,
   clippy, tests, docs, `cargo deny`, the screenshot comparison's own test, and a build of the fuzz targets. Clippy also
-  runs for the handheld's Linux target, so that mistakes in the hardware modules show up on a Mac. That is unproven
-  for libraries written in C: check it when choosing one.
+  runs for the handheld's Linux target, so that mistakes in the hardware modules show up on a Mac. The tests of
+  `src/sys/` only run on Linux, so on GitHub.
 - A git pre-commit hook is the gate, for people and agents alike. It formats, re-stages the files that were fully
   staged, then runs `ci/check-all.sh`. It does nothing when a commit has no files from this folder. Never bypass it.
   It is off in a new clone: `BUILD.md` has the command that turns it on.
@@ -58,8 +58,8 @@ and never report a check as passed when it did not run.
   and approve it in the same commit (`ci/compare-screens.py`).
 - Scripts wait for events, such as the end of unpacking, not for fixed times. `test.py` still has
   fixed times: replace them as the screens they wait for are written.
-- Neither kind of test covers the real screen, buttons, sound or speed. After changing those modules, check on the
-  handheld or say plainly that it was not done.
+- Neither kind of test covers the real screen, buttons, sound or speed. After changing those modules, run
+  `ci/try-hardware.sh` or say plainly that it was not done.
 
 ## Performance and memory
 

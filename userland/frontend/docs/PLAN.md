@@ -16,11 +16,12 @@ in full; then clippy and a check build for the handheld in a sandbox without net
 Then a trial program that uses all of them was built on the Mac and run in a virtual machine, with the project's
 kernel and the C libraries of an earlier image. All worked except `drm`, which only got as far as linking because the
 virtual machine has no screen. Pictures, text and archives came out right, all 15 emulators loaded, and ALSA played into
-its null device. Together the libraries add about 2 MB to the program. None has run on the handheld yet.
+its null device. Together the libraries add about 2 MB to the program. `drm`, `alsa` and `libloading` have since run on
+the handheld, see step 2.
 
 | Job | Choice | Licence | Result |
 |---|---|---|---|
-| Screen | `drm` 0.15 | MIT | compiles and links; not tried, needs a screen (step 2) |
+| Screen | `drm` 0.15 | MIT | works, on the handheld too |
 | Buttons | `evdev` 0.13 | Apache-2.0 or MIT | works |
 | Sound | `alsa` 0.12 | Apache-2.0 or MIT | works, but its build script asks `pkg-config` for ALSA, so checking on a Mac needs a stand-in for that (a few lines of shell) |
 | Loading emulators | `libloading` 0.9 | ISC | works. We write the few libretro declarations we need, from `libretro.h` |
@@ -45,11 +46,16 @@ Shapes, text layout, enlarging the game's picture and resampling its sound are o
 Each step is one or more commits that pass `ci/check-all.sh`.
 
 1. **Try the libraries.** Done on the Mac, see above. The menus are built there directly, with `ci/build-here.sh`; the
-   container is only for the emulators. Left: the GitHub job, which has never run.
-   *Done when* that has passed.
-2. **Try the hardware.** A small program on the handheld that shows a picture, reacts to buttons, plays a tone and
+   container is only for the emulators. The GitHub job passed on 2026-12-25.
+2. **Try the hardware.** Done. A small program on the handheld that shows a picture, reacts to buttons, plays a tone and
    loads one emulator. It is early because it is the part no test on the Mac covers, and it settles what `sys/` looks
    like.
+   It is `examples/try-hardware`. On the handheld, on 2026-12-25:
+   - Screen: a new picture every 16.66 ms, none missed in 300. Copying one to the screen takes 1.3 ms, at worst 1.6.
+   - Sound: one second of tone took one second.
+   - Emulator: FCEUmm ran a small cartridge of our own at full speed, 1.3 ms a picture, at worst 1.6.
+   - Buttons: all 17 were pressed and let go. The sticks were not tried, only pressed in.
+
    *Done when* all four work on the handheld and the time to show a picture has been measured.
 3. **Names, library and settings.** Reading game names, `.library` and `frontend.txt`, and choosing the best version
    of a game. No hardware. Each parser gets a fuzz target.

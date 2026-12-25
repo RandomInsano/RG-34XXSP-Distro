@@ -24,5 +24,9 @@ flags=(-Ctarget-cpu=cortex-a53 -Clinker-flavor=ld.lld "-Clinker=$linker" "-Clink
 	-Clink-arg=--dynamic-linker=/lib/ld-linux-aarch64.so.1)
 CARGO_ENCODED_RUSTFLAGS=$(IFS=$'\x1f'; echo "${flags[*]}")
 export CARGO_ENCODED_RUSTFLAGS
+# alsa-sys asks pkg-config about ALSA, which a Mac does not have.
+if [ "$(uname -s)" = Darwin ]; then
+	export PKG_CONFIG="$PWD/ci/mac/pkg-config" PKG_CONFIG_ALLOW_CROSS=1
+fi
 cargo build --release --locked --target "$target" "$@"
-echo "built target/$target/release/rg-front"
+echo "built in target/$target/release"

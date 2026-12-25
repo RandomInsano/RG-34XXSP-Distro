@@ -1,0 +1,4 @@
+#!/bin/sh
+# Stands in for pkg-config on a Mac, which has no ALSA. Its only caller is the build script of alsa-sys, which wants
+# to know what to link against; ci/build-here.sh provides that library.
+echo "-lasound"
