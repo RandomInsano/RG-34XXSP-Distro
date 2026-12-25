@@ -34,6 +34,7 @@ build() {
 	[ "${PGO:-use}" != use ] || [ -z "$PF" ] || tar xzf /s/profile.tgz -C /
 	python3 /s/patches/core-skip-repeat-checks.py /work/core/src/device/r4300/new_dynarec/new_dynarec.c
 	python3 /s/patches/core-sound-sets-pace.py /work/core/src/main/main.c
+	python3 /s/patches/core-graphics-thread.py /work/core/src
 	for d in core rice audio input rsp ui; do
 		echo "= $d"; f="$OPT -flto=$J"; case $d in core|rsp) f="$f $PF" ;; esac
 		make -s -C "/work/$d/projects/unix" -j"$J" all OPTFLAGS="$f" USE_GLES=1 VULKAN=0 OSD=0 NETPLAY=0 \
