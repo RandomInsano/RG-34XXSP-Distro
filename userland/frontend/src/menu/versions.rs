@@ -1,0 +1,324 @@
+//! The versions of a game, by kind, with what the tags in their names mean.
+
+use super::Screen;
+use super::make_room::{Purpose, RoomPage, choose_version, start};
+use super::page::{Cursor, Page, Pressed, Step, hint, hints};
+use super::unpacking::Want;
+use super::view::{Body, Row, VersionsView};
+use super::world::{World, count_discs};
+use crate::key::Key;
+use crate::library::choice::{best_version, is_hidden};
+use crate::library::{Game, GameId, Version};
+use crate::names::{Kind, read_notes};
+use crate::text;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+enum Hidden {
+    #[default]
+    Left,
+    Shown,
+}
+
+#[derive(Clone, Debug)]
+pub(crate) struct VersionsPage {
+    game: GameId,
+    hidden: Hidden,
+    /// The place in the game's list of the version the buttons act on.
+    at: usize,
+}
+
+/// The versions of one kind, by their places in the game's list.
+struct Tab {
+    kind: Kind,
+    versions: Vec<usize>,
+}
+
+const fn tab_name(kind: Kind) -> &'static str {
+    match kind {
+        Kind::Release => "Releases",
+        Kind::Translation => "Translations",
+        Kind::Modified => "Modified",
+        Kind::Problem => "Problems",
+    }
+}
+
+impl VersionsPage {
+    pub(crate) fn new(id: &GameId, world: &World) -> Self {
+        let game = world.game(id);
+        Self {
+            game: id.clone(),
+            hidden: Hidden::default(),
+            at: game.map_or(0, |game| world.version_of(game)),
+        }
+    }
+
+    pub(crate) fn place(&self) -> String {
+        self.game.to_string()
+    }
+
+    fn tabs(&self, world: &World, game: &Game) -> Vec<Tab> {
+        let used = world.version_of(game);
+        let is_shown = |place: usize, version: &Version| {
+            self.hidden == Hidden::Shown
+                || place == used
+                || !is_hidden(&version.traits, &world.preferences)
+        };
+        let of_kind = |kind| {
+            let versions = game.versions.iter().enumerate();
+            let versions = versions.filter(|(place, version)| {
+                version.traits.kind == kind && is_shown(*place, version)
+            });
+            let versions = versions.map(|(place, _)| place).collect();
+            Tab { kind, versions }
+        };
+        let tabs = Kind::ALL.into_iter().map(of_kind);
+        tabs.filter(|tab| !tab.versions.is_empty()).collect()
+    }
+
+    /// The tab and the place in it that the buttons act on.
+    fn places(&self, tabs: &[Tab]) -> (usize, usize) {
+        let mut found = tabs.iter().enumerate().filter_map(|(tab, versions)| {
+            let mut versions = versions.versions.iter();
+            Some((tab, versions.position(|place| *place == self.at)?))
+        });
+        found.next().unwrap_or_default()
+    }
+
+    pub(crate) fn press(&mut self, key: Key, world: &mut World) -> Step {
+        let library = world.library.clone();
+        let Some(game) = library.game(&self.game) else {
+            return Step::Back;
+        };
+        let tabs = self.tabs(world, game);
+        let (tab, place) = self.places(&tabs);
+        let versions = tabs.get(tab).map_or(&[][..], |tab| &tab.versions);
+        let mut cursor = Cursor(place);
+        match cursor.press(key, versions.len()) {
+            Pressed::Back => return Step::Back,
+            Pressed::Moved => {
+                self.at = versions.get(cursor.0).copied().unwrap_or(self.at);
+            }
+            Pressed::Chosen(place) => {
+                let version = versions
+                    .get(place)
+                    .and_then(|place| game.versions.get(*place));
+                return version.map_or(Step::Stay, |version| choose(world, game, version));
+            }
+            Pressed::Other(Key::Y) => self.show_others(world, game),
+            Pressed::Other(key) => {
+                let next = tabs.get(next_tab(key, tab, tabs.len()));
+                let first = next.and_then(|tab| tab.versions.first());
+                self.at = first.copied().unwrap_or(self.at);
+            }
+        }
+        Step::Stay
+    }
+
+    fn show_others(&mut self, world: &World, game: &Game) {
+        self.hidden = match self.hidden {
+            Hidden::Left => Hidden::Shown,
+            Hidden::Shown => Hidden::Left,
+        };
+        let is_listed = |tab: &Tab| tab.versions.contains(&self.at);
+        if !self.tabs(world, game).iter().any(is_listed) {
+            self.at = world.version_of(game);
+        }
+    }
+
+    pub(crate) fn page(&self, world: &World) -> Page {
+        let Some(game) = world.game(&self.game) else {
+            return super::game::GamePage::new(&self.game).page(world);
+        };
+        let hidden = game.versions.iter();
+        let hidden = hidden.filter(|version| is_hidden(&version.traits, &world.preferences));
+        let hidden = hidden.count();
+        let mut hints = hints("Use this");
+        if hidden > 0 {
+            let effect = match self.hidden {
+                Hidden::Left => format!("Show {hidden} hidden"),
+                Hidden::Shown => format!("Hide {hidden}"),
+            };
+            hints.push(hint("Y", effect));
+        }
+        let aside = match world.job(&game.id) {
+            Some(job) => format!("Unpacking {}%", job.percent()),
+            None if world.storage.unpacked.contains_key(&game.id) => "Ready".to_owned(),
+            None if world.plays_as_it_is(game) => String::new(),
+            None => "Not unpacked yet".to_owned(),
+        };
+        let mut view = self.view(world, game);
+        if hidden > 0 && self.hidden == Hidden::Left {
+            view.hidden = format!("{} hidden by your version settings", text::count(hidden));
+        }
+        Page {
+            title: game.title.clone(),
+            aside: Some(aside),
+            body: Body::Versions(view),
+            hints,
+        }
+    }
+
+    fn view(&self, world: &World, game: &Game) -> VersionsView {
+        let tabs = self.tabs(world, game);
+        let (tab, focus) = self.places(&tabs);
+        let versions = tabs.get(tab).map_or(&[][..], |tab| &tab.versions);
+        let rows = versions
+            .iter()
+            .filter_map(|place| Some((*place, game.versions.get(*place)?)));
+        let row = |(place, version): (usize, &Version)| {
+            Row::new(version.traits.label.clone(), badge(world, game, place))
+        };
+        let tab_names = tabs
+            .iter()
+            .map(|tab| format!("{} {}", tab_name(tab.kind), tab.versions.len()));
+        let is_there = world.storage.unpacked.contains_key(&game.id);
+        VersionsView {
+            percent: match world.job(&game.id) {
+                Some(job) => job.percent(),
+                None if is_there => 100,
+                None => 0,
+            },
+            tabs: tab_names.collect(),
+            tab,
+            rows: rows.map(row).collect(),
+            focus,
+            hidden: String::new(),
+            notes: notes(game, self.at),
+        }
+    }
+}
+
+fn notes(game: &Game, place: usize) -> Vec<(String, String)> {
+    let version = game.versions.get(place);
+    let notes = version.map_or_else(Vec::new, |version| read_notes(&version.name));
+    notes
+        .into_iter()
+        .map(|note| (note.tag, note.text))
+        .collect()
+}
+
+/// After the last tab comes the first.
+fn next_tab(key: Key, tab: usize, count: usize) -> usize {
+    if key == Key::Left || key == Key::L1 {
+        tab.checked_sub(1).unwrap_or(count.saturating_sub(1))
+    } else if key == Key::Right || key == Key::R1 {
+        let next = tab.saturating_add(1);
+        if next < count { next } else { 0 }
+    } else {
+        usize::MAX
+    }
+}
+
+fn badge(world: &World, game: &Game, place: usize) -> &'static str {
+    let unpacked = world.storage.unpacked.get(&game.id);
+    let version = game.versions.get(place);
+    if unpacked.is_some_and(|unpacked| unpacked.version == place) {
+        "Unpacked"
+    } else if place == best_version(game, &world.preferences) {
+        "Best match"
+    } else if version.is_some_and(|version| version.traits.is_verified) {
+        "Verified"
+    } else {
+        ""
+    }
+}
+
+/// Uses a version. Only one is kept: if another is unpacked or on its way, this one takes its place.
+fn choose(world: &mut World, game: &Game, version: &Version) -> Step {
+    let id = &game.id;
+    let is_used = world.used_version(game).map(|used| &used.name) == Some(&version.name);
+    let (disc, _) = world.disc_of(game);
+    let want = |disc| Want {
+        game: id.clone(),
+        version: version.name.clone(),
+        disc,
+        save: None,
+    };
+    if !is_used && world.storage.unpacked.contains_key(id) {
+        let purpose = Purpose::Unpack(want(1));
+        return Step::open(Screen::Room(RoomPage::new(purpose)));
+    }
+    choose_version(world, game, &version.name);
+    world.troubles.remove(id);
+    if !is_used && world.job(id).is_some() {
+        world.stop(id);
+        return start(world, want(disc.min(count_discs(version))));
+    }
+    Step::ToGame(None)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::try_out::TryOut;
+
+    const TO_CARD: &str = "RIGHT A A";
+
+    #[test]
+    fn versions_are_offered_while_the_best_is_unpacked() {
+        let mut menus = TryOut::new(1000, &[]);
+        menus.press(TO_CARD).shows(&[
+            "USA, version 1.1, best of 4 versions",
+            "Choose version | 4 available",
+        ]);
+        menus.press("A").shows(&[
+            "Card | Unpacking 0%",
+            "Releases 2 | Translations 1 0",
+            "> USA, version 1.1 | Best match",
+            "1 hidden by your version settings",
+            "Y Show 1 hidden",
+        ]);
+        assert_eq!(menus.asked(), ["unpack gb/Card Card (U) (V1.1) [!] disc 1"]);
+        menus
+            .press("A")
+            .shows(&["> Start when ready", "USA, version 1.1\n"]);
+        assert!(menus.asked().is_empty());
+    }
+
+    #[test]
+    fn another_version_replaces_the_one_on_its_way() {
+        let mut menus = TryOut::new(1000, &[]);
+        menus
+            .press(TO_CARD)
+            .press("A R1")
+            .shows(&["> Spanish translation", "[T+Spa]"]);
+        menus
+            .press("A")
+            .shows(&["Unpacking, 0%", "Spanish translation"]);
+        assert_eq!(
+            menus.asked(),
+            ["stop", "unpack gb/Card Card (J) [T+Spa] disc 1"]
+        );
+    }
+
+    #[test]
+    fn replacing_an_unpacked_version_is_asked_first() {
+        let mut menus = TryOut::new(1000, &[("gb/Card", 1, 30)]);
+        menus
+            .press(TO_CARD)
+            .press("DOWN A")
+            .shows(&["> USA, version 1.0 | Unpacked"]);
+        menus.press("DOWN A").shows(&[
+            "Replace the version you have?",
+            "USA, version 1.0 will be removed from storage. USA, version 1.1 then takes a few seconds to unpack.",
+            "> Keep USA, version 1.0",
+        ]);
+        menus
+            .press("DOWN A")
+            .shows(&["Unpacking, 0%", "USA, version 1.1"]);
+        assert_eq!(
+            menus.asked(),
+            [
+                "remove gb/Card",
+                "unpack gb/Card Card (U) (V1.1) [!] disc 1"
+            ]
+        );
+    }
+
+    #[test]
+    fn hidden_versions_can_be_shown() {
+        let mut menus = TryOut::new(1000, &[]);
+        menus.press(TO_CARD).press("DOWN A Y LEFT");
+        menus.shows(&["Problems 1 2", "> USA, bad dump", "Y Hide 1"]);
+        menus.press("Y").shows(&["> USA, version 1.1"]);
+    }
+}

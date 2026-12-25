@@ -6,6 +6,7 @@ use super::colour::{
     BACKGROUND, BAR, BAR_TEXT, BUTTON, CARD, DIM, INK, LIT, Opacity, SOLID, TEXT, WARNING, WHITE,
     mix, share,
 };
+use super::pixel::Pixel;
 use super::text::Style;
 
 /// Height of the bar at the bottom.
@@ -38,18 +39,54 @@ impl Focus {
     }
 }
 
+impl Focus {
+    /// The focus of item `place` of a list that may not have it at all.
+    #[must_use]
+    pub fn among(place: usize, chosen: Option<usize>) -> Self {
+        chosen.map_or(Self::Elsewhere, |chosen| Self::at(place, chosen))
+    }
+}
+
+/// The colours of something that can be chosen.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct Colours {
+    pub(super) card: Pixel,
+    pub(super) text: Pixel,
+    /// For what matters less.
+    pub(super) dim: Pixel,
+}
+
+impl Focus {
+    pub(super) const fn colours(self) -> Colours {
+        let (card, text, dim) = match self {
+            Self::Here => (LIT, INK, INK),
+            Self::Elsewhere => (CARD, TEXT, DIM),
+        };
+        Colours { card, text, dim }
+    }
+}
+
 /// What a button does here: its name, and the effect.
 pub type Hint<'a> = (&'a str, &'a str);
 
 impl Canvas {
     /// Draws a row with a label and a value, such as a setting.
     pub fn labelled_row(&mut self, area: Area, label: &str, value: &str, focus: Focus) {
-        let (card, ink, dim) = match focus {
-            Focus::Here => (LIT, INK, INK),
-            Focus::Elsewhere => (CARD, TEXT, DIM),
-        };
-        self.rounded(area, RADIUS, card);
-        let (label_style, value_style) = (Style::bold(20, ink), Style::regular(20, dim));
+        let colours = focus.colours();
+        self.rounded(area, RADIUS, colours.card);
+        let label_style = Style::bold(20, colours.text);
+        self.label_and_value(area, label, value, (label_style, 20, colours.dim));
+    }
+
+    /// Writes a label on the left and a value on the right of a row. The value has a size and a colour.
+    pub(super) fn label_and_value(
+        &mut self,
+        area: Area,
+        label: &str,
+        value: &str,
+        (label_style, size, dim): (Style, u8, Pixel),
+    ) {
+        let value_style = Style::regular(size, dim);
         let half = area.w / 2 - 16;
         let mut value_width = self.text_width(value_style, value);
         let gap = if value_width > 0 { 16 } else { 0 };
@@ -139,11 +176,24 @@ impl Canvas {
     }
 }
 
-/// Moves a list just far enough that an item can be seen, with some of its neighbours.
-#[must_use]
-pub fn follow(scroll: i32, (start, end): (i32, i32), view: i32, height: i32) -> i32 {
-    let scroll = scroll.min(start).max(end - view);
-    scroll.min(height - view).max(0)
+/// How a list moves to what the buttons act on.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct Follow {
+    /// How much of the list can be seen.
+    pub(super) view: i32,
+    /// How long all of it is.
+    pub(super) length: i32,
+    /// How much of the neighbours to show: before and after.
+    pub(super) peek: (i32, i32),
+}
+
+impl Follow {
+    /// Moves the list just far enough. It starts at `scroll`.
+    pub(super) fn to(self, scroll: i32, (start, end): (i32, i32)) -> i32 {
+        let scroll = scroll.max(end + self.peek.1 - self.view);
+        let scroll = scroll.min(start - self.peek.0);
+        scroll.min(self.length - self.view).max(0)
+    }
 }
 
 #[cfg(test)]
@@ -152,11 +202,21 @@ mod tests {
 
     #[test]
     fn a_list_moves_only_when_it_has_to() {
-        assert_eq!(follow(0, (50, 100), 200, 1000), 0);
-        assert_eq!(follow(0, (300, 350), 200, 1000), 150);
-        assert_eq!(follow(300, (100, 150), 200, 1000), 100);
-        assert_eq!(follow(300, (950, 1040), 200, 1000), 800);
-        assert_eq!(follow(300, (-30, 20), 200, 100), 0);
+        let list = Follow {
+            view: 200,
+            length: 1000,
+            peek: (10, 20),
+        };
+        assert_eq!(list.to(0, (50, 100)), 0);
+        assert_eq!(list.to(0, (300, 350)), 170);
+        assert_eq!(list.to(300, (100, 150)), 90);
+        assert_eq!(list.to(300, (950, 1000)), 800);
+        assert_eq!(list.to(300, (0, 50)), 0);
+        let short = Follow {
+            length: 100,
+            ..list
+        };
+        assert_eq!(short.to(300, (0, 50)), 0);
     }
 
     #[test]

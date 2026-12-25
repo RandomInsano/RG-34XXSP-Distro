@@ -25,7 +25,9 @@ const GIGABYTE: u64 = 1000 * MEGABYTE;
 pub fn size(bytes: u64) -> String {
     let rounded = |unit: u64| bytes.saturating_add(unit / 2).checked_div(unit);
     let rounded = |unit| rounded(unit).unwrap_or_default();
-    if bytes < MEGABYTE {
+    if bytes == 0 {
+        "0 KB".to_owned()
+    } else if bytes < MEGABYTE {
         format!("{} KB", (bytes / KILOBYTE).saturating_add(1))
     } else if bytes < GIGABYTE {
         format!("{} MB", rounded(MEGABYTE))
@@ -79,7 +81,8 @@ mod tests {
         assert_eq!(count(1_234_567), "1,234,567");
         assert_eq!((games(1), games(0)), ("1 game".into(), "0 games".into()));
         for (bytes, text) in [
-            (0, "1 KB"),
+            (0, "0 KB"),
+            (1, "1 KB"),
             (999_999, "1000 KB"),
             (1_600_000, "2 MB"),
             (1_550_000_000, "1.6 GB"),

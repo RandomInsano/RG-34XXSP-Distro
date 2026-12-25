@@ -1,0 +1,282 @@
+//! For tests: menus with made-up games, buttons to press, and the screen as text.
+#![cfg(test)]
+
+use std::collections::HashSet;
+use std::fmt::Write;
+use std::sync::Arc;
+
+use super::Menus;
+use super::request::{Contents, Event, JobId, Request, Storage, Task, Trouble, Unpacking};
+use super::room::Space;
+use super::view::{
+    Body, ConsoleFocus, ConsoleView, HomeFocus, HomeView, Row, SearchFocus, SearchView, Tile, View,
+};
+use crate::key::Key;
+use crate::library::build::build;
+use crate::library::index;
+use crate::library::unpacked::Unpacked;
+use crate::library::{GameId, Library};
+use crate::saves::{SaveState, Saves, read_name};
+use crate::settings::Settings;
+
+pub(super) const MB: u64 = 1_000_000;
+/// 24 December 2026, 14:30.
+pub(super) const NOW: u64 = 1_798_122_600;
+
+/// A few games of every sort. PlayStation discs take 100 MB each.
+const GAMES: &str = "library 1\n\
+    F\tnes\t1\t1\troms/nes/Contra (U) [!].nes\n\
+    F\tsnes\t1\t1\troms/snes/Alpha (U) [!].zip\n\
+    M\t30000000\t30000000\t0\tAlpha (U) [!].sfc\n\
+    F\tsnes\t1\t1\troms/snes/Beta (U) [!].zip\n\
+    M\t30000000\t30000000\t0\tBeta (U) [!].sfc\n\
+    F\tsnes\t1\t1\troms/snes/Nihongo (J).zip\n\
+    M\t30000000\t30000000\t0\tNihongo (J).sfc\n\
+    F\tgb\t1\t1\troms/gb/Card.7z\n\
+    M\t30000000\t30000000\t0\tCard (U) (V1.0) [!].gb\n\
+    M\t30000000\t60000000\t0\tCard (U) (V1.1) [!].gb\n\
+    M\t30000000\t90000000\t0\tCard (J) [T+Spa].gb\n\
+    M\t30000000\t120000000\t0\tCard (U) [b1].gb\n\
+    F\tpsx\t1\t1\troms/psx/Trip.7z\n\
+    M\t100000000\t600000000\t0\tTrip (USA) (Disc 1).cue\n\
+    M\t100000000\t600000000\t0\tTrip (USA) (Disc 2).cue\n\
+    M\t100000000\t600000000\t0\tTrip (USA) (Disc 3).cue\n";
+
+pub(super) struct TryOut {
+    pub(super) menus: Menus,
+    /// The disc that was asked for last.
+    pub(super) task: Option<Task>,
+    pub(super) requests: Vec<Request>,
+}
+
+fn unpacked_game(library: &Library, game: &str, discs: u8, size: u64) -> (GameId, Unpacked) {
+    let id = GameId::new(game);
+    let discs = (1..=discs).map(|disc| (disc, size * MB));
+    // Not the best version there is.
+    let version = library
+        .game(&id)
+        .unwrap()
+        .version_named("Card (U) (V1.0) [!]");
+    (id, Unpacked::new(version.unwrap_or(0), discs))
+}
+
+impl TryOut {
+    /// Room for `limit` megabytes, with these games unpacked: discs and megabytes each.
+    pub(super) fn new(limit: u64, unpacked: &[(&str, u8, u64)]) -> Self {
+        let library = Arc::new(build(index::parse(GAMES)));
+        let unpacked = unpacked.iter();
+        let unpacked =
+            unpacked.map(|(game, discs, size)| unpacked_game(&library, game, *discs, *size));
+        let storage = Storage {
+            unpacked: unpacked.collect(),
+            space: Space {
+                limit: limit * MB,
+                free: 99_000 * MB,
+                share: 8,
+            },
+            ..Storage::default()
+        };
+        let mut menus = Menus::new(HashSet::new());
+        menus.set_time(NOW);
+        let contents = Contents {
+            library,
+            storage,
+            saves: Saves::new(),
+        };
+        menus.handle(Event::Settings(Some(Settings::default())));
+        menus.handle(Event::Library(Box::new(contents)));
+        menus.handle(Event::LibraryIsComplete);
+        Self {
+            menus,
+            task: None,
+            requests: Vec::new(),
+        }
+    }
+
+    /// Presses buttons, by their names with spaces between.
+    pub(super) fn press(&mut self, keys: &str) -> &mut Self {
+        for key in keys.split_whitespace() {
+            self.menus.press(key.parse::<Key>().unwrap());
+        }
+        self.requests = self.menus.take_requests();
+        for request in &self.requests {
+            if let Request::Unpack(task) = request {
+                self.task = Some(*task.clone());
+            }
+        }
+        self
+    }
+
+    fn job(&self) -> JobId {
+        self.task.as_ref().unwrap().job
+    }
+
+    pub(super) fn progress(&mut self, megabytes: u64) -> &mut Self {
+        let event = Event::Progressed(self.job(), megabytes * MB);
+        self.menus.handle(event);
+        self
+    }
+
+    /// Ends what is being unpacked.
+    pub(super) fn end(&mut self, result: Result<(), Trouble>) -> &mut Self {
+        let result = result.map(|()| Unpacking(0));
+        self.menus.handle(Event::JobEnded(self.job(), result));
+        self.press("")
+    }
+
+    /// Adds save states of a game, by the names of their files, newest first.
+    pub(super) fn with_saves(&mut self, game: &str, version: &str, names: &[&str]) -> &mut Self {
+        let state = |name: &&str| SaveState {
+            name: read_name(name).unwrap(),
+            version: version.to_owned(),
+            path: name.into(),
+        };
+        let states = names.iter().map(state).collect();
+        let saves = Saves::from([(GameId::new(game), states)]);
+        self.menus.handle(Event::Saves(saves));
+        self
+    }
+
+    /// What is asked of the rest of the program, apart from looking and writing settings.
+    pub(super) fn asked(&self) -> Vec<String> {
+        let requests = self.requests.iter();
+        let texts = requests.filter_map(|request| {
+            Some(match request {
+                Request::Unpack(task) => {
+                    format!("unpack {} {} disc {}", task.game, task.version, task.disc)
+                }
+                Request::Stop(_) => "stop".to_owned(),
+                Request::Remove { game, disc: None } => format!("remove {game}"),
+                Request::Remove {
+                    game,
+                    disc: Some(disc),
+                } => format!("remove {game} disc {disc}"),
+                Request::SetShare(share) => format!("share {share}"),
+                Request::DeleteSave(path) => format!("delete {}", path.display()),
+                Request::Play(order) => {
+                    let state = order.state.as_ref();
+                    let state = state.map_or(String::new(), |path| format!(" {}", path.display()));
+                    let emulator = order.emulator.id;
+                    format!("play {} disc {} {emulator}{state}", order.game, order.disc)
+                }
+                Request::LookAtStorage(_) | Request::SaveSettings(_) => return None,
+            })
+        });
+        texts.collect()
+    }
+
+    /// The screen as text: what the buttons act on is marked with `>`.
+    pub(super) fn screen(&self) -> String {
+        let View {
+            header,
+            body,
+            hints,
+            ..
+        } = self.menus.view();
+        let mut text = format!("{} | {}\n", header.title, header.aside);
+        write_body(&mut text, &body);
+        let hints: Vec<_> = hints
+            .iter()
+            .map(|hint| format!("{} {}", hint.button, hint.effect))
+            .collect();
+        writeln!(text, "[{}]", hints.join(", ")).unwrap();
+        text
+    }
+
+    #[track_caller]
+    pub(super) fn shows(&mut self, texts: &[&str]) -> &mut Self {
+        let screen = self.screen();
+        for text in texts {
+            assert!(
+                screen.contains(text),
+                "no “{text}” on this screen:\n{screen}"
+            );
+        }
+        self
+    }
+}
+
+fn write_rows<'a>(text: &mut String, rows: impl Iterator<Item = &'a Row>, focus: Option<usize>) {
+    for (place, row) in rows.enumerate() {
+        let mark = if Some(place) == focus { ">" } else { " " };
+        let value = if row.value.is_empty() { "" } else { " | " };
+        writeln!(text, "{mark} {}{value}{}", row.label, row.value).unwrap();
+    }
+}
+
+fn write_tiles(text: &mut String, name: &str, tiles: &[Tile], focus: Option<usize>) {
+    write!(text, "{name}:").unwrap();
+    for (place, tile) in tiles.iter().enumerate() {
+        let mark = if Some(place) == focus { ">" } else { " " };
+        write!(text, "{mark}{};", tile.title).unwrap();
+    }
+    text.push('\n');
+}
+
+fn write_body(text: &mut String, body: &Body) {
+    match body {
+        Body::Home(view) => write_home(text, view),
+        Body::Console(view) => write_console(text, view),
+        Body::Game(view) => {
+            writeln!(text, "{} | {}", view.tile.title, view.version).unwrap();
+            writeln!(text, "{:?} {:?} {}", view.problem, view.progress, view.room).unwrap();
+            write_rows(text, view.rows.iter(), Some(view.focus));
+        }
+        Body::Versions(view) => {
+            writeln!(text, "{} {}", view.tabs.join(" | "), view.tab).unwrap();
+            write_rows(text, view.rows.iter(), Some(view.focus));
+            writeln!(text, "{} {:?}", view.hidden, view.notes).unwrap();
+        }
+        Body::Ask(view) => {
+            writeln!(text, "{}\n{}", view.title, view.text).unwrap();
+            write_rows(text, view.rows.iter(), Some(view.focus));
+        }
+        Body::Saves(view) => {
+            write_rows(text, view.rows.iter(), Some(view.focus));
+            writeln!(text, "{} {}", view.note, view.room).unwrap();
+        }
+        Body::Rows(view) => {
+            writeln!(text, "{:?}", view.bar).unwrap();
+            let rows = view.rows.iter().map(|row| &row.row);
+            write_rows(text, rows, Some(view.focus));
+            writeln!(text, "{}", view.note).unwrap();
+        }
+        Body::Search(view) => write_search(text, view),
+        Body::Text(words) => writeln!(text, "{words}").unwrap(),
+    }
+}
+
+fn write_home(text: &mut String, view: &HomeView) {
+    let (recent, console) = match view.focus {
+        HomeFocus::Recent(place) => (Some(place), None),
+        HomeFocus::Console(place) => (None, Some(place)),
+    };
+    write_tiles(text, "recent", &view.recent, recent);
+    let rows = view.consoles.iter();
+    let rows: Vec<_> = rows.map(|(name, count)| Row::new(name, count)).collect();
+    write_rows(text, rows.iter(), console);
+}
+
+fn write_console(text: &mut String, view: &ConsoleView) {
+    let recent = view.recent.as_deref().unwrap_or_default();
+    let (in_recent, in_letters, in_games) = match view.focus {
+        ConsoleFocus::Nothing => (None, None, None),
+        ConsoleFocus::Recent(place) => (Some(place), None, None),
+        ConsoleFocus::Letter(place) => (None, Some(place), None),
+        ConsoleFocus::Game(place) => (None, None, place.checked_sub(view.first)),
+    };
+    write_tiles(text, "recent", recent, in_recent);
+    let letters: Vec<_> = view.letters.iter().map(|name| Row::new(name, "")).collect();
+    write_rows(text, letters.iter(), in_letters);
+    writeln!(text, "{} {}", view.count, view.note).unwrap();
+    write_tiles(text, "games", &view.games, in_games);
+}
+
+fn write_search(text: &mut String, view: &SearchView) {
+    let found = match view.focus {
+        SearchFocus::Key(..) => None,
+        SearchFocus::Found(place) => Some(place),
+    };
+    writeln!(text, "“{}” {:?} {}", view.query, view.focus, view.note).unwrap();
+    write_rows(text, view.found.iter(), found);
+}

@@ -14,8 +14,9 @@ One crate: a library with everything in it, and a small program that starts it.
 | `library/` | From files on the drive to games and versions, which version is best, what is unpacked | done |
 | `settings/` | Choices and history in `frontend.txt` | done |
 | `text` | Numbers, sizes, and the order of names in a list | done |
-| `menu/` | What each screen shows and does, one module per screen. Never uses `sys/` | planned |
-| `draw/` | Shapes, text, pictures and enlarging a game's picture, into memory. Holds the fonts | done, but no screens |
+| `menu/` | What each screen shows and does, one module per screen. Button presses and events go in; a view, as plain data, and requests come out. Never uses `sys/` | done, but for Wi-Fi, clock and brightness |
+| `saves` | Save states: their names, and which there are | done |
+| `draw/` | Shapes, text, pictures and enlarging a game's picture, into memory. Holds the fonts. `draw/screens/` paints the menus' views | done |
 | `sound/` | Resampling the emulators' sound | a test tone only |
 | `sys/` | The screen, the buttons, the sound card and libretro. The only place for `unsafe`. Linux only | works; the sticks, and buttons and saves for emulators, are missing |
 
@@ -23,6 +24,9 @@ One crate: a library with everything in it, and a small program that starts it.
 checks, and that `menu/` stays away from the device.
 
 ## Decided
+
+- A screen is described as plain data (`menu/view.rs`) and painted elsewhere. So tests read a screen as text, a screen is
+  only painted again when its description changed, and how far a list has moved is known only where sizes are.
 
 - Each game runs as a separate program, so that an emulator's crash cannot take the menus with it.
 - The screen has two buffers: one is visible while the next picture is copied into the other. A picture is made in

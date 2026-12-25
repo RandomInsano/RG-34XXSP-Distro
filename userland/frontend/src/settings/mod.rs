@@ -103,18 +103,9 @@ impl Settings {
         self.lines.iter().map(line).collect()
     }
 
-    /// Writes the settings if they have changed since the last time.
-    ///
-    /// # Errors
-    ///
-    /// When the drive is not here or cannot be written to. They are still to be saved then.
-    pub fn save(&mut self, drive: &Drive) -> io::Result<()> {
-        if self.is_changed {
-            let _held = drive.hold()?;
-            files::write(&drive.settings(), self.to_text().as_bytes())?;
-            self.is_changed = false;
-        }
-        Ok(())
+    /// The settings to write, if they have changed since the last time.
+    pub fn take_changes(&mut self) -> Option<String> {
+        std::mem::take(&mut self.is_changed).then(|| self.to_text())
     }
 
     /// The value for a game, a console or a setting.
@@ -226,14 +217,14 @@ mod tests {
         let folder = test_folder("settings");
         let drive = Drive::in_folder(folder.clone());
         let mut settings = Settings::load(&drive).unwrap();
-        settings.save(&drive).unwrap();
+        assert_eq!(settings.take_changes(), None);
         settings.set(Topic::Disc, "psx/A", "2\n3");
-        assert!(settings.save(&drive).is_err(), "there is no saves folder");
+        let text = settings.take_changes().unwrap();
         std::fs::create_dir(folder.join("saves")).unwrap();
-        settings.save(&drive).unwrap();
+        files::write(&drive.settings(), text.as_bytes()).unwrap();
         assert_eq!(Settings::load(&drive).unwrap(), settings);
         settings.set(Topic::Disc, "psx/A", "2 3");
-        assert!(!settings.is_changed);
+        assert_eq!(settings.take_changes(), None);
         remove_folder(&folder).unwrap();
     }
 

@@ -1,6 +1,6 @@
 //! Which games are unpacked: `cache/CONSOLE/GAME/` has a folder for each disc, from 1 up, and `.version`.
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, HashMap};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -19,10 +19,29 @@ const OPENED_FIRST: [&str; 5] = ["cue", "ccd", "chd", "pbp", "iso"];
 pub struct Unpacked {
     /// The place of the version in the game's list.
     pub version: usize,
-    /// The numbers of the discs, from 1.
-    pub discs: BTreeSet<u8>,
-    /// The bytes they take.
-    pub size: u64,
+    /// The bytes each disc takes, by its number from 1.
+    pub discs: BTreeMap<u8, u64>,
+}
+
+impl Unpacked {
+    /// These discs of a version, each with its size.
+    pub fn new(version: usize, discs: impl IntoIterator<Item = (u8, u64)>) -> Self {
+        let discs = discs.into_iter().collect();
+        Self { version, discs }
+    }
+
+    /// The bytes it takes.
+    #[must_use]
+    pub fn size(&self) -> u64 {
+        let sizes = self.discs.values();
+        sizes.fold(0, |sum, size| sum.saturating_add(*size))
+    }
+
+    /// Whether this disc of this version is there.
+    #[must_use]
+    pub fn has(&self, version: usize, disc: u8) -> bool {
+        self.version == version && self.discs.contains_key(&disc)
+    }
 }
 
 /// Every unpacked game that the library knows.
@@ -56,16 +75,10 @@ fn look_at(game: &Game, folder: &Path) -> Option<Unpacked> {
     let name = fs::read_to_string(folder.join(VERSION_FILE)).ok()?;
     let version = game.version_named(&name)?;
     let count = u8::try_from(game.versions.get(version)?.discs.len()).unwrap_or(DISC_MAX_NUMBER);
-    let sizes: Vec<_> = (1..=count)
-        .filter_map(|disc| Some((disc, size_of(&folder.join(disc.to_string()))?)))
-        .collect();
-    (!sizes.is_empty()).then(|| Unpacked {
-        version,
-        size: sizes
-            .iter()
-            .fold(0, |sum, (_, size)| sum.saturating_add(*size)),
-        discs: sizes.into_iter().map(|(disc, _)| disc).collect(),
-    })
+    let sizes =
+        (1..=count).filter_map(|disc| Some((disc, size_of(&folder.join(disc.to_string()))?)));
+    let unpacked = Unpacked::new(version, sizes);
+    (!unpacked.discs.is_empty()).then_some(unpacked)
 }
 
 /// The bytes of a disc's files, or `None` if it is not there.
@@ -127,8 +140,7 @@ mod tests {
         let ready = look(&drive, &library);
         assert_eq!(ready.len(), 1);
         let trip = &library.games()[0];
-        assert_eq!(ready[&trip.id].discs, BTreeSet::from([2]));
-        assert_eq!(ready[&trip.id].size, 8);
+        assert_eq!(ready[&trip.id], Unpacked::new(0, [(2, 8)]));
         let disc = |number: u8| {
             let source = &trip.versions[0].discs[usize::from(number) - 1];
             launch_file(&drive, trip, source, number)

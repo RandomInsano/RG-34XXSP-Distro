@@ -1,0 +1,319 @@
+//! What a screen shows, as plain data: the menus make it, `draw` paints it, and tests read it.
+
+use std::path::PathBuf;
+
+use crate::library::GameId;
+
+/// Everything on the screen.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct View {
+    /// Names the screen. A list starts at its top again when this changes.
+    pub place: String,
+    /// The line at the top.
+    pub header: Header,
+    /// The rest.
+    pub body: Body,
+    /// What the buttons do, for the bar at the bottom.
+    pub hints: Vec<Hint>,
+    /// The battery's level in percent, if there is one.
+    pub battery: Option<u8>,
+}
+
+/// The line at the top.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Header {
+    /// Which screen this is.
+    pub title: String,
+    /// What goes on in the background, or more about the screen.
+    pub aside: String,
+    /// The colour of `aside`.
+    pub tone: Tone,
+    /// How full the space for unpacked games is.
+    pub space: String,
+}
+
+/// How much a text stands out.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Tone {
+    /// Not at all.
+    #[default]
+    Quiet,
+    /// Good news.
+    News,
+    /// Something went wrong.
+    Trouble,
+}
+
+/// What a button does here.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Hint {
+    /// The name on the button.
+    pub button: &'static str,
+    /// What it does.
+    pub effect: String,
+}
+
+/// What is between the top and the bottom.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Body {
+    /// Recent games and the consoles.
+    Home(HomeView),
+    /// The games of a console.
+    Console(ConsoleView),
+    /// One game.
+    Game(GameView),
+    /// The versions of a game.
+    Versions(VersionsView),
+    /// A question with its answers.
+    Ask(AskView),
+    /// The save states of a game.
+    Saves(SavesView),
+    /// A list, such as the settings.
+    Rows(RowsView),
+    /// Search.
+    Search(SearchView),
+    /// Only a text.
+    Text(String),
+}
+
+/// A game's box art, or its name.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Tile {
+    /// The game.
+    pub game: GameId,
+    /// Its name.
+    pub title: String,
+    /// How much of it is unpacked, in percent, while that goes on.
+    pub progress: Option<u8>,
+}
+
+/// Which part of the home screen the buttons act on.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HomeFocus {
+    /// This one of the recent games.
+    Recent(usize),
+    /// This one of the consoles.
+    Console(usize),
+}
+
+/// Recent games and the consoles.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct HomeView {
+    /// The recent games.
+    pub recent: Vec<Tile>,
+    /// Each console's name and number of games.
+    pub consoles: Vec<(String, String)>,
+    /// What the buttons act on.
+    pub focus: HomeFocus,
+}
+
+/// Which part of a console's screen the buttons act on.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ConsoleFocus {
+    /// Nothing: there are no games to show.
+    Nothing,
+    /// This one of the recent games.
+    Recent(usize),
+    /// This one of the letters.
+    Letter(usize),
+    /// This one of all the games.
+    Game(usize),
+}
+
+/// The games of a console.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ConsoleView {
+    /// Its recent games, if it has any. The list is empty when none start with the letter.
+    pub recent: Option<Vec<Tile>>,
+    /// How many games there are.
+    pub count: String,
+    /// All, and the letters that games start with.
+    pub letters: Vec<String>,
+    /// The letter that is chosen.
+    pub letter: usize,
+    /// The number of games in the list.
+    pub total: usize,
+    /// The place in the list of the first of `games`.
+    pub first: usize,
+    /// The part of the list that may be seen.
+    pub games: Vec<Tile>,
+    /// Said in place of the games when there are none.
+    pub note: String,
+    /// What the buttons act on.
+    pub focus: ConsoleFocus,
+}
+
+/// Something that can be chosen, with a value.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Row {
+    /// What it is.
+    pub label: String,
+    /// What it is set to, or more about it.
+    pub value: String,
+}
+
+impl Row {
+    /// A row with this label and value.
+    #[must_use]
+    pub fn new(label: impl Into<String>, value: impl Into<String>) -> Self {
+        let (label, value) = (label.into(), value.into());
+        Self { label, value }
+    }
+}
+
+/// How far unpacking is.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Progress {
+    /// What is being done, with the percentage.
+    pub what: String,
+    /// How long it will still take.
+    pub left: String,
+    /// The part that is done, in percent.
+    pub percent: u8,
+}
+
+/// One game.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct GameView {
+    /// The game.
+    pub tile: Tile,
+    /// The version that is used.
+    pub version: String,
+    /// What went wrong, and what to do about it.
+    pub problem: Option<(String, String)>,
+    /// How far unpacking is.
+    pub progress: Option<Progress>,
+    /// What can be done.
+    pub rows: Vec<Row>,
+    /// The row the buttons act on.
+    pub focus: usize,
+    /// What unpacking will do to other games.
+    pub room: String,
+}
+
+/// The versions of a game.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct VersionsView {
+    /// How much is unpacked, in percent.
+    pub percent: u8,
+    /// The kinds of version there are, with how many.
+    pub tabs: Vec<String>,
+    /// The kind that is shown.
+    pub tab: usize,
+    /// The versions of that kind.
+    pub rows: Vec<Row>,
+    /// The version the buttons act on.
+    pub focus: usize,
+    /// How many versions the settings hide.
+    pub hidden: String,
+    /// The tags in that version's name, and what they mean.
+    pub notes: Vec<(String, String)>,
+}
+
+/// A question with its answers.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AskView {
+    /// The question.
+    pub title: String,
+    /// What each answer leads to.
+    pub text: String,
+    /// The answers.
+    pub rows: Vec<Row>,
+    /// The answer the buttons act on.
+    pub focus: usize,
+}
+
+/// The save states of a game.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SavesView {
+    /// When each was made, and more about it.
+    pub rows: Vec<Row>,
+    /// The save the buttons act on.
+    pub focus: usize,
+    /// The picture made with it.
+    pub picture: Option<PathBuf>,
+    /// Width of the console's picture divided by the height, in thousandths.
+    pub shape: u32,
+    /// What it takes to continue from it.
+    pub note: String,
+    /// What that will do to other games.
+    pub room: String,
+}
+
+/// How a row in a list looks.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Look {
+    /// Something to open or change.
+    #[default]
+    Card,
+    /// A choice that is not made.
+    Off,
+    /// A choice that is made.
+    On,
+}
+
+/// A row in a list.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ListRow {
+    /// Its texts.
+    pub row: Row,
+    /// The heading above it.
+    pub group: &'static str,
+    /// How it looks.
+    pub look: Look,
+}
+
+impl ListRow {
+    /// An ordinary row.
+    #[must_use]
+    pub fn new(label: impl Into<String>, value: impl Into<String>) -> Self {
+        Self {
+            row: Row::new(label, value),
+            ..Self::default()
+        }
+    }
+}
+
+/// How full something is, in thousandths.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Bar {
+    /// The part that is taken.
+    pub done: u32,
+    /// The part of what the buttons act on, after that.
+    pub lit: u32,
+}
+
+/// A list, such as the settings.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct RowsView {
+    /// How full something is, above the list.
+    pub bar: Option<Bar>,
+    /// The list.
+    pub rows: Vec<ListRow>,
+    /// The row the buttons act on.
+    pub focus: usize,
+    /// Said below the list.
+    pub note: String,
+}
+
+/// Where the buttons act in search.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SearchFocus {
+    /// The key in this row and column.
+    Key(usize, usize),
+    /// This one of the games found.
+    Found(usize),
+}
+
+/// Search.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SearchView {
+    /// What was typed.
+    pub query: String,
+    /// What the buttons act on.
+    pub focus: SearchFocus,
+    /// The games found, with their consoles.
+    pub found: Vec<Row>,
+    /// Said when there are none.
+    pub note: &'static str,
+}

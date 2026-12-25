@@ -18,6 +18,10 @@ pub const CARD: Pixel = colour(0x2a_2f_39);
 pub const CHOSEN: Pixel = colour(0x45_4c_5a);
 /// What the buttons act on now.
 pub const LIT: Pixel = colour(0x8a_b8_ff);
+/// Something empty, or less than a card.
+pub const FAINT: Pixel = colour(0x1f_24_2d);
+/// The part of a bar that is taken by others.
+pub const TAKEN: Pixel = colour(0x6b_74_84);
 /// Text.
 pub const TEXT: Pixel = colour(0xf1_f3_f6);
 /// Text that matters less.

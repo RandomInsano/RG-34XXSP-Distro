@@ -1,0 +1,175 @@
+//! What the menus ask the rest of the program to do, and what it tells them.
+
+use std::path::PathBuf;
+use std::sync::Arc;
+
+use super::room::{Plays, Space};
+use crate::consoles::{Console, Emulator};
+use crate::library::unpacked::UnpackedGames;
+use crate::library::{GameId, Library, Source};
+use crate::saves::Saves;
+use crate::settings::Settings;
+
+/// Something that takes time or touches the drive. They are done in the order they were made.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Request {
+    /// Unpack a disc.
+    Unpack(Box<Task>),
+    /// Stop unpacking.
+    Stop(JobId),
+    /// Remove an unpacked game, or one disc of it.
+    Remove {
+        /// The game.
+        game: GameId,
+        /// One disc, or all of them.
+        disc: Option<u8>,
+    },
+    /// Give unpacked games this share of the card: 8 is an eighth.
+    SetShare(u64),
+    /// Look at what is unpacked. The number comes back with the answer.
+    LookAtStorage(u32),
+    /// Write the settings.
+    SaveSettings(String),
+    /// Delete a save state, with its picture.
+    DeleteSave(PathBuf),
+    /// Play a game. The menus wait until it ends.
+    Play(Box<Order>),
+}
+
+/// Tells one time of unpacking from the next.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct JobId(pub u32);
+
+/// A disc to unpack.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Task {
+    /// Comes back with everything said about it.
+    pub job: JobId,
+    /// The game.
+    pub game: GameId,
+    /// What it was made for.
+    pub console: &'static Console,
+    /// The full name of the version.
+    pub version: String,
+    /// The number of the disc, from 1.
+    pub disc: u8,
+    /// Where it comes from.
+    pub source: Source,
+    /// Bytes to make room for: its own, and what is still to come from others.
+    pub bytes: u64,
+    /// Every unpacked game that has to stay.
+    pub keep: Vec<GameId>,
+}
+
+/// A game to play.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Order {
+    /// The game.
+    pub game: GameId,
+    /// Its name to show.
+    pub title: String,
+    /// What it was made for.
+    pub console: &'static Console,
+    /// The full name of the version.
+    pub version: String,
+    /// The number of the disc, from 1.
+    pub disc: u8,
+    /// Where it comes from.
+    pub source: Source,
+    /// What plays it.
+    pub emulator: &'static Emulator,
+    /// The save state to go on from.
+    pub state: Option<PathBuf>,
+}
+
+/// Something that happened outside the menus.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Event {
+    /// The games on the drive, with everything about them.
+    Library(Box<Contents>),
+    /// The user's choices and history. None if there are any that cannot be read: nothing is saved over them.
+    Settings(Option<Settings>),
+    /// The drive was looked at in full, so the library is complete.
+    LibraryIsComplete,
+    /// What is unpacked.
+    Storage(Box<Storage>),
+    /// The save states there are now.
+    Saves(Saves),
+    /// So many bytes were unpacked, wanted or not.
+    Progressed(JobId, u64),
+    /// Unpacking ended.
+    JobEnded(JobId, Result<Unpacking, Trouble>),
+    /// The game that was asked for ended.
+    GameEnded(GameId, Result<(), Trouble>),
+    /// Where the games drive is now.
+    Drive(DriveState),
+    /// The battery's level in percent.
+    Battery(Option<u8>),
+}
+
+/// The games on the drive, with everything about them.
+#[derive(Clone, Debug, Default)]
+pub struct Contents {
+    /// The games.
+    pub library: Arc<Library>,
+    /// What is unpacked.
+    pub storage: Storage,
+    /// The save states.
+    pub saves: Saves,
+}
+
+impl PartialEq for Contents {
+    fn eq(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.library, &other.library) && self.storage == other.storage
+    }
+}
+
+/// What is unpacked, and the room for it.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Storage {
+    /// The number from [`Request::LookAtStorage`].
+    pub number: u32,
+    /// The games.
+    pub unpacked: UnpackedGames,
+    /// The room.
+    pub space: Space,
+    /// How often they were played.
+    pub plays: Plays,
+}
+
+/// How long unpacking took, in milliseconds. 0 if that says nothing about the next time.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Unpacking(pub u64);
+
+/// Why a game is not unpacked, or did not play.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Trouble {
+    /// The archive cannot be read.
+    Damaged,
+    /// There is no room for it.
+    NoRoom,
+    /// The drive did not take it.
+    CannotWrite,
+    /// It was stopped, so there is nothing to tell.
+    Cancelled,
+    /// The emulator did not take it, and a file from the console is missing.
+    NeedsBios,
+    /// The emulator did not take it.
+    NotAccepted,
+    /// The emulator is not there or does not start.
+    NoEmulator,
+    /// It ended by itself.
+    Crashed,
+}
+
+/// Where the games drive is.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum DriveState {
+    /// Here.
+    #[default]
+    Here,
+    /// At a computer, on the cable.
+    AtComputer,
+    /// Not to be found.
+    Missing,
+}

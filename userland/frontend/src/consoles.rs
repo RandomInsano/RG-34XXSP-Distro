@@ -68,6 +68,15 @@ impl Console {
         place.unwrap_or(CONSOLES.len())
     }
 
+    /// Its [`Self::shape`] as a whole number, which can be compared.
+    #[must_use]
+    pub fn shape_in_thousandths(&self) -> u32 {
+        // Whole pixels of a picture 1000 high.
+        (0..5000)
+            .find(|width| f64::from(*width) >= f64::from(self.shape) * 1000.0)
+            .unwrap_or(1333)
+    }
+
     /// Whether a file with this name is one of its games.
     #[must_use]
     pub fn has_game_ending(&self, file_name: &str) -> bool {
