@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Runs ci/check-all.sh before a commit that has files from this folder. Turn it on once per clone:
+#   git config core.hooksPath userland/frontend/ci/git-hooks
+# Formats first, and re-stages the files that had no unstaged changes. Keep it bash 3.2 compatible (macOS).
+set -uo pipefail
+cd "$(git rev-parse --show-toplevel)" || exit 1
+
+folder=userland/frontend
+staged=$(git diff --cached --name-only --diff-filter=d -- "$folder" | sort)
+[ -n "$(git diff --cached --name-only -- "$folder")" ] || exit 0
+
+fully_staged=$(comm -23 <(printf '%s\n' "$staged") <(git diff --name-only -- "$folder" | sort))
+cargo fmt --all --manifest-path "$folder/Cargo.toml" || exit 1
+cargo fmt --manifest-path "$folder/fuzz/Cargo.toml" || exit 1
+if [ -n "$fully_staged" ]; then
+  while read -r file; do git add -- "$file" || exit 1; done <<<"$fully_staged"
+fi
+
+"$folder/ci/check-all.sh" || { echo "Commit blocked: fix the failures above, then commit again." >&2; exit 1; }

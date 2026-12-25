@@ -1,0 +1,6 @@
+too-many-arguments-threshold = 5
+too-many-lines-threshold = 30
+cognitive-complexity-threshold = 10
+# Any bool parameter is flagged; use an enum.
+max-fn-params-bools = 0
+allowed-idents-below-min-chars = ["i", "j", "x", "y", "w", "h"]

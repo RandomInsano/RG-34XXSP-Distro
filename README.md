@@ -60,9 +60,9 @@ Write the image to a spare SD card and put it in the first slot. The original ca
 
 ## Game menus
 
-`userland/frontend/` is the program for the built-in screen: pick a console, pick a game, play. It has 15 [libretro](https://www.libretro.com) emulators and runs Nintendo 64 games with the program below, if that is installed.
+**Not available at the moment.** `userland/frontend/` is being written again in Rust and has no menus yet, so the screen shows the status page (`rg-screen` decides). This section describes what it is meant to do, as the earlier version in C did (in the git history, up to commit e413575).
 
-It is not in an image unless you build it first, see below. Without it, or if it cannot start, the screen shows the status page (`rg-screen` decides).
+It is the program for the built-in screen: pick a console, pick a game, play. It has 15 [libretro](https://www.libretro.com) emulators and runs Nintendo 64 games with the program below, if that is installed. It is not in an image unless you build it first.
 
 | Folder in `roms/` | Console | Emulators, the first is the default |
 |---|---|---|
@@ -90,11 +90,9 @@ It is not in an image unless you build it first, see below. Without it, or if it
 - **Dates** of save states are missing while the handheld's clock is wrong, which it is after every start: they are numbered instead.
 - There is no arcade or Nintendo DS yet.
 
-**Build:** in an Ubuntu 26.04 arm64 container, with `userland/frontend/` at `/s` and an output folder at `/out`: `build.sh deps`, `sources`, `cores`, `front`, `bundle`. Put the resulting `frontend/` in `~/rg34xxsp-work/out/` before `./build.sh image`, or in `/opt` on the handheld; the same goes for `n64/`. It takes 57 MB. GitHub Actions does not build either.
+**Build and test:** see [`userland/frontend/BUILD.md`](userland/frontend/BUILD.md). Put the resulting `frontend/` in `~/rg34xxsp-work/out/` before `./build.sh image`, or in `/opt` on the handheld; the same goes for `n64/`. GitHub Actions checks the code of the menus, but builds neither.
 
-**Test:** `test.py /out/frontend RG-CACHE` in the same container (RG-CACHE is the `rg-cache` script) presses the buttons without a screen, on a made-up games drive. It needs mGBA's sources in `/work`, which `sources` puts there.
-
-**Licences:** Snes9x, Snes9x 2010, Genesis Plus GX and PicoDrive may not be sold or used commercially, so neither may an image that contains them. The others are free software, mostly GPL-2.0. Their repositories are listed in `build.sh`.
+**Licences:** the menus themselves are MIT or Apache-2.0. Snes9x, Snes9x 2010, Genesis Plus GX and PicoDrive may not be sold or used commercially, so neither may an image that contains them. The others are free software, mostly GPL-2.0. Their repositories are listed in `build.sh`.
 
 ## Nintendo 64 (experiment)
 

@@ -1,0 +1,48 @@
+[package]
+name = "rg-front"
+version = "0.1.0"
+edition = "2024"
+description = "Game menus for the Anbernic RG34XX SP"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[dependencies]
+
+# Limits for the readability lints are in clippy.toml. Tests are exempted from some in src/lib.rs.
+[lints.rust]
+unsafe_code = "deny" # only modules in src/sys/ may allow it
+missing_docs = "deny"
+missing_debug_implementations = "deny"
+unreachable_pub = "deny"
+
+[lints.clippy]
+# One odd file name must not close the menus.
+unwrap_used = "deny"
+expect_used = "deny"
+indexing_slicing = "deny"
+string_slice = "deny"
+panic = "deny"
+panic_in_result_fn = "deny"
+unreachable = "deny"
+todo = "deny"
+unimplemented = "deny"
+# Only modules in src/draw/ and src/sound/ may allow these two.
+arithmetic_side_effects = "deny"
+as_conversions = "deny"
+# Readability.
+too_many_arguments = "deny"
+too_many_lines = "deny"
+cognitive_complexity = "deny"
+fn_params_excessive_bools = "deny"
+struct_excessive_bools = "deny"
+wildcard_enum_match_arm = "deny"
+min_ident_chars = "deny"
+missing_errors_doc = "deny"
+allow_attributes_without_reason = "deny"
+# unsafe, where it is allowed.
+undocumented_unsafe_blocks = "deny"
+multiple_unsafe_ops_per_block = "deny"
+
+[profile.release]
+lto = true
+codegen-units = 1

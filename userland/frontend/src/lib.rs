@@ -1,0 +1,20 @@
+//! Game menus for the Anbernic RG34XX SP. `docs/ARCHITECTURE.md` says which module does what.
+
+// Lints are set in Cargo.toml; tests may panic, index and calculate freely.
+#![cfg_attr(
+    test,
+    allow(
+        clippy::unwrap_used,
+        clippy::expect_used,
+        clippy::indexing_slicing,
+        clippy::string_slice,
+        clippy::panic,
+        clippy::arithmetic_side_effects,
+        clippy::as_conversions,
+        reason = "a test that panics is a test that fails"
+    )
+)]
+
+pub mod key;
+pub mod limits;
+pub mod script;

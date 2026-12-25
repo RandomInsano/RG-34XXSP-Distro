@@ -29,7 +29,7 @@ mednafen_vb  libretro/beetle-vb-libretro       3d8052cfee21bf3987545edc684c37f15
 deps() {
 	apt-get update -qq
 	DEBIAN_FRONTEND=noninteractive apt-get install -yqq --no-install-recommends build-essential cmake git ca-certificates pkg-config \
-		python3 libstb-dev libarchive-dev libasound2-dev libdrm-dev zlib1g-dev fonts-noto-core zip 7zip >/dev/null
+		python3 cargo libasound2-dev zlib1g-dev fonts-noto-core zip 7zip >/dev/null
 }
 
 each() {	# each FUNCTION [NAME...]: run it for every core, or for those named
@@ -68,8 +68,9 @@ cores() { each build_core "$@"; }
 
 front() {
 	mkdir -p "$P/bin"
-	make -C "$S/src" -j"$J" BUILD="$W/front" OPT="$OPT"
-	cp "$W/front/rg-front" "$P/bin/"
+	CARGO_TARGET_DIR="$W/front" RUSTFLAGS="-C target-cpu=cortex-a53" \
+		cargo build --release --locked --manifest-path "$S/Cargo.toml" -j"$J"
+	cp "$W/front/release/rg-front" "$P/bin/"
 }
 
 # The handheld has no shared libraries of its own: bring the loader and everything needed.

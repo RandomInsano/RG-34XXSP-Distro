@@ -1,0 +1,3 @@
+[build]
+# Keep build output here, overriding any user-level target-dir that other projects share.
+target-dir = "target"
