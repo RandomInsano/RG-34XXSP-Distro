@@ -1,9 +1,10 @@
-//! The handheld's buttons, from the kernel's input events.
+//! The handheld's buttons and sticks, from the kernel's input events.
 
 use std::io;
 
-use evdev::{Device, EventSummary, KeyCode};
+use evdev::{AbsoluteAxisCode, Device, EventSummary, KeyCode};
 use rustix::event::{PollFd, PollFlags, poll};
+use rustix::io::retry_on_intr;
 
 pub use crate::key::Action;
 use crate::key::Key;
@@ -29,9 +30,33 @@ const CODES: [(KeyCode, Key); 17] = [
     (KeyCode::BTN_THUMBR, Key::R3),
 ];
 
-/// The buttons, for as long as this value lives. Other programs still see them too.
+/// The sticks: left across and down, then right.
+const AXES: [AbsoluteAxisCode; 4] = [
+    AbsoluteAxisCode::ABS_X,
+    AbsoluteAxisCode::ABS_Y,
+    AbsoluteAxisCode::ABS_RX,
+    AbsoluteAxisCode::ABS_RY,
+];
+
+/// A stick this close to the middle has not been touched, of [`i16::MAX`].
+const DEAD_ZONE: i16 = 4000;
+
+/// What happened.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Change {
+    /// To a button.
+    Button(Key, Action),
+    /// To a stick: which direction, as in [`AXES`], and how far it is now.
+    Stick(usize, i16),
+}
+
+/// The buttons and sticks, for as long as this value lives. Other programs still see them too.
 #[derive(Debug)]
-pub struct Buttons(Device);
+pub struct Buttons {
+    device: Device,
+    /// The lowest and highest number of each direction of the sticks.
+    ranges: [(i32, i32); 4],
+}
 
 impl Buttons {
     /// Finds the buttons.
@@ -48,16 +73,17 @@ impl Buttons {
             })
             .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "there are no buttons"))?;
         device.set_nonblocking(true)?;
-        Ok(Self(device))
+        let ranges = ranges(&device);
+        Ok(Self { device, ranges })
     }
 
-    /// Sleeps until something happens to a button.
+    /// Sleeps until something happens to them.
     ///
     /// # Errors
     ///
     /// When the buttons are gone.
     pub fn wait(&self) -> io::Result<()> {
-        poll(&mut [PollFd::new(&self.0, PollFlags::IN)], None)?;
+        retry_on_intr(|| poll(&mut [PollFd::new(&self.device, PollFlags::IN)], None))?;
         Ok(())
     }
 
@@ -66,10 +92,10 @@ impl Buttons {
     /// # Errors
     ///
     /// When the buttons are gone.
-    pub fn changes(&mut self) -> io::Result<Vec<(Key, Action)>> {
-        match self.0.fetch_events() {
+    pub fn changes(&mut self) -> io::Result<Vec<Change>> {
+        match self.device.fetch_events() {
             Ok(events) => Ok(events
-                .filter_map(|event| change(event.destructure()))
+                .filter_map(|event| change(event.destructure(), self.ranges))
                 .collect()),
             Err(error) if error.kind() == io::ErrorKind::WouldBlock => Ok(Vec::new()),
             Err(error) => Err(error),
@@ -77,15 +103,50 @@ impl Buttons {
     }
 }
 
-fn change(event: EventSummary) -> Option<(Key, Action)> {
+fn ranges(device: &Device) -> [(i32, i32); 4] {
+    let mut ranges = [(0, 0); 4];
+    // Without sticks they stay in the middle.
+    for (axis, info) in device.get_absinfo().into_iter().flatten() {
+        if let Some(place) = AXES.iter().position(|known| *known == axis)
+            && let Some(range) = ranges.get_mut(place)
+        {
+            *range = (info.minimum(), info.maximum());
+        }
+    }
+    ranges
+}
+
+fn change(event: EventSummary, ranges: [(i32, i32); 4]) -> Option<Change> {
+    if let EventSummary::AbsoluteAxis(_, axis, value) = event {
+        let place = AXES.iter().position(|known| *known == axis)?;
+        return Some(Change::Stick(place, scaled(value, *ranges.get(place)?)));
+    }
     let EventSummary::Key(_, code, value) = event else {
         return None;
     };
     let (_, key) = CODES.iter().find(|(known, _)| *known == code)?;
     match value {
-        0 => Some((*key, Action::Released)),
-        1 => Some((*key, Action::Pressed)),
+        0 => Some(Change::Button(*key, Action::Released)),
+        1 => Some(Change::Button(*key, Action::Pressed)),
         _ => None, // the kernel repeating a held button
+    }
+}
+
+/// How far a stick is from the middle, as games expect it: up to [`i16::MAX`] both ways.
+fn scaled(value: i32, (low, high): (i32, i32)) -> i16 {
+    let (value, low, high) = (i64::from(value), i64::from(low), i64::from(high));
+    let width = high.saturating_sub(low);
+    let from_middle = value
+        .saturating_mul(2)
+        .saturating_sub(low.saturating_add(high));
+    let far = from_middle.saturating_mul(i16::MAX.into());
+    let far = far.checked_div(width).unwrap_or_default();
+    let most = i64::from(i16::MAX);
+    let far = i16::try_from(far.clamp(most.saturating_neg(), most)).unwrap_or_default();
+    if far.saturating_abs() < DEAD_ZONE {
+        0
+    } else {
+        far
     }
 }
 
@@ -94,21 +155,35 @@ mod tests {
     use super::*;
     use evdev::{EventType, InputEvent};
 
-    fn change_for(code: KeyCode, value: i32) -> Option<(Key, Action)> {
-        change(InputEvent::new(EventType::KEY.0, code.0, value).destructure())
+    const RANGES: [(i32, i32); 4] = [(-1800, 1800); 4];
+
+    fn change_for(code: KeyCode, value: i32) -> Option<Change> {
+        let event = InputEvent::new(EventType::KEY.0, code.0, value);
+        change(event.destructure(), RANGES)
     }
 
     #[test]
     fn the_button_on_the_right_is_a() {
         let pressed = change_for(KeyCode::BTN_EAST, 1);
-        assert_eq!(pressed, Some((Key::A, Action::Pressed)));
+        assert_eq!(pressed, Some(Change::Button(Key::A, Action::Pressed)));
         let released = change_for(KeyCode::BTN_EAST, 0);
-        assert_eq!(released, Some((Key::A, Action::Released)));
+        assert_eq!(released, Some(Change::Button(Key::A, Action::Released)));
     }
 
     #[test]
     fn repeats_and_other_keys_are_ignored() {
         assert_eq!(change_for(KeyCode::BTN_EAST, 2), None);
         assert_eq!(change_for(KeyCode::KEY_POWER, 1), None);
+    }
+
+    #[test]
+    fn a_stick_goes_all_the_way_and_rests_in_the_middle() {
+        let event = InputEvent::new(EventType::ABSOLUTE.0, AbsoluteAxisCode::ABS_RY.0, 1800);
+        let moved = change(event.destructure(), RANGES);
+        assert_eq!(moved, Some(Change::Stick(3, i16::MAX)));
+        assert_eq!(scaled(-5000, (-1800, 1800)), -i16::MAX);
+        assert_eq!(scaled(0, (0, 4095)), -i16::MAX);
+        assert_eq!(scaled(2100, (0, 4095)), 0);
+        assert_eq!(scaled(5, (0, 0)), 0);
     }
 }

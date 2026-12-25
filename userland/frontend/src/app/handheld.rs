@@ -17,7 +17,7 @@ use crate::key::{Action, Key};
 use crate::menu::request::{DriveState, Event};
 use crate::setup::Setup;
 use crate::sys::battery;
-use crate::sys::buttons::Buttons;
+use crate::sys::buttons::{Buttons, Change};
 use crate::sys::screen::Screen;
 
 /// How often the battery and the drive are looked at, and the time on the screen.
@@ -193,7 +193,10 @@ fn pass_on_buttons(messages: &Sender<Message>, is_playing: &AtomicBool) -> io::R
     let mut buttons = Buttons::open()?;
     loop {
         buttons.wait()?;
-        for (key, action) in buttons.changes()? {
+        for change in buttons.changes()? {
+            let Change::Button(key, action) = change else {
+                continue;
+            };
             if action == Action::Released || !is_playing.load(Ordering::Relaxed) {
                 let message = Message::Button(key, action);
                 messages.send(message).map_err(io::Error::other)?;

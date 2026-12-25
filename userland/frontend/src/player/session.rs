@@ -66,6 +66,8 @@ pub enum Failure {
     NoEmulator,
     /// The emulator does not take the game.
     NotAccepted,
+    /// The game's saves are there but cannot be read, so playing on would replace them.
+    SaveUnreadable,
 }
 
 impl Failure {
@@ -75,6 +77,7 @@ impl Failure {
         match self {
             Self::NoEmulator => 3,
             Self::NotAccepted => 4,
+            Self::SaveUnreadable => 5,
         }
     }
 }

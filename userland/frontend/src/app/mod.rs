@@ -11,6 +11,8 @@ use std::time::Duration;
 mod errands;
 #[cfg(target_os = "linux")]
 mod handheld;
+#[cfg(target_os = "linux")]
+pub(crate) use handheld::open_screen;
 mod launch;
 mod pictures;
 mod scripted;

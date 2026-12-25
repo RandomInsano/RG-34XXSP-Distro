@@ -156,6 +156,8 @@ pub enum Trouble {
     NeedsBios,
     /// The emulator did not take it.
     NotAccepted,
+    /// The game's save cannot be loaded.
+    SaveUnreadable,
     /// The emulator is not there or does not start.
     NoEmulator,
     /// It ended by itself.

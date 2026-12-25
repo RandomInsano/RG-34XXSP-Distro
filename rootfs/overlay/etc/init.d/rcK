@@ -1,5 +1,12 @@
 #!/bin/sh
 export PATH=/sbin:/usr/sbin:/bin:/usr/bin
+# A running game saves the user's place when it is told to stop. Now, as the games drive becomes read-only below.
+# The menus go first, or they would take the screen again.
+pkill -f 'bin/rg-front$'
+i=0
+pkill -f 'bin/rg-front play ' && while pgrep -f 'bin/rg-front play ' >/dev/null && [ $i -lt 50 ]; do
+	sleep 0.1; i=$((i + 1))
+done
 for s in $(ls -r /etc/init.d/S[0-9]*); do
 	[ -x "$s" ] && "$s" stop
 done

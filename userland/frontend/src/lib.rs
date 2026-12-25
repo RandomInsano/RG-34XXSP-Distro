@@ -32,7 +32,6 @@ pub mod script;
 pub mod settings;
 pub mod setup;
 pub mod sound;
-#[cfg(target_os = "linux")]
 pub mod sys;
 mod test_folder;
 pub mod text;

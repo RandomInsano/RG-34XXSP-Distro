@@ -3,8 +3,8 @@
 The game menus for the RG34XX SP: pick a console, pick a game, play it in a libretro emulator. A standalone Rust
 project inside the distribution's repository, licensed MIT OR Apache-2.0. The emulators keep their own licences.
 
-**Not built yet:** playing a game, and downloading box art; and `test.py` in the GitHub job. Remove an item from this
-list when it exists, and never report a check as passed when it did not run.
+**Not built yet:** downloading box art. **Never tried:** real games in each emulator, the sticks, and switching off in
+the middle of a game. Remove an item when it is done, and never report a check as passed when it did not run.
 
 ## Checks
 
@@ -16,7 +16,7 @@ list when it exists, and never report a check as passed when it did not run.
   staged, then runs `ci/check-all.sh`. It does nothing when a commit has no files from this folder. Never bypass it.
   It is off in a new clone: `BUILD.md` has the command that turns it on.
 - GitHub (`.github/workflows/frontend.yml`) runs `ci/check-all.sh` on arm64 Linux and 120 seconds of fuzzing on each
-  push that changes this folder. Add the full build and `test.py` once there are menus.
+  push that changes this folder, and `test.py`. It does not build the emulators or the image.
 - Never weaken a check, lint, limit or approved screenshot to make something pass; fix the code.
 - When a rule can be checked by a tool, add it to `clippy.toml`, the lints in `Cargo.toml` or `ci/check-conventions.sh`.
 - Dependencies: few, and with permissive licences only (`deny.toml`, same list as The Grabbler). ALSA is LGPL and is
@@ -51,7 +51,8 @@ list when it exists, and never report a check as passed when it did not run.
 - Every parser of outside input has a fuzz target: game file names, saved settings (`frontend.txt`), the library index
   (`.library`), and our handling of what the archive library returns. An input that crashed one becomes a permanent
   seed. Run `ci/fuzz-all.sh` after changing a parser. Never schedule fuzzing.
-- `test.py` runs the built program on this computer, on a made-up games drive, by pressing buttons.
+- `test.py` runs the built program on this computer, on a made-up games drive, by pressing buttons. Its games run in
+  `examples/test-emulator.rs`, which stands in for every real emulator.
 - Its screenshots are compared with approved ones in the repository. For an intended change, look at the new picture
   and approve it in the same commit (`ci/compare-screens.py`).
 - Scripts wait for events with `settle`, such as the end of unpacking, not for fixed times.

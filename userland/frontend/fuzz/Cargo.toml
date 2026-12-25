@@ -63,3 +63,10 @@ path = "fuzz_targets/saves.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "player_states"
+path = "fuzz_targets/player_states.rs"
+test = false
+doc = false
+bench = false

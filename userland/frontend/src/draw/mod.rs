@@ -11,6 +11,7 @@ pub mod colour;
 pub mod enlarge;
 pub mod picture;
 pub mod pixel;
+pub mod playing;
 pub mod screens;
 pub mod shelf;
 pub mod text;

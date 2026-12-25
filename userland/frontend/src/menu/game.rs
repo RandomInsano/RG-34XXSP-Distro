@@ -292,6 +292,7 @@ fn unpacking_failed(world: &World, game: &GameId) -> bool {
             Trouble::Cancelled
             | Trouble::NeedsBios
             | Trouble::NotAccepted
+            | Trouble::SaveUnreadable
             | Trouble::NoEmulator
             | Trouble::Crashed,
         )
@@ -305,7 +306,8 @@ fn problem(world: &World, game: &Game) -> Option<(String, String)> {
     let (what, help) = explain(*trouble);
     let mut help = help.replace("FILE", game.console.bios.unwrap_or_default());
     let has_others = world.emulators(game.console).len() > 1;
-    if has_others && !unpacking_failed(world, &game.id) {
+    let is_about_save = *trouble == Trouble::SaveUnreadable;
+    if has_others && !is_about_save && !unpacking_failed(world, &game.id) {
         help += " Another emulator may do better with it.";
     }
     Some((what.to_owned(), help))
@@ -313,34 +315,31 @@ fn problem(world: &World, game: &Game) -> Option<(String, String)> {
 
 /// FILE stands for the file that the console needs.
 const fn explain(trouble: Trouble) -> (&'static str, &'static str) {
-    match trouble {
-        Trouble::Damaged => (
-            "This archive can’t be unpacked.",
-            "It’s damaged, or a kind the handheld can’t read. Copy it to the games drive again.",
-        ),
-        Trouble::NoRoom => (
-            "There isn’t enough room to unpack this.",
-            "Give unpacked games more space in Settings, or free some on the card.",
-        ),
-        Trouble::CannotWrite => (
-            "The games drive didn’t take it.",
-            "Check on a computer whether the drive is full or damaged.",
-        ),
-        Trouble::NeedsBios => (
-            "This game needs a file to run.",
-            "Copy FILE to the bios folder on the games drive.",
-        ),
-        Trouble::NotAccepted => (
-            "The emulator can’t open this game.",
-            "Its file may be damaged.",
-        ),
-        Trouble::NoEmulator => (
-            "The emulator doesn’t start.",
-            "The system may need to be written to the card again.",
-        ),
-        Trouble::Crashed => ("The game stopped by itself.", "Your saves are kept."),
-        Trouble::Cancelled => ("Unpacking was stopped.", ""),
-    }
+    let what = match trouble {
+        Trouble::Damaged => "This archive can’t be unpacked.",
+        Trouble::NoRoom => "There isn’t enough room to unpack this.",
+        Trouble::CannotWrite => "The games drive didn’t take it.",
+        Trouble::NeedsBios => "This game needs a file to run.",
+        Trouble::NotAccepted => "The emulator can’t open this game.",
+        Trouble::SaveUnreadable => "This save can’t be loaded.",
+        Trouble::NoEmulator => "The emulator doesn’t start.",
+        Trouble::Crashed => "The game stopped by itself.",
+        Trouble::Cancelled => "Unpacking was stopped.",
+    };
+    let help = match trouble {
+        Trouble::Damaged => {
+            "It’s damaged, or a kind the handheld can’t read. Copy it to the games drive again."
+        }
+        Trouble::NoRoom => "Give unpacked games more space in Settings, or free some on the card.",
+        Trouble::CannotWrite => "Check on a computer whether the drive is full or damaged.",
+        Trouble::NeedsBios => "Copy FILE to the bios folder on the games drive.",
+        Trouble::NotAccepted => "Its file may be damaged.",
+        Trouble::SaveUnreadable => "Choose another save, or start the game from the beginning.",
+        Trouble::NoEmulator => "The system may need to be written to the card again.",
+        Trouble::Crashed => "Your saves are kept.",
+        Trouble::Cancelled => "",
+    };
+    (what, help)
 }
 
 #[cfg(test)]

@@ -526,6 +526,7 @@ dependencies = [
  "alsa",
  "drm",
  "evdev",
+ "flate2",
  "image",
  "libloading",
  "rar-reader",

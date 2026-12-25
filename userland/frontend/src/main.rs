@@ -1,22 +1,43 @@
 //! The program for the handheld's built-in screen.
 
+use std::ffi::OsString;
 use std::io::{self, BufWriter, Write};
 use std::process::ExitCode;
 
 use rg_front::app;
 use rg_front::names;
+use rg_front::player::session::Session;
+use rg_front::player::{self, Error};
 use rg_front::setup::Setup;
 
-/// Without arguments: the menus. `names`: how each name on standard input is read, for tests.
+/// Without arguments: the menus. `play`: one game, with the arguments of a [`Session`]. `names`: how each name on
+/// standard input is read, for tests.
 fn main() -> ExitCode {
-    let command = std::env::args().nth(1);
+    let mut arguments = std::env::args_os().skip(1);
+    let command = arguments.next().and_then(|name| name.into_string().ok());
     let result = match command.as_deref() {
+        Some("play") => return play(arguments.collect()),
         Some("names") => explain_names(),
         _ => app::run(Setup::from_environment()),
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
+            eprintln!("rg-front: {error}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn play(arguments: Vec<OsString>) -> ExitCode {
+    let Some(session) = Session::from_arguments(arguments) else {
+        eprintln!("rg-front: play is only for the menus");
+        return ExitCode::from(64);
+    };
+    match player::play(&Setup::from_environment(), session) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(Error::NotStarted(failure)) => ExitCode::from(failure.code()),
+        Err(Error::Device(error)) => {
             eprintln!("rg-front: {error}");
             ExitCode::FAILURE
         }

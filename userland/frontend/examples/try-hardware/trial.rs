@@ -14,8 +14,8 @@ use rg_front::draw::pixel::Pixel;
 use rg_front::draw::{SCREEN_HEIGHT, SCREEN_WIDTH};
 use rg_front::key::Key;
 use rg_front::sound::{tone, whole_rate};
-use rg_front::sys::buttons::{Action, Buttons};
-use rg_front::sys::emulator::Emulator;
+use rg_front::sys::buttons::{Action, Buttons, Change};
+use rg_front::sys::emulator::{Emulator, Folders};
 use rg_front::sys::screen::Screen;
 use rg_front::sys::sound::Sound;
 
@@ -163,12 +163,35 @@ fn try_sound() -> Outcome {
 fn try_emulator(screen: &mut Screen, path: &Path) -> Outcome {
     let file = std::env::temp_dir().join("try-hardware.nes");
     std::fs::write(&file, game::cartridge())?;
-    let mut emulator = Emulator::start(path, &file)?;
-    let mut sound = Sound::open(whole_rate(emulator.samples_a_second))?;
+    let mut emulator = Emulator::start(
+        path,
+        &file,
+        Folders::new(&std::env::temp_dir(), &std::env::temp_dir()),
+    )?;
+    let (pictures, samples) = {
+        let output = emulator.output();
+        (output.pictures_a_second, output.samples_a_second)
+    };
+    let mut sound = Sound::open(whole_rate(samples))?;
+    let start = Instant::now();
+    let thinking = play(&mut emulator, screen, &mut sound)?;
+    let took = start.elapsed();
+    Ok(format!(
+        "{} made {PICTURES} red pictures with sound in {took:?}; one took it {}; it says {pictures} pictures and {samples} samples a second",
+        emulator.name,
+        spread(thinking),
+    ))
+}
+
+/// Gives the time the emulator took for each picture.
+fn play(
+    emulator: &mut Emulator,
+    screen: &mut Screen,
+    sound: &mut Sound,
+) -> Result<Vec<Duration>, Box<dyn Error>> {
     let mut canvas = Canvas::new();
     let mut thinking = Vec::with_capacity(PICTURES);
     let mut heard = 0;
-    let start = Instant::now();
     for _ in 0..PICTURES {
         let before = Instant::now();
         let output = emulator.step();
@@ -179,18 +202,9 @@ fn try_emulator(screen: &mut Screen, path: &Path) -> Outcome {
         drop(output);
         screen.show(&canvas.0)?;
     }
-    let took = start.elapsed();
-    check_red(
-        canvas.0[SCREEN_WIDTH * SCREEN_HEIGHT / 2 + SCREEN_WIDTH / 2],
-        heard,
-    )?;
-    Ok(format!(
-        "{} made {PICTURES} red pictures with sound in {took:?}; one took it {}; it says {} pictures and {} samples a second",
-        emulator.name,
-        spread(thinking),
-        emulator.pictures_a_second,
-        emulator.samples_a_second
-    ))
+    let middle = canvas.0[SCREEN_WIDTH * SCREEN_HEIGHT / 2 + SCREEN_WIDTH / 2];
+    check_red(middle, heard)?;
+    Ok(thinking)
 }
 
 fn check_red(middle: Pixel, heard: usize) -> Result<(), String> {
@@ -227,17 +241,18 @@ fn try_buttons(screen: &mut Screen, seconds: u64) -> Outcome {
     }
     let end = Instant::now() + Duration::from_secs(seconds);
     while Instant::now() < end && !missing.is_empty() {
-        for (key, action) in buttons.changes()? {
-            println!("     {key:?} {action:?}");
-            let pixel = if action == Action::Pressed {
-                YELLOW
-            } else {
-                GREEN
+        for change in buttons.changes()? {
+            let Change::Button(key, action) = change else {
+                println!("     {change:?}");
+                continue;
             };
+            println!("     {key:?} {action:?}");
+            let is_down = action == Action::Pressed;
+            let pixel = if is_down { YELLOW } else { GREEN };
             for (_, x, y) in PLACES.iter().filter(|(place, _, _)| *place == key) {
                 canvas.fill((*x, *y), (60, 60), pixel);
             }
-            missing.retain(|other| *other != key || action == Action::Pressed);
+            missing.retain(|other| *other != key || is_down);
         }
         screen.show(&canvas.0)?;
     }

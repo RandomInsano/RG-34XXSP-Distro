@@ -9,7 +9,7 @@ One crate: a library with everything in it, and a small program that starts it.
 | `script` | The commands `test.py` gives in place of buttons | done |
 | `app/` | Runs the menus: the main loop, errands on the drive, unpacking, reading pictures, starting a game | done |
 | `setup` | Where everything is, and what tests change about it | done |
-| `player/` | Plays a game, in a program of its own | planned |
+| `player/` | Plays a game, in a program of its own: the pause menu, notices, saves. `game` knows neither screen nor clock; `handheld` and `scripted` run it | done |
 | `names/` | What a game file's name says: title, languages, kind of version | done |
 | `consoles` | The consoles, their folders and emulators | done |
 | `drive`, `files` | Where things are on the games drive, and writing them safely | done |
@@ -20,8 +20,8 @@ One crate: a library with everything in it, and a small program that starts it.
 | `menu/` | What each screen shows and does, one module per screen. Button presses and events go in; a view, as plain data, and requests come out. Never uses `sys/` | done, but for Wi-Fi, clock and brightness |
 | `saves` | Save states: their names, and which there are | done |
 | `draw/` | Shapes, text, pictures and enlarging a game's picture, into memory. Holds the fonts. `draw/screens/` paints the menus' views | done |
-| `sound/` | Resampling the emulators' sound | a test tone only |
-| `sys/` | The screen, the buttons, the sound card and libretro. The only place for `unsafe`. Linux only | works; the sticks, and buttons and saves for emulators, are missing |
+| `sound/` | Resampling the emulators' sound, and a test tone | done |
+| `sys/` | The screen, the buttons, the sound card and libretro. The only place for `unsafe`. Only libretro and being told to stop work on a Mac too | works; the sticks were never tried |
 
 `ci/check-conventions.sh` enforces the folder names: where `unsafe` may be, which modules may calculate without
 checks, and that `menu/` stays away from the device.
@@ -42,5 +42,12 @@ checks, and that `menu/` stays away from the device.
     before another is unpacked into its place.
   - Each game being unpacked has a thread, and so has looking for games. Both take long.
   - One thread reads pictures, one waits for buttons, one looks every two seconds at the battery and the drive.
+- While a game runs, one thread does everything for each picture: a step of the emulator, enlarging, the screen, the
+  sound. Writing to a full sound card waits, and that sets the pace. If the screen is still busy with the last picture,
+  this one is left out, because waiting for it would leave gaps in the sound. Saves are written by another thread.
+- The menus wait while a game runs. They tell it everything through its arguments, and learn from the number it ends
+  with why it did not start.
+- A save state is written when the user asks, when they save and quit, and when the handheld switches off. The last two
+  replace each other. A save that cannot be read stops the game from starting, as playing on would replace it.
 - With a script in place of the buttons, time only passes on `wait`, and the menus only see what happened in the
   background on `settle`. So the same script always gives the same pictures.

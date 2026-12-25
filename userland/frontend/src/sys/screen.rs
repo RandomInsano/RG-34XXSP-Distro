@@ -11,6 +11,7 @@ use drm::control::{
     framebuffer,
 };
 use rustix::event::{PollFd, PollFlags, Timespec, poll};
+use rustix::io::retry_on_intr;
 
 use crate::draw::pixel::Pixel;
 use crate::draw::{SCREEN_HEIGHT, SCREEN_WIDTH};
@@ -91,15 +92,32 @@ impl Screen {
     ///
     /// When it does not appear.
     pub fn wait(&mut self) -> io::Result<()> {
+        if self.is_done_within(&FLIP_TIMEOUT)? {
+            Ok(())
+        } else {
+            Err(io::ErrorKind::TimedOut.into())
+        }
+    }
+
+    /// Whether [`Self::show`] would not have to wait now.
+    ///
+    /// # Errors
+    ///
+    /// When the screen stops working.
+    pub fn is_ready(&mut self) -> io::Result<bool> {
+        self.is_done_within(&Timespec::default())
+    }
+
+    fn is_done_within(&mut self, time: &Timespec) -> io::Result<bool> {
         while self.flipping {
             let mut waiting = [PollFd::new(&self.card, PollFlags::IN)];
-            if poll(&mut waiting, Some(&FLIP_TIMEOUT))? == 0 {
-                return Err(io::ErrorKind::TimedOut.into());
+            if retry_on_intr(|| poll(&mut waiting, Some(time)))? == 0 {
+                return Ok(false);
             }
             let mut events = self.card.receive_events()?;
             self.flipping = !events.any(|event| matches!(event, Event::PageFlip(_)));
         }
-        Ok(())
+        Ok(true)
     }
 
     /// Shows a picture of the screen's size, row by row, once the one before it is on the screen.

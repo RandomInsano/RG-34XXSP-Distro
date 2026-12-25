@@ -59,6 +59,12 @@ impl Enlarger {
         Fit::Changed
     }
 
+    /// How wide and high the picture is on the screen.
+    #[must_use]
+    pub const fn shown_size(&self) -> (usize, usize) {
+        (self.columns.len(), self.rows.len())
+    }
+
     /// Draws a picture of the size given to [`Self::fit`].
     pub fn draw(&mut self, picture: &[Pixel], canvas: &mut Canvas) {
         self.widened

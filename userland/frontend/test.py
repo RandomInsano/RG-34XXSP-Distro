@@ -2,7 +2,7 @@
 """Presses the buttons of the built menus, without a screen, and checks what that did to the games drive.
    test.py [KEEP-DIR]     runs on this computer: macOS or Linux, with cargo, 7z (or 7zz) and sh
 Every game is made up here. Screenshots are kept in KEEP-DIR/shots and compared with approved-screens."""
-import glob, os, random, re, shutil, struct, subprocess, sys, tempfile, zipfile, zlib
+import glob, os, random, re, shutil, signal, struct, subprocess, sys, tempfile, time, zipfile, zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOP = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else tempfile.mkdtemp()
@@ -99,23 +99,47 @@ def make_storage_tool():
 
 def build():
     """The built program, in a folder like the one on the handheld."""
-    command = ["cargo", "build", "--profile", "quick", "--locked", "--quiet", "--bins"]
+    command = ["cargo", "build", "--profile", "quick", "--locked", "--quiet", "--bins", "--example", "test-emulator"]
     subprocess.run(command, cwd=HERE, check=True)
     built = os.environ.get("CARGO_TARGET_DIR", HERE + "/target") + "/quick/"
     os.makedirs(ROOT + "/cores")
     shutil.copy(built + "rg-front", ROOT + "/frontend")
+    library = built + "examples/libtest_emulator" + (".dylib" if sys.platform == "darwin" else ".so")
+    for emulator in "gambatte", "mgba", "fceumm", "snes9x", "snes9x2010":
+        shutil.copy(library, f"{ROOT}/cores/{emulator}.so")
 
 
-def run(script, battery=72):
-    """Buttons by their names; other commands as `wait=500`."""
-    commands = [word.replace("=", " ", 1) if "=" in word or word == "settle" else f"key {word}" for word in script.split()]
+def start(script, battery=72):
+    """Buttons by their names; other commands as `wait=500` or `hold=UP=500`."""
+    commands = [word.replace("=", " ") if "=" in word or word == "settle" else f"key {word}" for word in script.split()]
     environment = dict(os.environ, RG_GAMES=GAMES, RG_ROOT=ROOT, RG_SHOTS=SHOTS, RG_CACHE=TOP + "/rg-cache",
-                       RG_BATTERY=str(battery), RG_NOW=str(NOW), RG_SILENT="1", TZ="UTC")
-    result = subprocess.run([ROOT + "/frontend"], input="\n".join(commands) + "\n", capture_output=True, text=True,
-                            timeout=60, env=environment)
-    if result.returncode or result.stderr:
-        print("     said:", result.returncode, result.stderr[-1500:])
-    return result.returncode == 0
+                       RG_BATTERY=str(battery), RG_NOW=str(NOW), TZ="UTC")
+    process = subprocess.Popen([ROOT + "/frontend"], stdin=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=environment)
+    process.stdin.write("\n".join(commands) + "\n")
+    process.stdin.flush()
+    return process
+
+
+def end(process, expected=""):
+    """`expected`: something that it has to complain about."""
+    said = process.communicate(timeout=60)[1]
+    is_right = process.returncode == 0 and (expected in said if expected else not said)
+    if not is_right:
+        print("     said:", process.returncode, said[-1500:])
+    return is_right
+
+
+def shot(process, name):
+    """Takes a screenshot and waits for it, so that everything before it has happened."""
+    process.stdin.write(f"shot {name}\n")
+    process.stdin.flush()
+    deadline = time.monotonic() + 20
+    while not os.path.exists(f"{SHOTS}/{name}.png") and process.poll() is None and time.monotonic() < deadline:
+        time.sleep(0.01)
+
+
+def run(script, battery=72, expected=""):
+    return end(start(script, battery), expected)
 
 
 def read(path, mode="r"):
@@ -181,6 +205,52 @@ def emulators():
     check("the emulator can be set for one game", "emulator\tgb/Test Card\tmgba" in settings(), settings())
 
 
+SAVES = "/saves/gb/Test Card"
+CARD = "Test Card (J) [T+Spa]"
+
+
+def states():
+    folder = f"{GAMES}{SAVES}/states/{CARD}"
+    return sorted(name for name in os.listdir(folder) if name.endswith(".state")) if os.path.isdir(folder) else []
+
+
+# The test emulator shows a square that the direction pad moves.
+def playing():
+    run("A A shot=33-playing hold=RIGHT=500 wait=4000 shot=34-playing-clear MENU shot=35-paused DOWN A shot=36-saved B "
+        "wait=4000 hold=DOWN=500 shot=37-moved MENU DOWN DOWN A wait=4000 shot=38-loaded MENU DOWN DOWN DOWN A settle shot=39-left")
+    names = [f"0001-d1-{NOW}-mgba.state", f"0002-d1-{NOW}-mgba.auto.state"]
+    check("a game is saved when asked and when it is left", states() == names, states())
+    run("A A A wait=4000 shot=100-continued START MENU DOWN DOWN DOWN DOWN A")
+    memory = read(f"{SAVES}/{CARD}.srm", "rb")
+    check("the cartridge's memory is kept", memory == struct.pack("<II", 104, 64) and states() == names, memory)
+    run("A UP A hold=LEFT=100 shot=101-from-start wait=9000 MENU DOWN DOWN DOWN A")
+    names[1] = f"0003-d1-{NOW}-mgba.auto.state"
+    check("leaving replaces only its own last save", states() == names, states())
+    run("A A A wait=4000 shot=102-battery-low wait=9000 shot=103-battery-told", battery=4)
+
+
+def switching_off():
+    process = start("A A A hold=UP=200")
+    shot(process, "104-before")
+    children = subprocess.run(["pgrep", "-P", str(process.pid)], capture_output=True, text=True).stdout.split()
+    for game in children:
+        os.kill(int(game), signal.SIGTERM)
+    process.stdin.write("shot 105-switched-off\n")
+    end(process)
+    is_right = states()[-1:] == [f"0004-d1-{NOW}-mgba.auto.state"] and len(states()) == 2
+    check("switching off saves the user's place", is_right, states())
+
+
+def games_that_do_not_start():
+    path = f"{GAMES}{SAVES}/states/{CARD}/{states()[-1]}"
+    with open(path, "r+b") as file:
+        file.truncate(20)
+    check("a damaged save is told", run("A A A shot=106-damaged-save", expected="the save state"))
+    os.remove(path)
+    check("a crash comes back to the menus", run("A A A SELECT shot=107-crashed", expected="ended with signal"))
+    check("a refused game is told", run("DOWN DOWN A UP A A shot=108-refused", expected="does not accept"))
+
+
 def discs():
     run("DOWN RIGHT DOWN A A shot=40-psx-game A settle shot=41-disc-1 DOWN A shot=42-discs DOWN A shot=43-unpacking-2 "
         "settle shot=44-disc-2")
@@ -239,7 +309,8 @@ def main():
     build()
     make_games()
     make_storage_tool()
-    for part in (names, looking_around, a_zip, versions, emulators, discs, making_room, failures_to_unpack,
+    for part in (names, looking_around, a_zip, versions, emulators, playing, switching_off,
+                 games_that_do_not_start, discs, making_room, failures_to_unpack,
                  storage_and_settings, games_that_are_gone, screens):
         part()
     print("screenshots are in", SHOTS)

@@ -17,6 +17,12 @@ pub const EMULATOR_PICTURE_MAX_PIXELS: usize = 1024 * 1024;
 /// The most sound kept from one step of an emulator, in samples per side: about a second.
 pub const EMULATOR_SOUND_MAX_SAMPLES: usize = 48_000;
 
+/// The largest save state of an emulator, in bytes. The largest any of ours makes is far below this.
+pub const EMULATOR_STATE_MAX_SIZE: usize = 64 * 1024 * 1024;
+
+/// The most memory of a cartridge or memory card that is kept, in bytes.
+pub const EMULATOR_MEMORY_MAX_SIZE: usize = 16 * 1024 * 1024;
+
 /// The longest tag in a game's name that is still read as one, in bytes with its brackets.
 pub const NAME_TAG_MAX_LENGTH: usize = 47;
 

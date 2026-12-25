@@ -69,12 +69,16 @@ Each step is one or more commits that pass `ci/check-all.sh`.
    each, and the runner for test scripts. Wi-Fi, clock and brightness are step 9.
 6. **Unpacking.** Done. Zip, 7z and RAR on threads of their own, making room with `rg-cache`, damaged archives, several
    discs. `test.py` runs on this computer now, without the container, and waits for events.
-7. **Playing.** The separate program for a game: picture, sound, pause menu, saves and save states. Nintendo 64 games
+7. **Playing.** Built, but not tried with real games. The separate program for a game: picture, sound, pause menu, saves and save states. Nintendo 64 games
    start the program they have now.
+   On the handheld, on 2026-12-25, FCEUmm ran a cartridge of our own for ten seconds without a gap in the sound, with 31 %
+   of one processor and 23 MB of memory. Told to stop, it saved and ended within 0.13 s. The menus took no measurable
+   time in three idle seconds, and 16 MB.
    *Done when* all of `test.py` passes, also on GitHub, and each emulator has run a game on the handheld.
 8. **Box art.** Downloads on another thread. Pictures are decoded in a separate program without root rights, as before.
    *Done when* covers appear, and a damaged or oversized picture does no harm.
-9. **System screens.** From the same design: Wi-Fi networks and passwords, date and time, time zone, brightness. They need
+9. **System screens.** From the same design: Wi-Fi networks and passwords, date and time, time zone, brightness, and the
+   volume and brightness shown over a game. They need
    new commands in the distribution (`rg-wifi` keeps one network, and there are no time zones yet).
 
 The menus are usable from step 7. Steps 3 and 4 do not depend on step 2, so they can go on while the handheld is not

@@ -67,6 +67,8 @@ fn result(setup: &Setup, order: &Order, status: ExitStatus) -> Result<(), Troubl
     let is = |failure: Failure| status.code() == Some(failure.code().into());
     Err(if is(Failure::NoEmulator) {
         Trouble::NoEmulator
+    } else if is(Failure::SaveUnreadable) {
+        Trouble::SaveUnreadable
     } else if needs_bios {
         Trouble::NeedsBios
     } else if is(Failure::NotAccepted) {
