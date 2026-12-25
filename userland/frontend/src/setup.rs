@@ -1,0 +1,65 @@
+//! Where everything is. Variables of the environment change that, for tests.
+
+use std::env;
+use std::ffi::OsString;
+use std::path::PathBuf;
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use crate::drive::Drive;
+
+/// Where everything is.
+#[derive(Clone, Debug)]
+pub struct Setup {
+    /// The games drive. `RG_GAMES`.
+    pub drive: Drive,
+    /// The folder of the menus, with the program and the emulators. `RG_ROOT`.
+    pub root: PathBuf,
+    /// The program that keeps unpacked games within their limit. `RG_CACHE`.
+    pub storage_tool: PathBuf,
+    /// A folder for screenshots. With it, commands on standard input take the place of screen and buttons.
+    /// `RG_SHOTS`.
+    pub shots: Option<PathBuf>,
+    /// The battery's level in percent, in place of the real one. `RG_BATTERY`.
+    pub battery: Option<u8>,
+    /// The time in seconds since 1970, in place of the clock's. `RG_NOW`.
+    pub fixed_time: Option<u64>,
+}
+
+fn number<T: std::str::FromStr>(name: &str) -> Option<T> {
+    env::var(name).ok()?.parse().ok()
+}
+
+fn path(name: &str, usual: &str) -> PathBuf {
+    env::var_os(name).map_or_else(|| usual.into(), PathBuf::from)
+}
+
+impl Setup {
+    /// The handheld's, apart from what the environment says.
+    #[must_use]
+    pub fn from_environment() -> Self {
+        let games = env::var_os("RG_GAMES").map(OsString::into);
+        Self {
+            drive: games.map_or_else(Drive::on_card, Drive::in_folder),
+            root: path("RG_ROOT", "/opt/frontend"),
+            storage_tool: path("RG_CACHE", "rg-cache"),
+            shots: env::var_os("RG_SHOTS").map(PathBuf::from),
+            battery: number("RG_BATTERY"),
+            fixed_time: number("RG_NOW"),
+        }
+    }
+
+    /// Seconds since 1970.
+    #[must_use]
+    pub fn now(&self) -> u64 {
+        self.fixed_time.unwrap_or_else(|| {
+            let since = SystemTime::now().duration_since(UNIX_EPOCH);
+            since.unwrap_or_default().as_secs()
+        })
+    }
+
+    /// The folder with the libretro emulators.
+    #[must_use]
+    pub fn emulators(&self) -> PathBuf {
+        self.root.join("cores")
+    }
+}

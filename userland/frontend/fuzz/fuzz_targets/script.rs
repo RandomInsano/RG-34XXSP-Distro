@@ -15,6 +15,6 @@ fuzz_target!(|line: &str| {
             assert!(name.as_str().len() <= SCREENSHOT_NAME_MAX_LENGTH);
             assert!(!name.as_str().contains(['/', '\\', '.']));
         }
-        Ok(Command::Press(_)) | Err(_) => {}
+        Ok(Command::Press(_) | Command::Settle) | Err(_) => {}
     }
 });

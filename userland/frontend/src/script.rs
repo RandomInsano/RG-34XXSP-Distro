@@ -1,12 +1,20 @@
-//! The commands `test.py` gives in place of buttons, one per line: `key A`, `hold UP 500`, `wait 200` or
+//! The commands `test.py` gives in place of buttons, one per line: `key A`, `hold UP 500`, `wait 200`, `settle` or
 //! `shot NAME`. Times are in milliseconds.
 
 use std::fmt;
+use std::fs::File;
+use std::io::{self, Read, stdin};
+use std::os::fd::AsFd;
 use std::str::FromStr;
 use std::time::Duration;
 
+use crate::draw::SCREEN_WIDTH;
+use crate::draw::canvas::Canvas;
+use crate::draw::picture::Picture;
+use crate::files;
 use crate::key::Key;
-use crate::limits::{SCREENSHOT_NAME_MAX_LENGTH, SCRIPT_MAX_DURATION};
+use crate::limits::{SCREENSHOT_NAME_MAX_LENGTH, SCRIPT_LINE_MAX_LENGTH, SCRIPT_MAX_DURATION};
+use crate::setup::Setup;
 
 /// One line of a test script.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -17,6 +25,8 @@ pub enum Command {
     Hold(Key, Duration),
     /// Do nothing for a while.
     Wait(Duration),
+    /// Wait until nothing goes on in the background.
+    Settle,
     /// Save a picture of the screen.
     TakeScreenshot(ScreenshotName),
 }
@@ -49,7 +59,7 @@ pub enum ScriptError {
 impl fmt::Display for ScriptError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_str(match self {
-            Self::UnknownCommand => "a line starts with key, hold, wait or shot",
+            Self::UnknownCommand => "a line starts with key, hold, wait, settle or shot",
             Self::UnknownKey => "there is no button with this name",
             Self::BadDuration => "a time is a whole number of milliseconds, up to a minute",
             Self::BadScreenshotName => "a picture's name has letters, digits and dashes only",
@@ -63,6 +73,9 @@ impl FromStr for Command {
     type Err = ScriptError;
 
     fn from_str(line: &str) -> Result<Self, Self::Err> {
+        if line == "settle" {
+            return Ok(Self::Settle);
+        }
         let (command, argument) = line.split_once(' ').ok_or(ScriptError::UnknownCommand)?;
         match command {
             "key" => Ok(Self::Press(parse_key(argument)?)),
@@ -106,6 +119,61 @@ fn parse_duration(text: &str) -> Result<Duration, ScriptError> {
     Ok(duration)
 }
 
+/// The commands on standard input. Never reads further than the end of a line: the rest may be for the program that
+/// plays a game, which shares it.
+#[derive(Debug)]
+pub struct Commands(File);
+
+impl Commands {
+    /// Reads commands from standard input.
+    ///
+    /// # Errors
+    ///
+    /// When there is none.
+    pub fn from_standard_input() -> io::Result<Self> {
+        Ok(Self(stdin().as_fd().try_clone_to_owned()?.into()))
+    }
+
+    fn line(&mut self) -> io::Result<String> {
+        let mut line = Vec::new();
+        let mut byte = [0];
+        while self.0.read(&mut byte)? == 1 && byte != *b"\n" {
+            line.extend(byte);
+            if line.len() > SCRIPT_LINE_MAX_LENGTH {
+                return Err(io::ErrorKind::InvalidData.into());
+            }
+        }
+        Ok(String::from_utf8_lossy(&line).into_owned())
+    }
+}
+
+impl Iterator for Commands {
+    type Item = io::Result<Command>;
+
+    /// An empty line ends the script, like the end of the input.
+    fn next(&mut self) -> Option<Self::Item> {
+        match self.line() {
+            Ok(line) if line.is_empty() => None,
+            Ok(line) => Some(line.parse().map_err(io::Error::other)),
+            Err(error) => Some(Err(error)),
+        }
+    }
+}
+
+/// Saves what a canvas shows as a PNG file in the folder for screenshots.
+///
+/// # Errors
+///
+/// When there is no such folder, or the file cannot be written.
+pub fn save_screenshot(setup: &Setup, name: &ScreenshotName, canvas: &Canvas) -> io::Result<()> {
+    let folder = setup.shots.as_ref().ok_or(io::ErrorKind::NotFound)?;
+    let picture = Picture::new(SCREEN_WIDTH, canvas.pixels().to_vec());
+    let picture = picture.ok_or(io::ErrorKind::InvalidData)?;
+    files::replace(&folder.join(format!("{}.png", name.as_str())), |file| {
+        picture.write_png(file)
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -114,6 +182,7 @@ mod tests {
     fn each_command_is_read() {
         let half_a_second = Duration::from_millis(500);
         assert_eq!("key MENU".parse(), Ok(Command::Press(Key::Menu)));
+        assert_eq!("settle".parse(), Ok(Command::Settle));
         assert_eq!(
             "hold UP 500".parse(),
             Ok(Command::Hold(Key::Up, half_a_second))

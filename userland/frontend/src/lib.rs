@@ -15,6 +15,7 @@
     )
 )]
 
+pub mod app;
 pub mod archive;
 pub mod consoles;
 pub mod draw;
@@ -25,9 +26,11 @@ pub mod library;
 pub mod limits;
 pub mod menu;
 pub mod names;
+pub mod player;
 pub mod saves;
 pub mod script;
 pub mod settings;
+pub mod setup;
 pub mod sound;
 #[cfg(target_os = "linux")]
 pub mod sys;

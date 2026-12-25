@@ -8,6 +8,7 @@
 | `nightly-2026-09-02` | building and running the fuzz targets |
 | `cargo-deny` | licences of dependencies |
 | `cargo-fuzz` | `ci/fuzz-all.sh` only |
+| `7zz` or `7z` | `test.py`, to make archives |
 | `python3` | comparing screenshots, `test.py` |
 | `bash`, `git` | the scripts; the versions macOS has are enough |
 | `ld.lld` (Homebrew's `lld`), `clang` (Xcode's), `7zz` | `ci/build-here.sh` only: building for the handheld on a Mac |
@@ -63,9 +64,10 @@ In an Ubuntu 26.04 arm64 container, with this folder at `/s` and an output folde
 
 ## Test the built program
 
-`test.py /out/frontend RG-CACHE` in the same container, where RG-CACHE is `rootfs/overlay/usr/sbin/rg-cache`. It
-fails until the menus exist. Look at new or changed screenshots before approving them:
+`test.py` builds the menus for this computer (macOS or Linux), makes up a games drive, presses buttons by script and
+checks what that did. It needs `7zz` or `7z`. Look at new or changed screenshots before approving them:
 
 ```sh
-ci/compare-screens.py SHOTS approved-screens --approve 01-home
+./test.py /tmp/rg-test
+ci/compare-screens.py /tmp/rg-test/shots approved-screens --approve 01-home
 ```

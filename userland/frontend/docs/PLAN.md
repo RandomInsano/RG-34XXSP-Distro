@@ -65,16 +65,17 @@ Each step is one or more commits that pass `ci/check-all.sh`.
    (usual, slowest): enlarging a Game Boy picture 1.1, 1.5; PlayStation at its largest 2.5, 2.8; a screen full of box
    art 5.4, 5.7; a screen full of rows 1.4, 1.9, and 3.5 the first time. The fonts are part of the program now.
    *Done when* the benchmark runs on both machines and the time limits are in `CLAUDE.md`.
-5. **Menus.** Home, console, game, versions, storage, settings and languages, one module each, and the runner for test
-   scripts. The first screenshots are approved here.
-   *Done when* `test.py` passes for everything that needs neither unpacking nor playing.
-6. **Unpacking.** Zip, 7z and RAR on another thread, making room with `rg-cache`, damaged archives, several discs.
-   *Done when* those checks in `test.py` pass, with waits for events in place of fixed times.
+5. **Menus.** Done, to the design "Emulator Front End" of 2026-12-25. Every screen that has to do with games, one module
+   each, and the runner for test scripts. Wi-Fi, clock and brightness are step 9.
+6. **Unpacking.** Done. Zip, 7z and RAR on threads of their own, making room with `rg-cache`, damaged archives, several
+   discs. `test.py` runs on this computer now, without the container, and waits for events.
 7. **Playing.** The separate program for a game: picture, sound, pause menu, saves and save states. Nintendo 64 games
    start the program they have now.
    *Done when* all of `test.py` passes, also on GitHub, and each emulator has run a game on the handheld.
 8. **Box art.** Downloads on another thread. Pictures are decoded in a separate program without root rights, as before.
    *Done when* covers appear, and a damaged or oversized picture does no harm.
+9. **System screens.** From the same design: Wi-Fi networks and passwords, date and time, time zone, brightness. They need
+   new commands in the distribution (`rg-wifi` keeps one network, and there are no time zones yet).
 
 The menus are usable from step 7. Steps 3 and 4 do not depend on step 2, so they can go on while the handheld is not
 at hand.

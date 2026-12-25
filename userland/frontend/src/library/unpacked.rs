@@ -90,15 +90,20 @@ fn size_of(folder: &Path) -> Option<u64> {
 
 /// The file to give to an emulator, if the disc is there.
 #[must_use]
-pub fn launch_file(drive: &Drive, game: &Game, source: &Source, disc: u8) -> Option<PathBuf> {
+pub fn launch_file(
+    drive: &Drive,
+    (game, console): (&GameId, &Console),
+    source: &Source,
+    disc: u8,
+) -> Option<PathBuf> {
     if source.member.is_none() {
         return Some(drive.file(&source.path)).filter(|path| path.is_file());
     }
-    let folder = drive.unpacked_game(&game.id).join(disc.to_string());
+    let folder = drive.unpacked_game(game).join(disc.to_string());
     let names = fs::read_dir(&folder).ok()?.flatten();
     let names = names.filter_map(|entry| entry.file_name().into_string().ok());
     let mut games: Vec<_> = names
-        .filter(|name| !name.starts_with('.') && game.console.has_game_ending(name))
+        .filter(|name| !name.starts_with('.') && console.has_game_ending(name))
         .collect();
     games.sort_unstable();
     let order = |name: &String| {
@@ -143,7 +148,7 @@ mod tests {
         assert_eq!(ready[&trip.id], Unpacked::new(0, [(2, 8)]));
         let disc = |number: u8| {
             let source = &trip.versions[0].discs[usize::from(number) - 1];
-            launch_file(&drive, trip, source, number)
+            launch_file(&drive, (&trip.id, trip.console), source, number)
         };
         assert_eq!(disc(1), None);
         assert!(disc(2).unwrap().ends_with("cache/psx/Trip/2/Trip.cue"));

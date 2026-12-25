@@ -16,6 +16,24 @@ pub struct Space {
     pub share: u64,
 }
 
+impl Space {
+    /// From what `rg-cache status` says. The share is not in it.
+    #[must_use]
+    pub fn from_text(text: &str) -> Self {
+        let mut space = Self::default();
+        for line in text.lines() {
+            let (name, bytes) = line.split_once(' ').unwrap_or_default();
+            let bytes = bytes.parse().unwrap_or_default();
+            match name {
+                "limit" => space.limit = bytes,
+                "free" => space.free = bytes,
+                _ => {}
+            }
+        }
+        space
+    }
+}
+
 /// `rg-cache` leaves this free, for saves.
 const SPARE: u64 = 64 << 20;
 /// Files take whole clusters, so a game needs a little more than its size. `rg-cache` adds a quarter of this.

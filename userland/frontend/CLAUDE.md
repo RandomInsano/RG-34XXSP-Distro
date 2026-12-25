@@ -3,9 +3,8 @@
 The game menus for the RG34XX SP: pick a console, pick a game, play it in a libretro emulator. A standalone Rust
 project inside the distribution's repository, licensed MIT OR Apache-2.0. The emulators keep their own licences.
 
-**Not built yet:** the menus themselves, so `test.py` fails and there are no approved screenshots; and
-`test.py` in the GitHub job. Remove an item from this list when it exists, and never report a check as passed when it
-did not run.
+**Not built yet:** playing a game, and downloading box art; and `test.py` in the GitHub job. Remove an item from this
+list when it exists, and never report a check as passed when it did not run.
 
 ## Checks
 
@@ -52,12 +51,10 @@ did not run.
 - Every parser of outside input has a fuzz target: game file names, saved settings (`frontend.txt`), the library index
   (`.library`), and our handling of what the archive library returns. An input that crashed one becomes a permanent
   seed. Run `ci/fuzz-all.sh` after changing a parser. Never schedule fuzzing.
-- `test.py` runs the built program in the Linux container, on a made-up games drive, by pressing buttons. It was
-  written for the earlier C version, and describes what the menus have to do.
+- `test.py` runs the built program on this computer, on a made-up games drive, by pressing buttons.
 - Its screenshots are compared with approved ones in the repository. For an intended change, look at the new picture
   and approve it in the same commit (`ci/compare-screens.py`).
-- Scripts wait for events, such as the end of unpacking, not for fixed times. `test.py` still has
-  fixed times: replace them as the screens they wait for are written.
+- Scripts wait for events with `settle`, such as the end of unpacking, not for fixed times.
 - Neither kind of test covers the real screen, buttons, sound or speed. After changing those modules, run
   `ci/try-hardware.sh` or say plainly that it was not done.
 

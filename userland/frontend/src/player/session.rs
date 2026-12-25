@@ -1,0 +1,104 @@
+//! What the menus tell the program that plays a game, and what it tells them when it ends.
+
+use std::ffi::OsString;
+use std::path::PathBuf;
+
+/// A game to play, with everything about it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Session {
+    /// The emulator's id.
+    pub emulator: String,
+    /// The game's file.
+    pub file: PathBuf,
+    /// The folder with the game's saves.
+    pub saves: PathBuf,
+    /// The full name of the version, which its saves are named after.
+    pub version: String,
+    /// The game's name to show.
+    pub title: String,
+    /// The save state to go on from.
+    pub state: Option<PathBuf>,
+    /// The number of the disc, from 1.
+    pub disc: u8,
+    /// Width of the picture divided by its height, in thousandths, if the emulator does not say.
+    pub shape: u32,
+}
+
+impl Session {
+    /// The arguments for the program.
+    #[must_use]
+    pub fn to_arguments(&self) -> [OsString; 8] {
+        let state = self.state.clone().unwrap_or_default();
+        [
+            self.emulator.clone().into(),
+            self.file.clone().into(),
+            self.saves.clone().into(),
+            self.version.clone().into(),
+            self.title.clone().into(),
+            state.into(),
+            self.disc.to_string().into(),
+            self.shape.to_string().into(),
+        ]
+    }
+
+    /// From the arguments of the program. `None` if they are not [`Self::to_arguments`].
+    #[must_use]
+    pub fn from_arguments(arguments: Vec<OsString>) -> Option<Self> {
+        let arguments: [OsString; 8] = arguments.try_into().ok()?;
+        let [emulator, file, saves, version, title, state, disc, shape] = arguments;
+        Some(Self {
+            emulator: emulator.into_string().ok()?,
+            file: file.into(),
+            saves: saves.into(),
+            version: version.into_string().ok()?,
+            title: title.into_string().ok()?,
+            state: Some(state.into()).filter(|state: &PathBuf| !state.as_os_str().is_empty()),
+            disc: disc.to_str()?.parse().ok()?,
+            shape: shape.to_str()?.parse().ok()?,
+        })
+    }
+}
+
+/// Why a game did not start.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Failure {
+    /// The emulator is not there or does not start.
+    NoEmulator,
+    /// The emulator does not take the game.
+    NotAccepted,
+}
+
+impl Failure {
+    /// The number the program ends with. 1 and 101 are what it ends with when something else is wrong.
+    #[must_use]
+    pub const fn code(self) -> u8 {
+        match self {
+            Self::NoEmulator => 3,
+            Self::NotAccepted => 4,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_session_survives_the_trip_through_the_arguments() {
+        let mut session = Session {
+            emulator: "gambatte".to_owned(),
+            file: "/games/cache/gb/A Game/1/A Game.gb".into(),
+            saves: "/games/saves/gb/A Game".into(),
+            version: "A Game (U) [!]".to_owned(),
+            title: "Pokémon".to_owned(),
+            state: None,
+            disc: 2,
+            shape: 1111,
+        };
+        let there = |session: &Session| Session::from_arguments(session.to_arguments().to_vec());
+        assert_eq!(there(&session).as_ref(), Some(&session));
+        session.state = Some("/a state".into());
+        assert_eq!(there(&session).as_ref(), Some(&session));
+        assert_eq!(Session::from_arguments(vec!["gambatte".into()]), None);
+    }
+}

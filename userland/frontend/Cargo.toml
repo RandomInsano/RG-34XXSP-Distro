@@ -20,7 +20,7 @@ alsa = "=0.12.2"
 drm = "=0.15.0"
 evdev = "=0.13.2"
 libloading = "=0.9.1"
-rustix = { version = "=1.1.7", features = ["event"] }
+rustix = { version = "=1.1.7", features = ["event", "process", "thread"] }
 
 # Limits for the readability lints are in clippy.toml. Tests are exempted from some in src/lib.rs.
 [lints.rust]
@@ -60,3 +60,10 @@ multiple_unsafe_ops_per_block = "deny"
 [profile.release]
 lto = true
 codegen-units = 1
+
+# For test.py: as fast to run as it has to be, and quick to build.
+[profile.quick]
+inherits = "release"
+lto = false
+codegen-units = 16
+incremental = true

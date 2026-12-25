@@ -2,7 +2,7 @@
 
 use super::super::area::Area;
 use super::super::colour::TEXT;
-use super::super::text::Style;
+use super::super::text::{Block, Style};
 use super::super::widgets::{Focus, Follow, MARGIN, RADIUS};
 use super::{MAIN, Tools};
 use crate::menu::view::{HomeFocus, HomeView};
@@ -10,8 +10,8 @@ use crate::menu::view::{HomeFocus, HomeView};
 const CARD: (i32, i32) = (160, 88);
 const GAP: i32 = 10;
 const ROWS: usize = 2;
-const RECENT_TOP: i32 = 54;
-const HEADING_MIDDLE: i32 = 208;
+const RECENT_TOP: i32 = 56;
+const HEADING_MIDDLE: i32 = 210;
 const CONSOLES_TOP: i32 = 238;
 
 impl Tools<'_> {
@@ -47,18 +47,24 @@ impl Tools<'_> {
             if !area.is_visible() {
                 continue;
             }
-            let colours = Focus::among(i, focus).colours();
-            self.canvas.rounded(area, RADIUS, colours.card);
-            let room = CARD.0 - 20;
-            let (name_style, count_style) = (
-                Style::bold(20, colours.text),
-                Style::regular(18, colours.dim),
-            );
-            self.canvas
-                .text_within((area.x + 10, y + 22), name_style, name, room);
-            let bottom = area.bottom() - 20;
-            self.canvas
-                .text_within((area.x + 10, bottom), count_style, count, room);
+            self.console_card(area, (name, count), Focus::among(i, focus));
         }
+    }
+
+    fn console_card(&mut self, area: Area, (name, count): (&str, &str), focus: Focus) {
+        let colours = focus.colours();
+        self.canvas.rounded(area, RADIUS, colours.card);
+        let block = Block {
+            width: CARD.0 - 20,
+            line_height: 23,
+            max_lines: 2,
+        };
+        let name_style = Style::bold(20, colours.text);
+        let place = (area.x + 10, area.y + 9);
+        self.canvas.paragraph(place, name_style, block, name);
+        let count_style = Style::regular(18, colours.dim);
+        let place = (area.x + 10, area.bottom() - 18);
+        self.canvas
+            .text_within(place, count_style, count, block.width);
     }
 }

@@ -46,6 +46,15 @@ pub enum Key {
     R3,
 }
 
+/// What happened to a button.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Action {
+    /// It went down.
+    Pressed,
+    /// It came up.
+    Released,
+}
+
 /// The names test scripts use.
 const NAMES: [(Key, &str); 17] = [
     (Key::Up, "UP"),

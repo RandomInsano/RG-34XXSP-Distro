@@ -3,15 +3,16 @@
 use std::io::{self, BufWriter, Write};
 use std::process::ExitCode;
 
+use rg_front::app;
 use rg_front::names;
+use rg_front::setup::Setup;
 
 /// Without arguments: the menus. `names`: how each name on standard input is read, for tests.
 fn main() -> ExitCode {
     let command = std::env::args().nth(1);
     let result = match command.as_deref() {
         Some("names") => explain_names(),
-        // Fails, so that `rg-screen` shows the status page until there are menus to show.
-        _ => Err(io::Error::other("there are no menus yet")),
+        _ => app::run(Setup::from_environment()),
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,

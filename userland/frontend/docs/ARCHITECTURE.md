@@ -6,7 +6,10 @@ One crate: a library with everything in it, and a small program that starts it.
 |---|---|---|
 | `key` | The buttons | done |
 | `limits` | Every limit on what is accepted | grows with the rest |
-| `script` | The commands `test.py` gives in place of buttons | parses; nothing runs them yet |
+| `script` | The commands `test.py` gives in place of buttons | done |
+| `app/` | Runs the menus: the main loop, errands on the drive, unpacking, reading pictures, starting a game | done |
+| `setup` | Where everything is, and what tests change about it | done |
+| `player/` | Plays a game, in a program of its own | planned |
 | `names/` | What a game file's name says: title, languages, kind of version | done |
 | `consoles` | The consoles, their folders and emulators | done |
 | `drive`, `files` | Where things are on the games drive, and writing them safely | done |
@@ -33,4 +36,11 @@ checks, and that `menu/` stays away from the device.
   ordinary memory first.
 - An emulator calls back without saying which one it is, so what it makes goes through one global value. One program
   holds one emulator, and never unloads it.
-- Card access, network and other programs run on threads other than the one that draws.
+- Card access, network and other programs run on threads other than the one that draws. The main loop sleeps on one
+  channel, where all of these arrive: buttons, events, pictures.
+  - One thread does everything on the drive that the menus ask for, in the order they asked: a game has to be removed
+    before another is unpacked into its place.
+  - Each game being unpacked has a thread, and so has looking for games. Both take long.
+  - One thread reads pictures, one waits for buttons, one looks every two seconds at the battery and the drive.
+- With a script in place of the buttons, time only passes on `wait`, and the menus only see what happened in the
+  background on `settle`. So the same script always gives the same pictures.

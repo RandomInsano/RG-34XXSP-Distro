@@ -3,7 +3,9 @@
 use std::io;
 
 use evdev::{Device, EventSummary, KeyCode};
+use rustix::event::{PollFd, PollFlags, poll};
 
+pub use crate::key::Action;
 use crate::key::Key;
 
 /// What the kernel calls each button. Its letters stand for places on another gamepad: A is on the right here.
@@ -27,15 +29,6 @@ const CODES: [(KeyCode, Key); 17] = [
     (KeyCode::BTN_THUMBR, Key::R3),
 ];
 
-/// What happened to a button.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Action {
-    /// It went down.
-    Pressed,
-    /// It came up.
-    Released,
-}
-
 /// The buttons, for as long as this value lives. Other programs still see them too.
 #[derive(Debug)]
 pub struct Buttons(Device);
@@ -56,6 +49,16 @@ impl Buttons {
             .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "there are no buttons"))?;
         device.set_nonblocking(true)?;
         Ok(Self(device))
+    }
+
+    /// Sleeps until something happens to a button.
+    ///
+    /// # Errors
+    ///
+    /// When the buttons are gone.
+    pub fn wait(&self) -> io::Result<()> {
+        poll(&mut [PollFd::new(&self.0, PollFlags::IN)], None)?;
+        Ok(())
     }
 
     /// What happened since the last call, oldest first. Does not wait.
