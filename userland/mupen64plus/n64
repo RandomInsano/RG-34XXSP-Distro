@@ -17,7 +17,8 @@ if [ $gfx = GLideN64 ]; then
 	# Perfect Dark. BufferSwapMode=1 sends each picture to the screen once instead of 60 times
 	# a second. With frame copies to N64 memory on, the test ROM ran under 10 fps.
 	# EnableInaccurateTextureCoordinates moves edges by less than a pixel and saves a quarter of the GPU's pixel work.
-	for s in ThreadedVideo=True EnableFragmentDepthWrite=False EnableLegacyBlending=True EnableInaccurateTextureCoordinates=True EnableHybridFilter=False \
+	# AsyncShaderCompilation: what needs a new shader appears a few pictures late, instead of the game stopping.
+	for s in ThreadedVideo=True AsyncShaderCompilation=True EnableFragmentDepthWrite=False EnableLegacyBlending=True EnableInaccurateTextureCoordinates=True EnableHybridFilter=False \
 		EnableCopyColorToRDRAM=0 EnableCopyDepthToRDRAM=0 EnableN64DepthCompare=0 UseNativeResolutionFactor=1 MultiSampling=0 BufferSwapMode=1; do
 		set -- --set "Video-GLideN64[${s%=*}]=${s#*=}" "$@"
 	done

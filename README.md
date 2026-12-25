@@ -77,7 +77,10 @@ What made the difference:
 
 Against gaps in the sound: `patches/core-sound-sets-pace.py` and a larger sound buffer (`PRIMARY_BUFFER_TARGET=4096`).
 
-Against freezes: compiling a new shader stops the game for about 70 ms. `patches/gliden64-keep-shaders.py` compiles every shader a game is known to need before it starts, and saves the list whenever one is added (in `/root/.n64/.cache`), so switching the handheld off loses nothing. `shaders/` holds lists for the four games above, collected from their intros and a few scenes; they are named after a hash of the game's internal name. To improve one, play the game and copy its `.keys` file from `/root/.n64/.cache/mupen64plus/shaders`. Other games, and scenes not in a list, still freeze once per new shader. The first start of a game takes up to about 3 seconds longer, later ones up to about 0.6.
+Against freezes: compiling a new shader takes about 70 ms, and it used to stop the game.
+
+- `patches/gliden64-keep-shaders.py` compiles every shader a game is known to need before it starts, and saves the list whenever one is added (in `/root/.n64/.cache`), so switching the handheld off loses nothing. `shaders/` holds lists for the four games above, collected from their intros and a few scenes; they are named after a hash of the game's internal name. To improve one, play the game and copy its `.keys` file from `/root/.n64/.cache/mupen64plus/shaders`.
+- `patches/gliden64-shader-threads.py` compiles on all four cores at start: 1.3 s for Zelda's 57 shaders the first time (4.7 s before) and 0.2 s after that (1.0 s before). During play it compiles in the background, and whatever needs the new shader stays invisible until it is ready, usually for less than 0.1 s. To make the game wait instead, change `AsyncShaderCompilation=True` to `False` in the `n64` launcher.
 
 When comparing speeds, add `--set Core[RandomizeInterrupt]=False`. Otherwise every run plays a little differently, and the same frame numbers show different scenes.
 

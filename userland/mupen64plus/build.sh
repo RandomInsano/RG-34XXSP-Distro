@@ -46,6 +46,7 @@ build() {
 	python3 /s/patches/gliden64-speed.py /work/gliden64/src
 	python3 /s/patches/gliden64-hardware-filter.py /work/gliden64/src
 	python3 /s/patches/gliden64-keep-shaders.py /work/gliden64/src
+	python3 /s/patches/gliden64-shader-threads.py /work/gliden64/src
 	cd /work/gliden64/src; bash getRevision.sh >/dev/null 2>&1 || true
 	cmake -S . -B /work/gl-build -DCMAKE_BUILD_TYPE=Release -DMUPENPLUSAPI=On -DUSE_SYSTEM_LIBS=On -DEGL=On -DMESA=On -DVEC4_OPT=On -DCRC_ARMV8=On \
 		-DCMAKE_AR=/usr/bin/gcc-ar -DCMAKE_RANLIB=/usr/bin/gcc-ranlib -DCMAKE_SHARED_LINKER_FLAGS="-flto=$J" \
