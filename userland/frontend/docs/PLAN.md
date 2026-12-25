@@ -61,7 +61,9 @@ Each step is one or more commits that pass `ci/check-all.sh`.
    of a game. No hardware. Each parser gets a fuzz target.
    The "reads" and "languages" checks in `test.py` pass. Listing and unpacking archives came along, as a library needs
    the first. Fuzzing found two mistakes, both fixed; the inputs stay as seeds.
-4. **Drawing.** Shapes, text and pictures, with the benchmark.
+4. **Drawing.** Done. Shapes, text and pictures, with the benchmark. On the handheld, on 2026-12-25, in milliseconds
+   (usual, slowest): enlarging a Game Boy picture 1.1, 1.5; PlayStation at its largest 2.5, 2.8; a screen full of box
+   art 5.4, 5.7; a screen full of rows 1.4, 1.9, and 3.5 the first time. The fonts are part of the program now.
    *Done when* the benchmark runs on both machines and the time limits are in `CLAUDE.md`.
 5. **Menus.** Home, console, game, versions, storage, settings and languages, one module each, and the runner for test
    scripts. The first screenshots are approved here.

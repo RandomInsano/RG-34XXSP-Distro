@@ -49,3 +49,10 @@ path = "fuzz_targets/archive.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "draw_picture"
+path = "fuzz_targets/draw_picture.rs"
+test = false
+doc = false
+bench = false

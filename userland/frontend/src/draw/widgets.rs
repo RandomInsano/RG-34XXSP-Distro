@@ -1,0 +1,175 @@
+//! Pieces that several screens share.
+
+use super::area::{Area, SCREEN};
+use super::canvas::Canvas;
+use super::colour::{
+    BACKGROUND, BAR, BAR_TEXT, BUTTON, CARD, DIM, INK, LIT, Opacity, SOLID, TEXT, WARNING, WHITE,
+    mix, share,
+};
+use super::text::Style;
+
+/// Height of the bar at the bottom.
+pub const BAR_HEIGHT: i32 = 46;
+/// The space left and right of everything.
+pub const MARGIN: i32 = 20;
+/// How round rows and tiles are.
+pub const RADIUS: i32 = 8;
+/// Below this many percent the battery changes colour.
+const BATTERY_LOW: u8 = 15;
+
+/// Whether the buttons act on something now.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Focus {
+    /// They do.
+    Here,
+    /// They act on something else.
+    Elsewhere,
+}
+
+impl Focus {
+    /// The focus of item `place` when `chosen` has it.
+    #[must_use]
+    pub const fn at(place: usize, chosen: usize) -> Self {
+        if place == chosen {
+            Self::Here
+        } else {
+            Self::Elsewhere
+        }
+    }
+}
+
+/// What a button does here: its name, and the effect.
+pub type Hint<'a> = (&'a str, &'a str);
+
+impl Canvas {
+    /// Draws a row with a label and a value, such as a setting.
+    pub fn labelled_row(&mut self, area: Area, label: &str, value: &str, focus: Focus) {
+        let (card, ink, dim) = match focus {
+            Focus::Here => (LIT, INK, INK),
+            Focus::Elsewhere => (CARD, TEXT, DIM),
+        };
+        self.rounded(area, RADIUS, card);
+        let (label_style, value_style) = (Style::bold(20, ink), Style::regular(20, dim));
+        let half = area.w / 2 - 16;
+        let mut value_width = self.text_width(value_style, value);
+        let gap = if value_width > 0 { 16 } else { 0 };
+        let label_width = self.text_width(label_style, label);
+        if label_width > area.w - 32 - value_width - gap && value_width > half {
+            value_width = area.w - 48 - label_width.min(half);
+        }
+        let room = area.w - 32 - value_width - gap;
+        let middle = area.middle();
+        self.text_within((area.x + 16, middle), label_style, label, room);
+        let x = area.right() - 16 - value_width;
+        self.text_within((x, middle), value_style, value, value_width);
+    }
+
+    /// Shows that a list goes on above or below its area.
+    pub fn fade_edges(&mut self, area: Area, scroll: i32, height: i32) {
+        for i in 0..32 {
+            let opacity = SOLID - i as u8 * 8;
+            let edge = |y| Area::new(area.x, y, area.w, 1);
+            if scroll > 0 {
+                self.fill(edge(area.y + i), BACKGROUND, opacity);
+            }
+            if height > area.h && scroll < height - area.h {
+                self.fill(edge(area.bottom() - 1 - i), BACKGROUND, opacity);
+            }
+        }
+    }
+
+    /// Draws the bar at the bottom, with what the buttons do and the battery's level in percent.
+    pub fn bottom_bar(&mut self, hints: &[Hint<'_>], battery: Option<u8>) {
+        self.unclip();
+        let top = SCREEN.h - BAR_HEIGHT;
+        self.fill(Area::new(0, top, SCREEN.w, BAR_HEIGHT), BAR, SOLID);
+        let middle = SCREEN.h - 23;
+        let name = Style::bold(16, WHITE);
+        let mut x = MARGIN;
+        for (button, effect) in hints {
+            let text_width = self.text_width(name, button);
+            let width = (text_width + 12).max(26);
+            self.rounded(Area::new(x, SCREEN.h - 36, width, 26), 13, BUTTON);
+            self.text((x + (width - text_width) / 2, middle), name, button);
+            x += width + 8;
+            x += self.text((x, middle), Style::regular(18, BAR_TEXT), effect) + 18;
+        }
+        if let Some(level) = battery {
+            self.battery(level);
+        }
+    }
+
+    /// Draws the bar over a game's picture, partly see-through.
+    pub fn faded_bottom_bar(&mut self, hints: &[Hint<'_>], battery: Option<u8>, opacity: Opacity) {
+        let start = self.pixels().len() - (SCREEN.w * BAR_HEIGHT) as usize;
+        let under = self.pixels().get(start..).unwrap_or_default().to_vec();
+        self.bottom_bar(hints, battery);
+        let over = self.pixels_mut().get_mut(start..).unwrap_or_default();
+        for (over, under) in over.iter_mut().zip(under) {
+            *over = mix(under, *over, share(opacity));
+        }
+    }
+
+    /// Draws only the battery, on a dark patch so that it can be read over a game.
+    pub fn battery_notice(&mut self, level: u8) {
+        self.unclip();
+        let width = self.text_width(Style::regular(18, WHITE), &format!("{level}%"));
+        let x = SCREEN.w - MARGIN - 34 - width - 18;
+        self.rounded(Area::new(x, SCREEN.h - 39, width + 62, 32), RADIUS, BAR);
+        self.battery(level);
+    }
+
+    fn battery(&mut self, level: u8) {
+        let level = level.min(100);
+        let colour = if level > BATTERY_LOW {
+            BAR_TEXT
+        } else {
+            WARNING
+        };
+        let style = Style::regular(18, colour);
+        let text = format!("{level}%");
+        let (x, y) = (SCREEN.w - MARGIN - 34, SCREEN.h - 23);
+        let width = self.text_width(style, &text);
+        self.text((x - 8 - width, y), style, &text);
+        self.rounded(Area::new(x, y - 8, 30, 16), 4, colour);
+        self.rounded(Area::new(x + 2, y - 6, 26, 12), 2, BAR);
+        let filled = (22 * i32::from(level) + 50) / 100;
+        self.fill(Area::new(x + 4, y - 4, filled, 8), colour, SOLID);
+        self.rounded(Area::new(x + 31, y - 4, 3, 8), 1, colour);
+    }
+}
+
+/// Moves a list just far enough that an item can be seen, with some of its neighbours.
+#[must_use]
+pub fn follow(scroll: i32, (start, end): (i32, i32), view: i32, height: i32) -> i32 {
+    let scroll = scroll.min(start).max(end - view);
+    scroll.min(height - view).max(0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_list_moves_only_when_it_has_to() {
+        assert_eq!(follow(0, (50, 100), 200, 1000), 0);
+        assert_eq!(follow(0, (300, 350), 200, 1000), 150);
+        assert_eq!(follow(300, (100, 150), 200, 1000), 100);
+        assert_eq!(follow(300, (950, 1040), 200, 1000), 800);
+        assert_eq!(follow(300, (-30, 20), 200, 100), 0);
+    }
+
+    #[test]
+    fn a_long_label_leaves_room_for_the_value() {
+        let mut canvas = Canvas::default();
+        let long = "A very long label ".repeat(10);
+        let area = Area::new(100, 100, 300, 48);
+        canvas.labelled_row(area, &long, &long, Focus::Here);
+        canvas.labelled_row(area, &long, "", Focus::Elsewhere);
+        let outside = canvas.pixels().iter().enumerate().filter(|(place, pixel)| {
+            let x = (place % 720) as i32;
+            **pixel != [0; 4] && !(100..400).contains(&x)
+        });
+        assert_eq!(outside.count(), 0);
+    }
+}

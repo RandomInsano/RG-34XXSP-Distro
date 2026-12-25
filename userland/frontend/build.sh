@@ -29,7 +29,7 @@ mednafen_vb  libretro/beetle-vb-libretro       3d8052cfee21bf3987545edc684c37f15
 deps() {
 	apt-get update -qq
 	DEBIAN_FRONTEND=noninteractive apt-get install -yqq --no-install-recommends build-essential cmake git ca-certificates pkg-config \
-		python3 cargo libasound2-dev zlib1g-dev fonts-noto-core zip 7zip >/dev/null
+		python3 cargo libasound2-dev zlib1g-dev zip 7zip >/dev/null
 }
 
 each() {	# each FUNCTION [NAME...]: run it for every core, or for those named
@@ -83,7 +83,6 @@ bundle() {
 		for f in $(ldd "$P"/bin/* "$P"/cores/*.so "$P"/lib/*.so* 2>/dev/null | awk '$3 ~ /^\/(usr|lib)/ {print $3}' | sort -u); do cp -L --update=none "$f" "$P/lib/"; done
 		n=$(ls "$P/lib" | wc -l)
 	done
-	cp /usr/share/fonts/truetype/noto/NotoSans-{Regular,Bold}.ttf "$P/data/"
 	cp "$S/alsa.conf" "$P/data/"
 	install -m755 "$S/frontend" "$P/frontend"
 	chmod -R u+rwX,go+rX,go-w "$P"

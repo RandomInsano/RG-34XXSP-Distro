@@ -1,6 +1,18 @@
 //! Pictures in memory. Calculates freely, so nothing here may take sizes from a file unchecked.
+#![expect(
+    clippy::arithmetic_side_effects,
+    clippy::as_conversions,
+    reason = "places on the screen and shares of a colour are small numbers"
+)]
 
+pub mod area;
+pub mod canvas;
+pub mod colour;
+pub mod enlarge;
+pub mod picture;
 pub mod pixel;
+pub mod text;
+pub mod widgets;
 
 /// Width of the handheld's screen, in pixels.
 pub const SCREEN_WIDTH: usize = 720;

@@ -3,9 +3,9 @@
 The game menus for the RG34XX SP: pick a console, pick a game, play it in a libretro emulator. A standalone Rust
 project inside the distribution's repository, licensed MIT OR Apache-2.0. The emulators keep their own licences.
 
-**Not built yet:** the menus themselves, so `test.py` fails and there are no approved screenshots; the benchmark,
-which needs drawing code to measure; and `test.py` in the GitHub job. Remove an item from this list when it exists,
-and never report a check as passed when it did not run.
+**Not built yet:** the menus themselves, so `test.py` fails and there are no approved screenshots; and
+`test.py` in the GitHub job. Remove an item from this list when it exists, and never report a check as passed when it
+did not run.
 
 ## Checks
 
@@ -65,9 +65,9 @@ and never report a check as passed when it did not run.
 
 - Only measurements on the handheld (Cortex-A53) count; a Mac shows where to look. A change made for speed records
   the numbers before and after. Measure before committing to a design that depends on speed.
-- A benchmark draws every screen and enlarges emulator frames, without input or output, on both machines.
-- A frame lasts 16.7 ms at 60 a second. A menu draws within one. Our share of a game's frame must be much smaller, as
-  the emulator needs the rest. Set exact limits once there is something to measure, and write them here.
+- `examples/benchmark` draws screens and enlarges emulator frames, without input or output, on both machines.
+- A frame lasts 16.7 ms at 60 a second. On the handheld, a menu draws within 8 ms, also the first
+  time. Enlarging a game's picture takes at most 3 ms and copying it to the screen 2 ms; the emulator needs the rest.
 - Never block drawing or a running game: card access, network and other programs belong on another thread.
 - Do nothing when idle: redraw only what changed, and sleep until a button press or an event.
 - Nothing allocates per frame while a game runs. Elsewhere `Vec` and `String` are fine.

@@ -28,3 +28,9 @@ pub const ARCHIVE_MAX_MEMORY: usize = 512 * 1024 * 1024;
 
 /// How many folders deep below a console's folder games are looked for.
 pub const GAME_FOLDER_MAX_DEPTH: usize = 3;
+
+/// The widest or highest picture that is read from a file, in pixels.
+pub const PICTURE_MAX_SIDE: u32 = 4096;
+
+/// The most memory reading a picture may take, in bytes.
+pub const PICTURE_MAX_MEMORY: u64 = 128 * 1024 * 1024;

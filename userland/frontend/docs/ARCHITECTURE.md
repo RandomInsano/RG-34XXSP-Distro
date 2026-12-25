@@ -15,7 +15,7 @@ One crate: a library with everything in it, and a small program that starts it.
 | `settings/` | Choices and history in `frontend.txt` | done |
 | `text` | Numbers, sizes, and the order of names in a list | done |
 | `menu/` | What each screen shows and does, one module per screen. Never uses `sys/` | planned |
-| `draw/` | Shapes, text and pictures, into memory | pixels only |
+| `draw/` | Shapes, text, pictures and enlarging a game's picture, into memory. Holds the fonts | done, but no screens |
 | `sound/` | Resampling the emulators' sound | a test tone only |
 | `sys/` | The screen, the buttons, the sound card and libretro. The only place for `unsafe`. Linux only | works; the sticks, and buttons and saves for emulators, are missing |
 
