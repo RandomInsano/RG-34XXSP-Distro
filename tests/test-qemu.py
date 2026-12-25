@@ -49,7 +49,8 @@ try:
             ("tone without a sound card", "! rgctl tone 50"),
             ("panel driver built in", "ls /sys/bus/spi/drivers | grep -i panel"),
             ("acpid running (power key)", "pidof acpid"),
-            ("status page", "pidof rg-status || ps | grep -v grep | grep rg-status"),
+            # The game menus, if they are there, first look for a screen for 5 seconds
+            ("status page", "for i in 1 2 3 4 5 6 7 8 9; do ps | grep -v grep | grep rg-status && break; sleep 1; done; ps | grep -v grep | grep rg-status"),
             ("game menus run, if they are in the image", "[ ! -d /opt/frontend ] || echo 'Test Game (U) [!]' | /opt/frontend/frontend names | grep '^Test Game|USA'"),
             ("no network listeners", "! netstat -ltun | grep -E '^(tcp|udp)'"),
             ('games drive made and mounted', "grep ' /games vfat rw' /proc/mounts && [ -d /games/roms/n64 ] && [ -d /games/saves/n64 ] && [ ! -e /etc/rg-games-new ] && [ ! -e /etc/rg-games-tried ]"),
