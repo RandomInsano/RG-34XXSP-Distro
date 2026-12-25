@@ -10,8 +10,10 @@ export HOME=${N64_HOME:-/root/.n64} XDG_RUNTIME_DIR=/run
 export N64_SHADERS=$D/data/shaders	# which shaders each game needs: built before the game starts, not during it
 mkdir -p "$HOME"
 rom=$(readlink -f "$1"); shift
-# Mupen64Plus remembers what --set gave it, so GraphicsThread is put back to 0 (off) for games started without it.
-set -- --set 'Core[GraphicsThread]=0' --set 'CoreEvents[Joy Mapping Stop]=J0B10' --set 'Audio-SDL[PRIMARY_BUFFER_TARGET]=4096' "$@"	# more sound in store: no gaps after a slow picture
+# GraphicsThread draws on a CPU core of its own, beside the game (GLideN64 only). To turn it off: --set 'Core[GraphicsThread]=0'
+# Set every time, because Mupen64Plus remembers what --set gave it for the last game.
+[ $gfx = GLideN64 ] && thread=8500 || thread=0
+set -- --set "Core[GraphicsThread]=$thread" --set 'CoreEvents[Joy Mapping Stop]=J0B10' --set 'Audio-SDL[PRIMARY_BUFFER_TARGET]=4096' "$@"	# more sound in store: no gaps after a slow picture
 # On/off settings need True or False: Mupen64Plus ignores =1.
 if [ $gfx = GLideN64 ]; then
 	# ThreadedVideo moves the graphics driver to a second CPU core. EnableFragmentDepthWrite=False was +40% in
