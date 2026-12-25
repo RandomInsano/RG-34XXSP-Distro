@@ -3,6 +3,8 @@
 # gliden64 (default) is the more accurate one and, with the settings below, also the faster one in heavy games.
 D=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
 case "$1" in rice) gfx=rice; shift ;; gliden64) gfx=GLideN64; shift ;; *) gfx=GLideN64 ;; esac
+games=; [ -x /usr/sbin/rg-games ] && games=$(rg-games state)
+[ "$games" != computer ] || { echo "A computer has the games drive: eject it there first." >&2; exit 1; }
 [ -f "$1" ] || { sed -n 2,3p "$0" >&2; exit 64; }
 export LD_LIBRARY_PATH=$D/lib GBM_BACKENDS_PATH=$D/lib/gbm __EGL_VENDOR_LIBRARY_DIRS=$D/lib/egl
 export ALSA_CONFIG_PATH=$D/data/alsa.conf SDL_VIDEODRIVER=kmsdrm SDL_AUDIODRIVER=alsa
@@ -10,6 +12,17 @@ export HOME=${N64_HOME:-/root/.n64} XDG_RUNTIME_DIR=/run
 export N64_SHADERS=$D/data/shaders	# which shaders each game needs: built before the game starts, not during it
 mkdir -p "$HOME"
 rom=$(readlink -f "$1"); shift
+# Saves go on the games drive, where a computer can reach them. The open folder keeps the drive
+# on the handheld until the game ends, also when the USB cable is plugged in.
+if [ "$games" = handheld ]; then
+	exec 8</games/saves/n64
+	old=$HOME/.local/share/mupen64plus/save
+	if [ -d "$old" ]; then	# from before there was a games drive; never replaces a newer save
+		for f in "$old"/*; do [ ! -f "$f" ] || [ -e "/games/saves/n64/${f##*/}" ] || cp -p "$f" /games/saves/n64/ || exit 1; done
+		mv "$old" "$old.moved"
+	fi
+	set -- --set 'Core[SaveSRAMPath]=/games/saves/n64' --set 'Core[SaveStatePath]=/games/saves/n64' "$@"
+fi
 set -- --set 'CoreEvents[Joy Mapping Stop]=J0B10' --set 'Audio-SDL[PRIMARY_BUFFER_TARGET]=4096' "$@"	# more sound in store: no gaps after a slow picture
 # On/off settings need True or False: Mupen64Plus ignores =1.
 if [ $gfx = GLideN64 ]; then

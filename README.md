@@ -22,7 +22,7 @@ To log in over SSH, put your public key in `local/authorized_keys` before buildi
 
 GitHub Actions (`.github/workflows/build.yml`) does the same in an Ubuntu 26.04 arm64 container on every push and keeps the image as a build artifact. For SSH access to those images, set a repository variable `SSH_AUTHORIZED_KEYS` to your public key.
 
-The test boots the kernel and userland in a virtual machine and presses its power button. It cannot test the handheld's own hardware.
+The test boots the kernel and userland in a virtual machine and presses its power button. It also makes the games drive and hands it over with a simulated cable. It cannot test the handheld's own hardware.
 
 ## Layout
 
@@ -44,8 +44,13 @@ The test boots the kernel and userland in a virtual machine and presses its powe
 Write the image to a spare SD card and put it in the first slot. The original card is not touched.
 
 - **Blank or garbled screen:** there are two LCD revisions. Edit `extlinux/extlinux.conf` on the card's first partition and change `default panel-v1` to `panel-v2`.
+- **Games and saves:** plug USB-C into a computer and the drive `RG34GAMES` appears, with `roms/` and `saves/`. **Eject it before unplugging**, as with any USB drive. Only one side can use it at a time:
+  - The computer has it from plugging in until you eject it or unplug. Then it is back on the handheld, as `/games`. To hand it over again, unplug and plug in.
+  - While a game runs, the handheld keeps it; it appears on the computer when the game ends.
+  - While the computer has it, closing the lid does not sleep.
+- **The games partition** is made at the first start, which restarts once. It is FAT32 (files up to 4 GB) and takes everything after the card's first 2 GiB. Writing a new image to the card keeps it, but not anything else, such as `/root`. Keep a copy of your saves anyway.
 - **Shell:** plug USB-C into a computer and run `ssh root@10.34.34.1`. It is a USB network link (CDC-NCM); the computer gets its address from the handheld. Keys only, from `local/authorized_keys` when the image was built (git ignores it), and SSH listens only on the USB link. Copy files with `scp -O` (there is no SFTP server). A new card makes a new host key, so clear the old one with `ssh-keygen -R 10.34.34.1`.
-- **Serial fallback:** the same cable also gives a serial port, root without a password. **Development setup: lock both down before giving a card to anyone.** USB keyboards do not work for now: the port is fixed to device mode (`dr_mode`, patch 0036).
+- **Serial port:** an image built without an SSH key has a serial port on the cable in place of the network, root without a password. The USB controller has 4 IN endpoints, too few for drive, network and serial port together. **Development setup: lock this down before giving a card to anyone.** USB keyboards do not work for now: the port is fixed to device mode (`dr_mode`, patch 0036).
 - **Startup log:** `debug/startup-log/` holds a small initramfs that saves the kernel log and display state to `rg-log.txt` on the card's first partition. Copy it there as `rg-log.cpio.gz` and add `initrd /rg-log.cpio.gz` to each entry in `extlinux.conf`.
 - **Video decoder:** kept off the IOMMU, because on 7.4 that blacks out the display (patch 0036).
 - **Keys:** power shuts down, closing the lid sleeps, the volume keys change volume.
@@ -54,7 +59,7 @@ Write the image to a spare SD card and put it in the first slot. The original ca
 
 ## Nintendo 64 (experiment)
 
-`userland/mupen64plus/` builds a self-contained `n64/` folder with Mupen64Plus, its GLideN64 and Rice graphics plugins, and a small Mesa. In an Ubuntu 26.04 arm64 container, with this folder at `/s` and an output folder at `/out`: `build.sh deps`, `build.sh sources`, `build.sh build`, then `mesa.sh deps`, `source_`, `tools`, `driver`, then `build.sh bundle`. Unpack it in `/opt` on the handheld and run `/opt/n64/n64 [gliden64|rice] ROM`. The Menu button exits.
+`userland/mupen64plus/` builds a self-contained `n64/` folder with Mupen64Plus, its GLideN64 and Rice graphics plugins, and a small Mesa. In an Ubuntu 26.04 arm64 container, with this folder at `/s` and an output folder at `/out`: `build.sh deps`, `build.sh sources`, `build.sh build`, then `mesa.sh deps`, `source_`, `tools`, `driver`, then `build.sh bundle`. Unpack it in `/opt` on the handheld and run `/opt/n64/n64 [gliden64|rice] /games/roms/n64/ROM`. The Menu button exits. Saves go to `/games/saves/n64`; ones from before the games drive are copied there at the next start of a game.
 
 GLideN64 is the default: it draws more accurately than Rice and is faster in every scene compared. Pictures per second with the speed limit off, off-screen:
 

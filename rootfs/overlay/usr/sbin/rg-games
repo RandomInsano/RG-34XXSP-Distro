@@ -1,0 +1,151 @@
+#!/bin/sh
+# The games drive: a FAT32 partition filling the rest of the card, for games and saves.
+# Two systems must never use one filesystem at once, so either the handheld has it (on /games)
+# or a computer on the USB cable has it. It goes to the computer when the cable is plugged in,
+# and comes back when the computer ejects it or the cable is unplugged.
+#   rg-games prepare   make the partition if the card has none (restarts once), then mount it
+#   rg-games watch     hand it back and forth; runs in the background
+#   rg-games stop      take it back and unmount it, for shutdown
+#   rg-games state     handheld, computer or missing
+#   rg-games shared    succeeds while the computer has it
+DIR=/games
+LABEL=RG34GAMES
+DISK_ID=34885350		# our own cards only: DISK_ID in build.sh
+START=$((2048 * 2048))		# 2 GiB in sectors. Leaves the system room to grow; moving it orphans existing drives
+MIN=$((256 * 2048))		# do not bother with less than 256 MiB
+NEW=/etc/rg-games-new		# partition made, still to be formatted
+TRIED=/etc/rg-games-tried	# never restart twice for this
+LUN=${RG_LUN:-/sys/kernel/config/usb_gadget/rg34xxsp/functions/mass_storage.0/lun.0}
+UDC=${RG_UDC:-/sys/class/udc}		# tests replace these
+POWER=${RG_POWER:-/sys/class/power_supply}
+
+say() { echo "rg-games: $*"; echo "rg-games: $*" > /dev/kmsg; } 2>/dev/null
+number() { od -An -v -tu"$3" -j "$2" -N "$3" "$1" 2>/dev/null | tr -d ' '; }	# FILE OFFSET BYTES, little-endian
+bytes() { dd if="$1" bs=1 skip="$2" count="$3" 2>/dev/null; }
+
+# Sets disk (mmcblk0) and part (/dev/mmcblk0p3, or empty) from the root filesystem's card
+find_card() {
+	disk= part=
+	root=$(readlink -f "/sys/dev/block/$(mountpoint -d /)") || return 1
+	[ -e "$root/partition" ] || return 1
+	disk=$(basename "$(dirname "$root")")
+	for p in /sys/block/"$disk"/*/partition; do
+		[ "$(cat "$p")" = 3 ] && part=/dev/$(basename "$(dirname "$p")")
+	done
+	[ -b "/dev/$disk" ]
+}
+
+# old_drive DEVICE START SIZE (sectors): is there a games drive from before the system was
+# written again? A filesystem about as large as the partition is kept, never formatted.
+old_drive() {
+	at=$(($2 * 512)) n=0
+	[ "$(number "$1" $((at + 510)) 2)" = 43605 ] || return 1
+	if [ "$(bytes "$1" $((at + 82)) 5)" = FAT32 ]; then n=$(number "$1" $((at + 32)) 4)
+	elif [ "$(bytes "$1" $((at + 3)) 5)" = EXFAT ]; then n=$(number "$1" $((at + 72)) 8); fi
+	[ "${n:-0}" -gt $(($3 / 2)) ] && [ "$n" -le "$3" ]
+}
+
+le32() { printf '\\x%02x\\x%02x\\x%02x\\x%02x' $(($1 & 255)) $(($1 >> 8 & 255)) $(($1 >> 16 & 255)) $(($1 >> 24 & 255)); }
+
+make_partition() {
+	d=/dev/$disk
+	[ -e "$TRIED" ] && { say "making the drive failed before; delete $TRIED to try again"; return 1; }
+	[ "$(number "$d" 510 2)" = 43605 ] && [ "$(number "$d" 440 4)" = $((0x$DISK_ID)) ] || return 1
+	[ -z "$(bytes "$d" 478 16 | tr -d '\0')" ] || return 1
+	for p in 446 462 494; do
+		[ $(($(number "$d" $((p + 8)) 4) + $(number "$d" $((p + 12)) 4))) -le $START ] || { say "the system reaches past 2 GiB"; return 1; }
+	done
+	size=$(($(cat "/sys/block/$disk/size") - START))
+	[ $size -ge $MIN ] || { say "no room on this card"; return 1; }
+	[ $size -le 4294967295 ] || size=4294967295
+	: > "$TRIED"; rm -f "$NEW"
+	if old_drive "$d" $START $size; then say "keeping the games drive already on this card"; else : > "$NEW"; fi
+	sync
+	# One partition table entry: type 0c (FAT32), position by sector number
+	entry="\\x00\\xfe\\xff\\xff\\x0c\\xfe\\xff\\xff$(le32 $START)$(le32 $size)"
+	printf "$entry" | dd of="$d" bs=1 seek=478 conv=notrunc,fsync 2>/dev/null
+	[ "$(number "$d" 486 4)" = $START ] && [ "$(number "$d" 490 4)" = $size ] || { say "could not write the partition table"; return 1; }
+	say "made the games drive, restarting once"
+	echo "Made the games drive, restarting once" > /dev/tty0 2>/dev/null
+	# The kernel will not read the table again while the system runs from this card
+	sync; mount -o remount,ro / 2>/dev/null; sync
+	reboot -f
+	sleep 60
+}
+
+mount_games() {
+	mountpoint -q $DIR && return 0
+	mount -t vfat -o noatime,flush,utf8 "$part" $DIR 2>/dev/null || mount -t exfat -o noatime "$part" $DIR 2>/dev/null ||
+		{ say "cannot read the games drive"; return 1; }
+	mkdir -p $DIR/roms/n64 $DIR/saves/n64
+}
+
+on_usb() { [ -n "$(cat "$LUN/file" 2>/dev/null)" ]; }
+
+take_back() {
+	on_usb || return 0
+	echo 1 > "$LUN/forced_eject"
+	! on_usb
+}
+
+ours() { [ -n "$part" ] && [ "$(cat "/sys/class/block/${part#/dev/}/start")" = $START ]; }
+
+prepare() {
+	[ -d $DIR ] || mkdir $DIR || return 1
+	# Nothing may be saved in the empty folder while the computer has the drive
+	mountpoint -q $DIR || chattr +i $DIR 2>/dev/null
+	find_card || return 1
+	[ -n "$part" ] || make_partition || return 1
+	ours || { say "partition 3 is not ours"; return 1; }
+	if [ -e "$NEW" ]; then
+		say "formatting the games drive"
+		mkfs.vfat -n $LABEL "$part" >/dev/null && sync && rm -f "$NEW" || return 1
+	fi
+	rm -f "$TRIED"
+	mount_games
+}
+
+usb_state() { cat "$UDC"/*/state 2>/dev/null | head -n 1; }
+# A computer that sleeps leaves the state at "suspended" and still has the drive.
+unplugged() {
+	[ "$(usb_state)" = "not attached" ] && return 0
+	for p in "$POWER"/*usb*/online; do [ "$(cat "$p" 2>/dev/null)" = 0 ] && return 0; done
+	return 1
+}
+
+watch() {
+	find_card && ours && [ ! -e "$NEW" ] || return 0
+	have=handheld ejected=
+	on_usb && have=computer
+	while :; do
+		sleep 1
+		if [ $have = computer ]; then
+			if ! on_usb; then ejected=1
+			elif unplugged; then take_back || continue
+			else continue; fi
+			have=handheld
+			mount_games
+			# The lid may have been shut meanwhile: rg-suspend does nothing while the computer has the drive
+			[ "$(rgctl lid 2>/dev/null)" = closed ] && rg-suspend lid &
+		elif unplugged; then ejected=
+		elif [ -z "$ejected" ] && [ -e "$LUN/file" ] && [ "$(usb_state)" = configured ]; then
+			# Fails while a game or a shell uses it; tried again until that ends
+			if mountpoint -q $DIR; then umount $DIR 2>/dev/null || continue; fi
+			if echo "$part" > "$LUN/file" && on_usb; then have=computer
+			else ejected=1; mount_games; fi
+		fi
+	done
+}
+
+case "$1" in
+prepare) prepare ;;
+watch) watch ;;
+stop)
+	take_back
+	mountpoint -q $DIR || exit 0
+	umount $DIR
+	;;
+state) if on_usb; then echo computer; elif mountpoint -q $DIR; then echo handheld; else echo missing; exit 1; fi ;;
+shared) on_usb ;;
+*) sed -n '2,10s/^# \{0,1\}//p' "$0"; exit 64 ;;
+esac

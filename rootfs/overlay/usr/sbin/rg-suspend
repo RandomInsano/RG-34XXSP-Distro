@@ -3,6 +3,8 @@
 # (the same rule as Knulli's 99-postresume-sp).
 exec 9>/run/suspend.lock
 flock -n 9 || exit 0
+# Sleeping would pull the games drive out from under the computer. rg-games calls again afterwards.
+rg-games shared && exit 0
 while :; do
 	sync
 	rgctl mixer 'DAC Playback Switch' 0 >/dev/null 2>&1
