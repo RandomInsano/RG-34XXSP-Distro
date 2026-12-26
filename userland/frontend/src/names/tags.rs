@@ -142,6 +142,9 @@ const FLAGS: [Flag; 23] = [
     flag("[S]", "Has Super Game Boy features", None, ""),
 ];
 
+/// `GoodTools` says which game was changed: `(SMW1 Hack)`.
+const HACK_OF: Flag = flag("", "ROM hack", MODIFIED, "hack");
+
 const DEMO: &str = "Demo, not the full game";
 /// How a tag for an unfinished game starts, what it adds to the label, and what it means if not the usual.
 const EARLY: [(&str, &str, Option<&str>); 12] = [
@@ -204,6 +207,10 @@ pub(super) fn meaning(name: &str, tag: &str) -> Meaning {
         .or_else(|| {
             let found = FLAGS.iter().find(|flag| matches(flag.pattern, tag));
             found.map(Meaning::Flag)
+        })
+        .or_else(|| {
+            let is_hack = round.is_some_and(|body| body.ends_with(" Hack"));
+            is_hack.then_some(Meaning::Flag(&HACK_OF))
         })
         .or_else(|| round.and_then(|body| early(body).or_else(|| regions(body))))
         .or_else(|| round.and_then(languages))
@@ -400,6 +407,7 @@ mod tests {
             ("(Rev B)", "Revision B"),
             ("(Beta 2)", "Beta, not the final release"),
             ("(Kiosk Demo)", "Demo, not the full game"),
+            ("(SMW1 Hack)", "ROM hack"),
             ("[b12]", "Bad dump. It may crash or not start"),
             (
                 "[f1_PAL]",

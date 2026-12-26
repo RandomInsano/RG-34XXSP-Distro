@@ -138,6 +138,7 @@ fn in_parts<T: Send, R: Send>(mut items: Vec<T>, work: impl Fn(Vec<T>) -> Vec<R>
 fn game(pieces: &[Piece]) -> Option<Game> {
     let first = pieces.first()?;
     let versions = pieces.chunk_by(|one, other| one.version == other.version);
+    let has_others = pieces.iter().any(|piece| piece.version != first.version);
     Some(Game {
         id: GameId(format!(
             "{}/{}",
@@ -147,16 +148,33 @@ fn game(pieces: &[Piece]) -> Option<Game> {
         title: first.title.clone(),
         initial: Initial::of(&first.sorted_by),
         console: first.console,
-        versions: versions.filter_map(version).collect(),
+        versions: versions
+            .filter_map(|pieces| {
+                let own_title = pieces.first().filter(|_| has_others).and_then(own_title);
+                version(pieces, own_title)
+            })
+            .collect(),
     })
 }
 
-fn version(pieces: &[Piece]) -> Option<Version> {
+/// The title of a version that is not called like its game.
+fn own_title(piece: &Piece) -> Option<String> {
+    // Most are called like it, and a card has 100,000 versions.
+    let rest = piece.version.strip_prefix(&*piece.title);
+    if rest.is_some_and(|rest| rest.is_empty() || rest.starts_with(" (")) {
+        return None;
+    }
+    let title = names::read_title(&piece.version);
+    let is_other = folder_name(&piece.sorted_by) != folder_name(&title.sorted_by.to_lowercase());
+    is_other.then_some(title.shown)
+}
+
+fn version(pieces: &[Piece], own_title: Option<String>) -> Option<Version> {
     let name = pieces.first()?.version.clone();
     // The same disc twice: take the first.
     let discs = pieces.chunk_by(|one, other| one.disc == other.disc);
     Some(Version {
-        traits: names::read_traits(&name),
+        traits: names::read_version(&name, own_title),
         name,
         discs: discs
             .filter_map(|same| same.first().map(|piece| piece.source.clone()))
@@ -178,6 +196,20 @@ mod tests {
         ] {
             assert_eq!(folder_name(name), folder);
         }
+    }
+
+    #[test]
+    fn hacks_go_by_their_own_names() {
+        let index = "library 1\n\
+            F\tsnes\t9\t1\troms/snes/What?, The.7z\n\
+            M\t5\t5\t0\tEvil Maze, The by Someone (W1 Hack).sfc\n\
+            M\t5\t5\t0\tWhat_, The (J).sfc\n\
+            M\t5\t5\t0\tWhat Now (E).sfc\n";
+        let library = build(crate::library::index::parse(index));
+        let versions = library.games()[0].versions.iter();
+        let labels: Vec<_> = versions.map(|version| &*version.traits.label).collect();
+        let hack = "Evil Maze, The by Someone, hack";
+        assert_eq!(labels, [hack, "What Now, Europe", "Japan"]);
     }
 
     #[test]

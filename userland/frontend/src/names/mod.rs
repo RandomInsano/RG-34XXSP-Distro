@@ -149,7 +149,17 @@ pub fn without_disc(name: &str) -> (String, Option<u8>) {
 /// Reads the tags of a name without a disc number.
 #[must_use]
 pub fn read_traits(name: &str) -> Traits {
-    let mut collected = Collected::default();
+    read_version(name, None)
+}
+
+/// Reads the tags of a version of a game. A version has its own title if it is not called like the game, as most hacks
+/// are; its label starts with it.
+#[must_use]
+pub fn read_version(name: &str, own_title: Option<String>) -> Traits {
+    let mut collected = Collected {
+        own_title,
+        ..Collected::default()
+    };
     for tag in tags(name) {
         collected.add(tag, tags::meaning(name, tag));
     }
@@ -183,6 +193,7 @@ fn tags(name: &str) -> impl Iterator<Item = &str> {
 #[derive(Default)]
 struct Collected {
     traits: Traits,
+    own_title: Option<String>,
     spoken_there: Option<Language>,
     revision: Option<String>,
     translation: Option<Translation>,
@@ -237,14 +248,18 @@ impl Collected {
     fn finish(mut self) -> Traits {
         self.traits.speaks = self.speaks();
         self.traits.remarks = self.remarks.len();
-        let mut parts = Vec::new();
+        let has_title = self.own_title.is_some();
+        let mut parts: Vec<_> = self.own_title.into_iter().collect();
         if let Some(translation) = self.translation {
             parts.push(format!("{} translation", translation.into));
             parts.extend(translation.is_outdated.then(|| "older".to_owned()));
         } else {
             let region = &self.traits.region;
-            let is_known = !region.is_empty();
-            parts.push(if is_known { region } else { "Unknown region" }.to_owned());
+            if !region.is_empty() {
+                parts.push(region.clone());
+            } else if !has_title {
+                parts.push("Unknown region".to_owned());
+            }
             parts.extend(self.revision);
         }
         parts.append(&mut self.remarks);
@@ -299,6 +314,22 @@ mod tests {
             ),
             ("Game (U) (Something) [!]", "USA", Kind::Release),
             ("Game", "Unknown region", Kind::Release),
+        ] {
+            let traits = read(name).traits;
+            assert_eq!((&*traits.label, traits.kind), (label, kind), "{name}");
+        }
+    }
+
+    #[test]
+    fn hacks_are_modified_whatever_game_they_are_made_of() {
+        for (name, label, kind) in [
+            ("G (Hack)", "Unknown region, hack", Kind::Modified),
+            ("G (U) (G2 Hack)", "USA, hack", Kind::Modified),
+            (
+                "G (G2 Hack) [b1]",
+                "Unknown region, hack, bad dump",
+                Kind::Problem,
+            ),
         ] {
             let traits = read(name).traits;
             assert_eq!((&*traits.label, traits.kind), (label, kind), "{name}");
