@@ -4,17 +4,19 @@ use super::Screen;
 use super::make_room::{Purpose, RoomPage, choose_version, start};
 use super::page::{Cursor, Page, Pressed, Step, hint, hints};
 use super::unpacking::Want;
-use super::view::{Body, Row, VersionsView};
+use super::view::{Body, Hint, Row, VersionsView};
 use super::world::{World, count_discs};
 use crate::key::Key;
 use crate::library::choice::is_hidden;
-use crate::library::{Game, GameId, Version};
+use crate::library::{Game, GameId, Initial, Version};
 use crate::names::{Kind, read_notes};
 use crate::text;
 
 /// Versions given to be drawn, above the one with the focus and in all.
 const ROWS_ABOVE: usize = 10;
 const ROWS: usize = 30;
+/// The most versions that L2 and R2 skip. Thousands may start with the same letter.
+const SKIP: usize = 100;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 enum Hidden {
@@ -35,6 +37,11 @@ pub(crate) struct VersionsPage {
 struct Tab {
     kind: Kind,
     versions: Vec<usize>,
+}
+
+/// Those of one tab, or none if there is no such tab.
+fn versions_of(tabs: &[Tab], tab: usize) -> &[usize] {
+    tabs.get(tab).map_or(&[], |tab| &tab.versions)
 }
 
 const fn tab_name(kind: Kind) -> &'static str {
@@ -99,7 +106,7 @@ impl VersionsPage {
         };
         let tabs = self.tabs(world, game);
         let (tab, place) = self.places(&tabs);
-        let versions = tabs.get(tab).map_or(&[][..], |tab| &tab.versions);
+        let versions = versions_of(&tabs, tab);
         let mut cursor = Cursor(place);
         match cursor.press(key, versions.len()) {
             Pressed::Back => return Step::Back,
@@ -113,10 +120,13 @@ impl VersionsPage {
                 return version.map_or(Step::Stay, |version| choose(world, game, version));
             }
             Pressed::Other(Key::Y) => self.show_others(world, game),
+            Pressed::Other(key @ (Key::L2 | Key::R2)) => {
+                cursor.0 = skip(game, versions, place, key);
+                self.at = versions.get(cursor.0).copied().unwrap_or(self.at);
+            }
             Pressed::Other(key) => {
-                let next = tabs.get(next_tab(key, tab, tabs.len()));
-                let first = next.and_then(|tab| tab.versions.first());
-                self.at = first.copied().unwrap_or(self.at);
+                let next = versions_of(&tabs, next_tab(key, tab, tabs.len()));
+                self.at = next.first().copied().unwrap_or(self.at);
             }
         }
         Step::Stay
@@ -140,14 +150,6 @@ impl VersionsPage {
         let hidden = game.versions.iter();
         let hidden = hidden.filter(|version| is_hidden(&version.traits, &world.preferences));
         let hidden = hidden.count();
-        let mut hints = hints("Use this");
-        if hidden > 0 {
-            let effect = match self.hidden {
-                Hidden::Left => format!("Show {hidden} hidden"),
-                Hidden::Shown => format!("Hide {hidden}"),
-            };
-            hints.push(hint("Y", effect));
-        }
         let aside = match world.job(&game.id) {
             Some(job) => format!("Unpacking {}%", job.percent()),
             None if world.storage.unpacked.contains_key(&game.id) => "Ready".to_owned(),
@@ -155,6 +157,7 @@ impl VersionsPage {
             None => "Not unpacked yet".to_owned(),
         };
         let mut view = self.view(world, game);
+        let hints = self.hints(hidden, view.total);
         if hidden > 0 && self.hidden == Hidden::Left {
             view.hidden = format!("{} hidden by your version settings", text::count(hidden));
         }
@@ -166,10 +169,25 @@ impl VersionsPage {
         }
     }
 
+    fn hints(&self, hidden: usize, listed: usize) -> Vec<Hint> {
+        let mut hints = hints("Use this");
+        if hidden > 0 {
+            let effect = match self.hidden {
+                Hidden::Left => format!("Show {hidden} hidden"),
+                Hidden::Shown => format!("Hide {hidden}"),
+            };
+            hints.push(hint("Y", effect));
+        }
+        if listed > ROWS {
+            hints.push(hint("L2 R2", "Skip"));
+        }
+        hints
+    }
+
     fn view(&self, world: &World, game: &Game) -> VersionsView {
         let tabs = self.tabs(world, game);
         let (tab, focus) = self.places(&tabs);
-        let versions = tabs.get(tab).map_or(&[][..], |tab| &tab.versions);
+        let versions = versions_of(&tabs, tab);
         let first = focus.saturating_sub(ROWS_ABOVE);
         let tab_names = tabs
             .iter()
@@ -211,6 +229,27 @@ fn notes(game: &Game, place: usize) -> Vec<(String, String)> {
         .into_iter()
         .map(|note| (note.tag, note.text))
         .collect()
+}
+
+/// The place where the versions with another first letter start: the next ones, or with L2 those before.
+fn skip(game: &Game, versions: &[usize], place: usize, key: Key) -> usize {
+    let letter = |place: usize| {
+        let version = game.versions.get(*versions.get(place)?)?;
+        Some(Initial::of(&version.name))
+    };
+    if key == Key::R2 {
+        let last = versions.len().saturating_sub(1);
+        let end = place.saturating_add(SKIP).min(last);
+        let mut later = place..end;
+        later
+            .find(|later| letter(*later) != letter(place))
+            .unwrap_or(end)
+    } else {
+        let before = place.saturating_sub(1);
+        let mut earlier = (place.saturating_sub(SKIP)..before).rev();
+        let other = earlier.find(|earlier| letter(*earlier) != letter(before));
+        other.map_or(place.saturating_sub(SKIP), |other| other.saturating_add(1))
+    }
 }
 
 /// After the last tab comes the first.
@@ -271,6 +310,9 @@ fn choose(world: &mut World, game: &Game, version: &Version) -> Step {
 mod tests {
     use super::super::try_out::TryOut;
     use super::super::view::Body;
+    use super::{Key, skip};
+    use crate::library::build::build;
+    use crate::library::index::parse;
 
     const TO_CARD: &str = "RIGHT A A";
 
@@ -358,5 +400,24 @@ mod tests {
         menus.press(&"UP ".repeat(40));
         assert_eq!(rows(&menus), (5000, 4949, 30, 4959));
         menus.shows(&["> USA, version 1.5959\n"]);
+        menus.shows(&["L2 R2 Skip"]);
+        menus.press("L2").shows(&["> USA, version 1.5859\n"]);
+        menus.press("R2 R2").shows(&["> USA, version 1.5999 |"]);
+        menus.press(&"L2 ".repeat(51));
+        assert_eq!(rows(&menus), (5000, 0, 30, 0));
+    }
+
+    #[test]
+    fn long_lists_are_skipped_through_by_letter() {
+        let names = ["Ape", "Ape 2", "Bee", "Cat", "Cat 2", "Cat 3"];
+        let hacks = names.map(|name| format!("M\t1\t1\t0\t{name} (W Hack).sfc\n"));
+        let index = "library 1\nF\tsnes\t1\t1\troms/snes/Many.7z\n".to_owned() + &hacks.concat();
+        let library = build(parse(&index));
+        let game = &library.games()[0];
+        let versions: Vec<_> = (0..game.versions.len()).collect();
+        let from = |key| [0, 1, 2, 3, 4, 5].map(|place| skip(game, &versions, place, key));
+        assert_eq!(from(Key::R2), [2, 2, 3, 5, 5, 5]);
+        assert_eq!(from(Key::L2), [0, 0, 0, 2, 3, 3]);
+        assert_eq!(skip(game, &[], 0, Key::R2), 0);
     }
 }

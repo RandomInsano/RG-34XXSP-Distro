@@ -68,7 +68,8 @@ impl Initial {
         })
     }
 
-    fn of(title: &str) -> Self {
+    /// The letter that games with this title are listed under.
+    pub(crate) fn of(title: &str) -> Self {
         let letter = title.trim_start_matches(|sign| " '\"!?.,-+&#*$@".contains(sign));
         let letter = letter
             .chars()
