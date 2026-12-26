@@ -18,6 +18,10 @@ pub const CARD: Pixel = colour(0x2a_2f_39);
 pub const CHOSEN: Pixel = colour(0x45_4c_5a);
 /// What the buttons act on now.
 pub const LIT: Pixel = colour(0x8a_b8_ff);
+/// A key that stays pressed.
+pub const CHOSEN_KEY: Pixel = colour(0x5a_63_73);
+/// Text on something that cannot be chosen now.
+pub const UNAVAILABLE: Pixel = colour(0x8b_93_a1);
 /// Something empty, or less than a card.
 pub const FAINT: Pixel = colour(0x1f_24_2d);
 /// The part of a bar that is taken by others.

@@ -1,5 +1,5 @@
 //! From one screen to the next: the old one fades out and moves aside while the new one comes in. A game's box art
-//! travels between its tile and its page. Only the finished pictures are mixed, so that this takes no longer than
+//! travels between its tile and its page, and a keyboard comes from below. Only the finished pictures are mixed, so that this takes no longer than
 //! painting does.
 
 use std::time::Duration;
@@ -10,6 +10,7 @@ use super::super::colour::{BACKGROUND, SOLID, mix};
 use super::super::motion::{Curve, Motion};
 use super::super::pixel::Pixel;
 use super::tile::{RING, SIDE};
+use super::typing::TRAY;
 use super::{HEADER_HEIGHT, MAIN};
 use crate::draw::SCREEN_WIDTH;
 use crate::menu::view::{Body, Side, Tile, View};
@@ -19,6 +20,9 @@ const ASIDE: i32 = 28;
 const GOES: Duration = Duration::from_millis(120);
 const COMES: Duration = Duration::from_millis(200);
 const FLIGHT: Duration = Duration::from_millis(240);
+/// A keyboard comes and goes.
+const RISES: Duration = Duration::from_millis(240);
+const SINKS: Duration = Duration::from_millis(180);
 /// From a game back to the menus.
 const APPEARS: Duration = Duration::from_millis(240);
 
@@ -27,7 +31,17 @@ const APPEARS: Duration = Duration::from_millis(240);
 pub(super) struct Name {
     depth: usize,
     title: String,
-    is_search: bool,
+    keyboard: Keyboard,
+}
+
+/// The keys on a screen.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+enum Keyboard {
+    #[default]
+    None,
+    Search,
+    /// They are on a tray, as wide as the screen.
+    Tray,
 }
 
 impl Name {
@@ -41,13 +55,26 @@ impl Name {
             } else {
                 view.header.title.clone()
             },
-            is_search: matches!(view.body, Body::Search(_)),
+            keyboard: match view.body {
+                Body::Search(_) => Keyboard::Search,
+                Body::Typing(_) => Keyboard::Tray,
+                Body::Home(_)
+                | Body::Console(_)
+                | Body::Game(_)
+                | Body::Versions(_)
+                | Body::Ask(_)
+                | Body::Saves(_)
+                | Body::Rows(_)
+                | Body::Networks(_)
+                | Body::Text(_) => Keyboard::None,
+            },
         }
     }
 
     /// How far to the right the next screen comes from.
     fn way_to(&self, next: &Self, side: Side) -> i32 {
-        if self.is_search || next.is_search {
+        let is_same = self.keyboard == next.keyboard && self.keyboard != Keyboard::Search;
+        if !is_same {
             return 0;
         }
         match (next.depth.cmp(&self.depth), side) {
@@ -68,6 +95,8 @@ pub(super) struct Turn {
     has_other_title: bool,
     /// It was no screen of the menus, so all of the picture fades over.
     is_plain: bool,
+    /// Whether the old and the new screen have a keyboard on a tray.
+    trays: (bool, bool),
     /// Where the box art starts.
     cover: Option<Placed>,
     /// The box art was taken out of the old picture.
@@ -88,6 +117,18 @@ fn hide(canvas: &mut Canvas, (x, y): (i32, i32)) {
     canvas.unclip();
 }
 
+/// Copies the tray of a picture, so far down: 0 where it belongs, and 1 out of sight.
+fn put_tray(canvas: &mut Canvas, from: &[Pixel], down: f32) {
+    let start = |y: i32| y as usize * SCREEN_WIDTH;
+    let down = (down * TRAY.h as f32).round() as i32;
+    let from = from.get(start(TRAY.y)..start(TRAY.bottom() - down));
+    let to = start(TRAY.y + down)..start(TRAY.bottom());
+    let to = canvas.pixels_mut().get_mut(to);
+    if let (Some(to), Some(from)) = (to, from) {
+        to.copy_from_slice(from);
+    }
+}
+
 impl Turn {
     /// Leaves what is on the canvas. `cover` is the box art the buttons acted on.
     pub(super) fn leave(
@@ -103,6 +144,10 @@ impl Turn {
             way: old.way_to(next, side),
             has_other_title: old.title != next.title,
             is_plain: false,
+            trays: (
+                old.keyboard == Keyboard::Tray,
+                next.keyboard == Keyboard::Tray,
+            ),
             cover,
             is_lifted: false,
         }
@@ -116,6 +161,7 @@ impl Turn {
             way: 0,
             has_other_title: false,
             is_plain: true,
+            trays: (false, false),
             cover: None,
             is_lifted: false,
         }
@@ -129,10 +175,7 @@ impl Turn {
         new: Option<&Placed>,
     ) -> Option<Placed> {
         if self.is_plain {
-            let far = motion.since(self.since, APPEARS);
-            let there = Layer { x: 0, share: 256 };
-            let share = (far * 256.0) as u32;
-            blend(canvas, &self.old, SCREEN, (there, Layer { x: 0, share }));
+            self.mix_plain(canvas, motion);
             return None;
         }
         let flight = self.cover.clone().zip(new.cloned());
@@ -150,13 +193,46 @@ impl Turn {
             x: ((1.0 - come) * self.way as f32).round() as i32,
             share: (come * 256.0) as u32,
         };
-        blend(canvas, &self.old, MAIN, (old, new));
+        self.mix_main(canvas, motion, (old, new));
         if self.has_other_title {
+            // Only the text above the keys moves.
+            let x = if self.trays.1 { 0 } else { new.x };
+            let title = Layer { x, ..new };
             let header = Area::new(0, 0, SCREEN.w, HEADER_HEIGHT);
-            blend(canvas, &self.old, header, (Layer { x: 0, ..old }, new));
+            blend(canvas, &self.old, header, (Layer { x: 0, ..old }, title));
         }
         let ((_, from), (tile, to)) = flight?;
         Some((tile, self.on_way(motion, from, to)))
+    }
+
+    /// Comes out of the dark.
+    fn mix_plain(&self, canvas: &mut Canvas, motion: &mut Motion) {
+        let share = (motion.since(self.since, APPEARS) * 256.0) as u32;
+        let there = Layer { x: 0, share: 256 };
+        blend(canvas, &self.old, SCREEN, (there, Layer { x: 0, share }));
+    }
+
+    /// Mixes all but the line at the top.
+    fn mix_main(&self, canvas: &mut Canvas, motion: &mut Motion, (gone, come): (Layer, Layer)) {
+        let above = Area::new(0, MAIN.y, SCREEN.w, TRAY.y - MAIN.y);
+        let nothing = Layer { x: 0, share: 0 };
+        match self.trays {
+            (false, false) => blend(canvas, &self.old, MAIN, (gone, come)),
+            (true, true) => blend(canvas, &self.old, above, (gone, come)),
+            (false, true) => {
+                let tray = canvas.pixels().to_vec();
+                canvas.fill(TRAY, BACKGROUND, SOLID);
+                blend(canvas, &self.old, MAIN, (gone, come));
+                let far = Curve::Swift.at(motion.since(self.since, RISES));
+                put_tray(canvas, &tray, 1.0 - far);
+            }
+            (true, false) => {
+                blend(canvas, &self.old, above, (gone, come));
+                blend(canvas, &self.old, TRAY, (nothing, come));
+                let far = Curve::In.at(motion.since(self.since, SINKS));
+                put_tray(canvas, &self.old, far);
+            }
+        }
     }
 
     /// Where the box art is by now.
@@ -268,16 +344,20 @@ mod tests {
     }
 
     #[test]
-    fn going_back_comes_from_the_left_and_search_does_not_move() {
-        let name = |depth, is_search| Name {
+    fn going_back_comes_from_the_left_and_a_keyboard_does_not_move() {
+        let name = |depth, keyboard| Name {
             depth,
             title: String::new(),
-            is_search,
+            keyboard,
         };
-        let (home, console) = (name(1, false), name(2, false));
+        let (home, console) = (name(1, Keyboard::None), name(2, Keyboard::None));
         assert_eq!(home.way_to(&console, Side::Left), ASIDE);
         assert_eq!(console.way_to(&home, Side::Right), -ASIDE);
         assert_eq!(console.way_to(&console, Side::Left), -ASIDE);
-        assert_eq!(home.way_to(&name(2, true), Side::Right), 0);
+        let search = name(2, Keyboard::Search);
+        assert_eq!(home.way_to(&search, Side::Right), 0);
+        let (first, second) = (name(4, Keyboard::Tray), name(5, Keyboard::Tray));
+        assert_eq!(console.way_to(&first, Side::Right), 0);
+        assert_eq!(first.way_to(&second, Side::Right), ASIDE);
     }
 }

@@ -23,9 +23,11 @@ mod search;
 mod settings;
 mod storage;
 mod try_out;
+mod typing;
 mod unpacking;
 mod versions;
 pub mod view;
+mod wifi;
 mod world;
 
 pub use console::ACROSS as GAMES_ACROSS;
@@ -63,6 +65,10 @@ pub(crate) enum Screen {
     Leaving(make_room::LeavingPage),
     Settings(settings::SettingsPage),
     Languages(languages::LanguagesPage),
+    Wifi(wifi::WifiPage),
+    Typing(typing::TypingPage),
+    WifiFailed(wifi::FailedPage),
+    ForgetWifi(wifi::ForgetPage),
 }
 
 impl Screen {
@@ -84,6 +90,10 @@ impl Screen {
             Self::Leaving(screen) => screen.press(key, world),
             Self::Settings(screen) => screen.press(key, world),
             Self::Languages(screen) => screen.press(key, world),
+            Self::Wifi(screen) => screen.press(key, world),
+            Self::Typing(screen) => screen.press(key, world),
+            Self::WifiFailed(screen) => screen.press(key, world),
+            Self::ForgetWifi(screen) => screen.press(key, world),
         }
     }
 
@@ -105,6 +115,10 @@ impl Screen {
             Self::Leaving(screen) => screen.page(world),
             Self::Settings(screen) => screen.page(world),
             Self::Languages(screen) => screen.page(world),
+            Self::Wifi(screen) => screen.page(world),
+            Self::Typing(screen) => screen.page(world),
+            Self::WifiFailed(screen) => screen.page(world),
+            Self::ForgetWifi(screen) => screen.page(world),
         }
     }
 
@@ -126,7 +140,11 @@ impl Screen {
             | Self::Room(_)
             | Self::Leaving(_)
             | Self::Settings(_)
-            | Self::Languages(_) => String::new(),
+            | Self::Languages(_)
+            | Self::Wifi(_)
+            | Self::Typing(_)
+            | Self::WifiFailed(_)
+            | Self::ForgetWifi(_) => String::new(),
         }
     }
 
@@ -224,6 +242,13 @@ impl Menus {
         !self.world.jobs.is_empty()
     }
 
+    /// Whether changes to Wi-Fi can be seen, now or on the way back.
+    #[must_use]
+    pub fn watches_wifi(&self) -> bool {
+        let mut screens = self.screens.iter();
+        screens.any(|screen| matches!(screen, Screen::Settings(_)))
+    }
+
     /// Everything the menus want done since the last time.
     pub fn take_requests(&mut self) -> Vec<Request> {
         self.world.take_requests()
@@ -310,6 +335,12 @@ impl Menus {
                 }
                 self.screens.extend(above.map(|screen| *screen));
             }
+            Step::ToWifi(name) => {
+                self.return_to(|screen| matches!(screen, Screen::Wifi(_)));
+                if let Some(Screen::Wifi(page)) = self.screens.last_mut() {
+                    page.go_to(name);
+                }
+            }
             Step::ToSettings => self.return_to(|screen| matches!(screen, Screen::Settings(_))),
         }
         self.arrive();
@@ -360,6 +391,7 @@ impl Menus {
             Event::Checked(check, copy) => world.checked(check, copy),
             Event::Drive(state) => world.drive = state,
             Event::Battery(level) => world.battery = level,
+            Event::Wifi(news) => world.wifi.hear(news),
         }
     }
 
@@ -557,7 +589,7 @@ mod tests {
             let mut requests = menus.requests.iter();
             requests.any(|request| matches!(request, Request::SaveSettings(_)))
         };
-        assert!(writes(menus.press("Y A")));
+        assert!(writes(menus.press("Y DOWN A")));
         menus.menus.handle(Event::Settings(None));
         assert!(!writes(menus.press("A")));
         let text = "setting\tcovers\t0\n";

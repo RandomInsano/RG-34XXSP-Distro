@@ -6,6 +6,7 @@ use super::languages::LanguagesPage;
 use super::make_room::{Purpose, RoomPage, SHARES, set_share};
 use super::page::{Cursor, Page, Pressed, Step, hints};
 use super::view::{Body, ListRow, Row, RowsView};
+use super::wifi::WifiPage;
 use super::world::World;
 use crate::key::Key;
 use crate::settings::preferences::{PreferredRevision, Region, RestAfter};
@@ -13,6 +14,7 @@ use crate::text;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Setting {
+    Wifi,
     Covers,
     Rest,
     Languages,
@@ -25,8 +27,9 @@ enum Setting {
     Problems,
 }
 
-const SETTINGS: [(Setting, &str, &str); 10] = [
-    (Setting::Covers, "System", "Download box art over Wi-Fi"),
+const SETTINGS: [(Setting, &str, &str); 11] = [
+    (Setting::Wifi, "System", "Wi-Fi"),
+    (Setting::Covers, "", "Download box art over Wi-Fi"),
     (Setting::Rest, "", "Rest the screen after"),
     (Setting::Languages, "", "Languages I read"),
     (Setting::Space, "", "Space for unpacked games"),
@@ -61,7 +64,10 @@ impl SettingsPage {
             Some((Setting::Languages, ..)) if key == Key::A => {
                 Step::open(Screen::Languages(LanguagesPage::new(world)))
             }
-            Some((Setting::Languages, ..)) | None => Step::Stay,
+            Some((Setting::Wifi, ..)) if key == Key::A => {
+                Step::open(Screen::Wifi(WifiPage::new(world)))
+            }
+            Some((Setting::Languages | Setting::Wifi, ..)) | None => Step::Stay,
             Some((Setting::Space, ..)) => change_space(world, direction),
             Some((setting, ..)) => {
                 change(*setting, direction, world);
@@ -78,7 +84,7 @@ impl SettingsPage {
         };
         let focus = self.cursor.within(SETTINGS.len());
         let effect = match SETTINGS.get(focus) {
-            Some((Setting::Languages, ..)) => "Open",
+            Some((Setting::Languages | Setting::Wifi, ..)) => "Open",
             Some(_) | None => "Change",
         };
         Page {
@@ -97,6 +103,7 @@ impl SettingsPage {
 fn value(setting: Setting, world: &World) -> String {
     let preferences = &world.preferences;
     let is_on = match setting {
+        Setting::Wifi => return world.wifi.summary(),
         Setting::Languages => return language_names(&preferences.languages, ", "),
         Setting::Space => {
             let space = world.storage.space;
@@ -124,7 +131,7 @@ fn value(setting: Setting, world: &World) -> String {
 fn change(setting: Setting, direction: Direction, world: &mut World) {
     world.prefer(|preferences| {
         let is_on = match setting {
-            Setting::Languages | Setting::Space => return,
+            Setting::Wifi | Setting::Languages | Setting::Space => return,
             Setting::Rest => {
                 preferences.rest_after = next(&RestAfter::ALL, &preferences.rest_after, direction);
                 return;

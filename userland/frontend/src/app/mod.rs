@@ -25,6 +25,7 @@ mod storage_tool;
 mod unpack;
 #[cfg(any(target_os = "linux", test))]
 mod watch;
+mod wifi;
 
 use crate::draw::canvas::Canvas;
 use crate::draw::picture::Picture;
@@ -41,6 +42,7 @@ use crate::player::session::{Left, Saved};
 use crate::power::Off;
 use crate::setup::Setup;
 use errands::{Errand, Errands};
+use wifi::{Audience, WifiThread};
 
 /// Something for the main loop.
 #[derive(Debug)]
@@ -101,6 +103,7 @@ struct App {
     menus: Menus,
     messages: Receiver<Message>,
     errands: Errands,
+    wifi: WifiThread,
     canvas: Canvas,
     painter: Painter,
     /// Since the start of the program.
@@ -171,6 +174,7 @@ impl App {
             checked: None,
             is_checking: false,
             errands: Errands::start(&setup, sender.clone()),
+            wifi: WifiThread::start(&setup, sender.clone()),
             #[cfg(target_os = "linux")]
             sender,
             idle: Idle::new(menus.rest_after()),
@@ -221,7 +225,10 @@ impl App {
     fn look_after_itself(&mut self, display: &mut dyn Display) -> io::Result<()> {
         self.idle.rest_after(self.menus.rest_after(), self.now);
         match self.idle.take_due(self.now) {
-            Some(Due::Rest) => self.menus.rest(),
+            Some(Due::Rest) => {
+                self.menus.rest();
+                self.wifi.watch(Audience::Gone);
+            }
             Some(Due::Sleep) if display.may_sleep() && !self.menus.is_unpacking() => {
                 return self.put_away(Off::Sleep, "", display);
             }
@@ -249,6 +256,7 @@ impl App {
             match request {
                 Request::Play(order) => return self.play(&order, display),
                 Request::Off(off) => return self.put_away(off, "", display),
+                Request::Wifi(number, wish) => self.wifi.send(number, wish),
                 request @ (Request::Unpack(_)
                 | Request::Stop(_)
                 | Request::Remove { .. }
@@ -258,6 +266,11 @@ impl App {
                 | Request::DeleteSave(_)) => self.errands.send(Errand::Do(request)),
             }
         }
+        self.wifi.watch(if self.menus.watches_wifi() {
+            Audience::There
+        } else {
+            Audience::Gone
+        });
         Ok(())
     }
 

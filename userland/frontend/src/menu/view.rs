@@ -1,5 +1,6 @@
 //! What a screen shows, as plain data: the menus make it, `draw` paints it, and tests read it.
 
+use std::fmt;
 use std::path::PathBuf;
 
 use crate::copies::Finding;
@@ -90,6 +91,10 @@ pub enum Body {
     Rows(RowsView),
     /// Search.
     Search(SearchView),
+    /// The Wi-Fi networks.
+    Networks(NetworksView),
+    /// A keyboard.
+    Typing(TypingView),
     /// Only a text.
     Text(String),
 }
@@ -371,4 +376,111 @@ pub struct SearchView {
     pub found: Vec<Row>,
     /// Said when there are none.
     pub note: &'static str,
+}
+
+/// How it stands with a Wi-Fi network.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NetworkState {
+    /// It is in use.
+    Connected,
+    /// It is about to be.
+    Connecting,
+    /// Joining it went wrong.
+    Trouble,
+    /// None of these.
+    Other,
+}
+
+/// What is heard of a network.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Signal {
+    /// How strong it is, from 1 to 4.
+    pub bars: u8,
+    /// Whether it has a password.
+    pub is_locked: bool,
+}
+
+/// A Wi-Fi network in the list.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct NetworkRow {
+    /// Its name, and how it stands with it.
+    pub row: Row,
+    /// The same for the colours.
+    pub state: NetworkState,
+    /// None for the row that leads to a network that hides.
+    pub signal: Option<Signal>,
+}
+
+/// What there is to see of the Wi-Fi networks.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NetworksShown {
+    /// The list.
+    All,
+    /// None yet.
+    Looking,
+    /// Wi-Fi is off.
+    Off,
+    /// Wi-Fi does not work.
+    Missing,
+}
+
+/// The Wi-Fi networks.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct NetworksView {
+    /// Whether there is a list.
+    pub shown: NetworksShown,
+    /// The list. Empty without one.
+    pub rows: Vec<NetworkRow>,
+    /// The row the buttons act on.
+    pub focus: usize,
+}
+
+/// What is on the keys.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Layer {
+    /// Small letters.
+    Small,
+    /// Capital letters.
+    Capitals,
+    /// Signs.
+    Symbols,
+}
+
+impl Layer {
+    /// The rows of keys above the wide ones.
+    #[must_use]
+    pub const fn keys(self) -> [&'static str; 4] {
+        match self {
+            Self::Small => ["1234567890", "qwertyuiop", "asdfghjkl-", "zxcvbnm._@"],
+            Self::Capitals => ["1234567890", "QWERTYUIOP", "ASDFGHJKL-", "ZXCVBNM._@"],
+            Self::Symbols => ["1234567890", "!@#$%^&*()", "`~+={}[]|\\", ":;\"'<>,.?/"],
+        }
+    }
+}
+
+/// A text that is being typed.
+#[derive(Clone, PartialEq, Eq)]
+pub struct TypingView {
+    /// What was typed so far.
+    pub text: String,
+    /// Said about it.
+    pub note: &'static str,
+    /// Whether the note is bad news.
+    pub is_wrong: bool,
+    /// What is on the keys.
+    pub layer: Layer,
+    /// The row and column of the key the buttons act on. Below the letters are five wide keys.
+    pub focus: (usize, usize),
+    /// What the last key does.
+    pub send: &'static str,
+    /// Whether it does that now.
+    pub can_send: bool,
+}
+
+/// The text may be a password.
+impl fmt::Debug for TypingView {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let mut view = formatter.debug_struct("TypingView");
+        view.field("focus", &self.focus).finish_non_exhaustive()
+    }
 }

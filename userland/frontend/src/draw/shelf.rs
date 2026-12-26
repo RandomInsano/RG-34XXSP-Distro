@@ -82,8 +82,12 @@ fn wanted(view: &View) -> Vec<Art> {
         }
         Body::Game(view) => covers(std::slice::from_ref(&view.tile)),
         Body::Saves(view) => view.picture.iter().cloned().map(Art::Save).collect(),
-        Body::Versions(_) | Body::Ask(_) | Body::Rows(_) | Body::Search(_) | Body::Text(_) => {
-            Vec::new()
-        }
+        Body::Versions(_)
+        | Body::Ask(_)
+        | Body::Rows(_)
+        | Body::Search(_)
+        | Body::Networks(_)
+        | Body::Typing(_)
+        | Body::Text(_) => Vec::new(),
     }
 }

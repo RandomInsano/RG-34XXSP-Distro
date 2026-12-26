@@ -5,11 +5,13 @@ mod console;
 mod game;
 mod home;
 mod list;
+mod networks;
 mod rows;
 pub mod saves;
 mod search;
 mod tile;
 mod turn;
+mod typing;
 mod versions;
 
 use std::time::Duration;
@@ -209,6 +211,8 @@ impl Painter {
             Body::Saves(view) => tools.saves(view),
             Body::Rows(view) => tools.rows(view),
             Body::Search(view) => tools.search(view),
+            Body::Networks(view) => tools.networks(view),
+            Body::Typing(view) => tools.typing(view),
             Body::Text(text) => tools.words(text),
         }
         None
@@ -265,7 +269,8 @@ fn header(canvas: &mut Canvas, header: &Header, fresh: f32) {
 mod tests {
     use super::*;
     use crate::menu::view::{
-        GameView, HomeFocus, HomeView, ListRow, Row, RowsView, SearchFocus, SearchView, Side, Tile,
+        GameView, HomeFocus, HomeView, Layer, ListRow, NetworkRow, NetworkState, NetworksShown,
+        NetworksView, Row, RowsView, SearchFocus, SearchView, Side, Signal, Tile, TypingView,
         VersionsView,
     };
 
@@ -385,6 +390,7 @@ mod tests {
             (2, home.clone()),
             (3, game),
             (2, home),
+            (3, networks()),
         ];
         for (number, (depth, body)) in screens.into_iter().enumerate() {
             let screen = View {
@@ -403,6 +409,53 @@ mod tests {
             let due = painter.paint(&mut canvas, &screen, &Shelf::default(), end);
             assert_eq!(due, Some(Duration::from_millis(start + 500)), "{number}");
             still_like(&painter).paint(&mut still, &screen, &Shelf::default(), Duration::ZERO);
+            assert!(canvas.pixels() == still.pixels(), "{number}");
+        }
+    }
+
+    fn networks() -> Body {
+        let row = |name: &str, state| NetworkRow {
+            row: Row::new(name, "Value"),
+            state,
+            signal: Some(Signal {
+                bars: 2,
+                is_locked: true,
+            }),
+        };
+        Body::Networks(NetworksView {
+            shown: NetworksShown::All,
+            rows: vec![
+                row("A", NetworkState::Connected),
+                row("B", NetworkState::Trouble),
+            ],
+            focus: 1,
+        })
+    }
+
+    #[test]
+    fn a_keyboard_comes_from_below_and_goes_there() {
+        let typing = Body::Typing(TypingView {
+            text: "abc".to_owned(),
+            note: "A note",
+            is_wrong: true,
+            layer: Layer::Small,
+            focus: (4, 2),
+            send: "Join",
+            can_send: false,
+        });
+        let (networks, typing) = (view("1", networks()), view("2", typing));
+        let typing = View { depth: 2, ..typing };
+        let mut painter = Painter::new(Pace::Moving);
+        let (mut canvas, mut still) = (Canvas::default(), Canvas::default());
+        // The cursor is seen at every full turn of its blinking.
+        for (number, screen) in [(0, &networks), (1, &typing), (2, &networks)] {
+            let start = number * 2200;
+            painter.touch(Duration::from_millis(start));
+            for later in [0, 90, 2200 - 1700] {
+                picture(&mut painter, &mut canvas, screen, start + later);
+            }
+            picture(&mut painter, &mut still, screen, start + 90);
+            still_like(&painter).paint(&mut still, screen, &Shelf::default(), Duration::ZERO);
             assert!(canvas.pixels() == still.pixels(), "{number}");
         }
     }

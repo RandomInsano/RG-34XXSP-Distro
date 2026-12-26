@@ -9,8 +9,8 @@ use super::Menus;
 use super::request::{Contents, Event, JobId, Request, Storage, Task, Trouble, Unpacking};
 use super::room::Space;
 use super::view::{
-    Body, ConsoleFocus, ConsoleView, GameView, HomeFocus, HomeView, Row, SearchFocus, SearchView,
-    Tile, View,
+    Body, ConsoleFocus, ConsoleView, GameView, HomeFocus, HomeView, NetworksView, Row, SearchFocus,
+    SearchView, Tile, TypingView, View,
 };
 use crate::key::Key;
 use crate::library::build::build;
@@ -174,9 +174,10 @@ impl TryOut {
                     let emulator = order.emulator.id;
                     format!("play {} disc {} {emulator}{state}", order.game, order.disc)
                 }
-                Request::LookAtStorage(_) | Request::SaveSettings(_) | Request::Off(_) => {
-                    return None;
-                }
+                Request::LookAtStorage(_)
+                | Request::SaveSettings(_)
+                | Request::Wifi(..)
+                | Request::Off(_) => return None,
             })
         });
         texts.collect()
@@ -268,6 +269,8 @@ fn write_body(text: &mut String, body: &Body) {
             writeln!(text, "{}", view.note).unwrap();
         }
         Body::Search(view) => write_search(text, view),
+        Body::Networks(view) => write_networks(text, view),
+        Body::Typing(view) => write_typing(text, view),
         Body::Text(words) => writeln!(text, "{words}").unwrap(),
     }
 }
@@ -313,4 +316,15 @@ fn write_search(text: &mut String, view: &SearchView) {
     };
     writeln!(text, "“{}” {:?} {}", view.query, view.focus, view.note).unwrap();
     write_rows(text, view.found.iter(), found);
+}
+
+fn write_networks(text: &mut String, view: &NetworksView) {
+    let rows = view.rows.iter().map(|network| &network.row);
+    write_rows(text, rows, Some(view.focus));
+    writeln!(text, "{:?}", view.shown).unwrap();
+}
+
+fn write_typing(text: &mut String, view: &TypingView) {
+    writeln!(text, "“{}” {}", view.text, view.note).unwrap();
+    writeln!(text, "{:?} {}", view.focus, view.send).unwrap();
 }

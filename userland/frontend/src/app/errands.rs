@@ -258,6 +258,8 @@ impl Keeper {
                 disc: Some(disc),
             } => say(self.remove_disc(&game, disc), "cannot remove a disc"),
             Request::SetShare(share) => self.tool.set_share(share),
+            // Another thread's.
+            Request::Wifi(..) => {}
             Request::LookAtStorage(number) => {
                 self.tell(Event::Storage(Box::new(self.storage(number))));
             }

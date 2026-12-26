@@ -39,7 +39,7 @@ const FLASHED: Pixel = colour(0xe3_ee_ff);
 const SHAKE: Duration = ms(320);
 const SHAKEN: [f32; 6] = [0.0, -7.0, 6.0, -4.0, 3.0, 0.0];
 /// What moves slowly needs fewer pictures.
-const SLOW_STEP: Duration = ms(50);
+pub(super) const SLOW_STEP: Duration = ms(50);
 
 /// Whether things move at all.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -116,6 +116,8 @@ pub(super) enum Track {
     Row(String, usize),
     /// How much of a panel is on the screen.
     Panel,
+    /// The cursor behind a text.
+    Caret,
     /// How full a bar is.
     Bar,
     Unpacked(GameId),
@@ -137,6 +139,10 @@ pub(super) enum Topic {
     Ready,
     Copy,
     About,
+    Networks,
+    /// A signal that sweeps while something goes on.
+    Fan(usize),
+    Layer,
 }
 
 /// The part of a screen with the highlight. It only travels within one.

@@ -97,6 +97,43 @@ def make_storage_tool():
     os.chmod(TOP + "/rg-cache", 0o755)
 
 
+def make_wifi_tool():
+    """rg-wifi with pretend networks. One takes only a longer password, one never answers, and one hides."""
+    heard = [("Maple House", -40, "WPA2-PSK-CCMP"), ("Maple House", -80, "WPA2-PSK-CCMP"), ("Maple House 5G", -60, "WPA2-PSK+SAE-CCMP"),
+             ("Corner Cafe", -62, ""), ("NETGEAR47", -70, "WPA2-PSK-CCMP"), ("Upstairs", -75, "WPA2-PSK-CCMP"),
+             ("Cedar 12", -85, "WPA2-PSK-CCMP"), ("Office", -50, "WPA2-EAP-CCMP"), ("\\x00\\x00", -50, "")]
+    lines = [f"02:00:00:00:00:{place:02}\t2412\t{level}\t[{kind}][ESS]\t{name}" for place, (name, level, kind) in enumerate(heard)]
+    write(TOP + "/wifi/heard", ("\n".join(lines) + "\n").encode())
+    os.makedirs(TOP + "/wifi/saved")
+    script = f"""#!/bin/sh
+cd '{TOP}/wifi'
+echo "$*" >> asked
+case $1 in
+on) rm -f off ;;
+off) rm -f now; touch off ;;
+hear) cat heard ;;
+state)
+    [ -e off ] && echo "radio off" || echo "radio on"
+    for name in $(ls saved); do echo "saved $name"; done
+    [ -e refused ] && echo refused
+    [ ! -e now ] || printf 'wpa_state COMPLETED\nip_address 10.0.0.2\nssid %s\n' "$(cat now)" ;;
+try)
+    IFS= read -r password; rm -f now refused; echo "$password" > password
+    case $2 in
+    {b"Maple House".hex()}) [ ${{#password}} = 9 ] && echo "Maple House" > now || touch refused ;;
+    {b"Cedar 12".hex()}) ;;
+    *) echo "$2" | sed 's/../\\\\x&/g' > now ;;
+    esac
+    echo "$2" > trying ;;
+keep) mv trying "saved/$(cat trying)" ;;
+drop) rm -f refused trying ;;
+lose) rm -f "saved/$2" now ;;
+esac
+"""
+    write(TOP + "/rg-wifi", script.encode())
+    os.chmod(TOP + "/rg-wifi", 0o755)
+
+
 def build():
     """The built program, in a folder like the one on the handheld."""
     command = ["cargo", "build", "--profile", "quick", "--locked", "--quiet", "--bins", "--example", "test-emulator"]
@@ -132,7 +169,7 @@ exec cat '{web}'"${{address##*/}}" 2>/dev/null
 def start(script, battery=72, **more):
     """Buttons by their names; other commands as `wait=500` or `hold=UP=500`."""
     commands = [word.replace("=", " ") if "=" in word or word == "settle" else f"key {word}" for word in script.split()]
-    environment = dict(os.environ, RG_GAMES=GAMES, RG_ROOT=ROOT, RG_SHOTS=SHOTS, RG_CACHE=TOP + "/rg-cache", RG_LISTS=TOP + "/lists",
+    environment = dict(os.environ, RG_GAMES=GAMES, RG_ROOT=ROOT, RG_SHOTS=SHOTS, RG_CACHE=TOP + "/rg-cache", RG_WIFI=TOP + "/rg-wifi", RG_LISTS=TOP + "/lists",
                        RG_BATTERY=str(battery), RG_NOW=str(NOW), TZ="UTC", **more)
     process = subprocess.Popen([ROOT + "/frontend"], stdin=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=environment)
     process.stdin.write("\n".join(commands) + "\n")
@@ -191,7 +228,7 @@ def names():
 
 def looking_around():
     check("starts and stops", run("shot=01-home DOWN shot=02-home-down X shot=03-storage-empty B Y shot=04-settings "
-                                  "DOWN DOWN DOWN DOWN DOWN DOWN DOWN shot=05-settings-end"))
+                                  "DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN shot=05-settings-end"))
     library = read("/roms/.library")
     is_right = library.startswith("library 1\n") and "Test Card (U) (V1.1) [!].gb" in library
     check("the library is remembered", is_right and "read me" not in library and "._" not in library, library[:400])
@@ -285,7 +322,7 @@ def left_alone():
     run("wait=60000 wait=60000 shot=135-resting-battery-low", battery=15)
     run("A A A hold=RIGHT=200" + 3 * minute + " shot=136-played-is-not-alone MENU" + 2 * minute
         + " shot=137-paused-rests R1 POWER shot=143-paused-still-rests DOWN shot=138-still-paused" + 10 * minute + " settle shot=139-paused-slept DOWN DOWN DOWN DOWN A")
-    run("Y DOWN LEFT shot=140-never-rests" + 9 * minute + " shot=141-never-rested RIGHT")
+    run("Y DOWN DOWN LEFT shot=140-never-rests" + 9 * minute + " shot=141-never-rested RIGHT")
     check("when the screen rests can be set", "setting\trest-minutes\t2\n" in settings(), settings())
 
 
@@ -354,7 +391,7 @@ def failures_to_unpack():
 def storage_and_settings():
     run("X shot=70-storage X shot=71-remove DOWN A shot=72-removed settle B shot=73-home")
     check("a removed game is gone", "snes/Evil" not in unpacked(), unpacked())
-    run("Y shot=80-settings DOWN DOWN DOWN RIGHT shot=81-more-space settle")
+    run("Y shot=80-settings DOWN DOWN DOWN DOWN RIGHT shot=81-more-space settle")
     with open(TOP + "/share") as file:
         check("the share of the card can be set", file.read().strip() == "4", os.listdir(TOP))
     run("DOWN DOWN A Y shot=82-languages X shot=83-all-languages B shot=84-all-games")
@@ -372,8 +409,30 @@ def box_art():
     check("box art comes from the internet, damaged pictures do not", is_right, os.listdir(GAMES + "/covers/snes"))
     check("only what is missing is asked for", not any("Beetle" in name or "Europe" in name for name in asked), asked)
     os.remove(TOP + "/asked")
-    run("Y UP A settle", RG_WGET=TOP + "/wget", expected="box art")
+    run("Y DOWN A settle", RG_WGET=TOP + "/wget", expected="box art")
     check("the setting", "setting\tcovers\t0" in settings(), settings())
+
+
+def wifi():
+    saved = lambda: sorted(bytes.fromhex(name).decode() for name in os.listdir(TOP + "/wifi/saved"))
+    eight = " A A A A A A A A "
+    run("Y settle shot=150-wifi-not-connected A shot=151-wifi-looking settle shot=152-wifi-networks A shot=153-wifi-password"
+        + eight + "L1 shot=154-wifi-capitals START shot=155-wifi-connecting settle shot=156-wifi-refused A "
+        "shot=157-wifi-wrong-password A START settle shot=158-wifi-connected B shot=159-wifi-in-settings")
+    with open(TOP + "/wifi/password") as file:
+        password = file.read()
+    check("a network is joined and kept", saved() == ["Maple House"] and password == "g" * 9 + "\n", (saved(), password))
+    run("Y A settle UP DOWN DOWN DOWN DOWN DOWN A" + eight + "R1 shot=160-wifi-symbols START settle shot=161-wifi-failed A "
+        "shot=162-wifi-could-not-connect B DOWN A shot=163-wifi-other-network A A START shot=164-wifi-perhaps-a-password START "
+        "settle shot=165-wifi-hidden-network")
+    check("a hidden network is joined and one that does not answer is not kept", saved() == ["Maple House", "gg"], saved())
+    run("Y A settle Y shot=166-wifi-forget DOWN A settle shot=167-wifi-forgotten X settle shot=168-wifi-off B shot=169-wifi-off-in-settings")
+    is_right = len(saved()) == 1 and os.path.exists(TOP + "/wifi/off")
+    check("a network can be forgotten, and Wi-Fi turned off", is_right, saved())
+    run("Y settle A X settle B B settle")
+    with open(TOP + "/wifi/asked") as file:
+        asked = file.read().split("\n")
+    check("nothing is asked once nobody looks", asked[-2] == "leave" and not os.path.exists(TOP + "/wifi/off"), asked[-9:])
 
 
 def games_that_are_gone():
@@ -397,9 +456,10 @@ def main():
     build()
     make_games()
     make_storage_tool()
+    make_wifi_tool()
     for part in (names, looking_around, a_zip, versions, emulators, playing, switching_off, power_menu, left_alone, known_copies,
                  games_that_do_not_start, discs, making_room, failures_to_unpack,
-                 storage_and_settings, box_art, power_menu_while_unpacking, games_that_are_gone, screens):
+                 storage_and_settings, wifi, box_art, power_menu_while_unpacking, games_that_are_gone, screens):
         part()
     print("screenshots are in", SHOTS)
     sys.exit(bool(failures))

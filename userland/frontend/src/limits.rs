@@ -32,6 +32,12 @@ pub const EMULATOR_MEMORY_MAX_SIZE: usize = 16 * 1024 * 1024;
 /// The longest tag in a game's name that is still read as one, in bytes with its brackets.
 pub const NAME_TAG_MAX_LENGTH: usize = 47;
 
+/// The longest name of a Wi-Fi network, in bytes: the most there can be.
+pub const NETWORK_NAME_MAX_LENGTH: usize = 32;
+
+/// The most Wi-Fi networks that are listed.
+pub const NETWORKS_MAX: usize = 64;
+
 /// The highest number a disc can have.
 pub const DISC_MAX_NUMBER: u8 = 30;
 

@@ -45,7 +45,11 @@ fn kept(screen: &Screen) -> Option<String> {
         | Screen::Remove(_)
         | Screen::Room(_)
         | Screen::Leaving(_)
-        | Screen::Languages(_) => None,
+        | Screen::Languages(_)
+        | Screen::Wifi(_)
+        | Screen::Typing(_)
+        | Screen::WifiFailed(_)
+        | Screen::ForgetWifi(_) => None,
     }
 }
 

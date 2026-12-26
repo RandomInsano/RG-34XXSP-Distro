@@ -270,8 +270,8 @@ impl App {
     ) -> io::Result<()> {
         match message {
             // A button that wakes the screen does nothing else, also when it is held.
-            Message::Button(_, Action::Pressed) if self.idle.is_resting() => {
-                self.wake(screen);
+            Message::Button(key, Action::Pressed) if self.idle.is_resting() => {
+                self.press(key, screen)?;
             }
             Message::Button(key, action) => {
                 held.change(key, action);

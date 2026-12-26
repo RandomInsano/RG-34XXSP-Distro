@@ -78,9 +78,9 @@ Each step is one or more commits that pass `ci/check-all.sh`.
 8. **Box art.** Built. From a Mac, real pictures came for 6 of 8 well-known games; the handheld's own Wi-Fi was not tried.
    Downloads on another thread. Pictures are decoded in a separate program without root rights, as before.
    *Done when* covers appear, and a damaged or oversized picture does no harm.
-9. **System screens.** From the same design: Wi-Fi networks and passwords, date and time, time zone, brightness, and the
-   volume and brightness shown over a game. They need
-   new commands in the distribution (`rg-wifi` keeps one network, and there are no time zones yet).
+9. **System screens.** From the same design. Wi-Fi networks and passwords are built, and `rg-wifi` keeps several networks;
+   joining one from the menus was not tried on the handheld. Still to do: date and time, time zone, brightness, and the volume
+   and brightness shown over a game. They need new commands in the distribution (there are no time zones yet).
 
 The menus are usable from step 7. Steps 3 and 4 do not depend on step 2, so they can go on while the handheld is not
 at hand.

@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use super::super::area::Area;
 use super::super::colour::{BACKGROUND, BAR, CARD, DIM, FAINT, LIT, SOLID, TEXT, WHITE, tint};
-use super::super::motion::{Highlight, Part, Topic, pressed, seen};
+use super::super::motion::{Curve, Highlight, Part, Topic, Track, pressed, seen};
 use super::super::pixel::Pixel;
 use super::super::text::{Block, Style};
 use super::super::widgets::{Colours, MARGIN, PADDING, RADIUS, ROW_GAP};
@@ -33,7 +33,7 @@ const NAME: Block = Block {
 };
 
 const QUICK: Duration = Duration::from_millis(120);
-const FLASH: Duration = Duration::from_millis(180);
+pub(super) const FLASH: Duration = Duration::from_millis(180);
 const RESULTS: Duration = Duration::from_millis(160);
 /// The cursor is seen for the first part of this time, and then not.
 const BLINK: Duration = Duration::from_millis(1100);
@@ -68,7 +68,7 @@ const fn number((row, column): (usize, usize)) -> usize {
 
 impl Tools<'_> {
     pub(super) fn search(&mut self, view: &SearchView) {
-        self.field(&view.query);
+        self.field((FIELD, 12), &view.query);
         let (key, found) = match view.focus {
             SearchFocus::Key(row, column) => (Some((row, column)), None),
             SearchFocus::Found(place) => (None, Some(place)),
@@ -80,32 +80,35 @@ impl Tools<'_> {
         self.canvas.fill(RESULTS_AREA, BACKGROUND, opacity);
     }
 
-    fn field(&mut self, query: &str) {
-        self.canvas.rounded(FIELD, RADIUS, BAR);
+    /// What was typed, with the cursor. `inset` is how far the text is from the edges.
+    pub(super) fn field(&mut self, (field, inset): (Area, i32), query: &str) {
+        self.canvas.rounded(field, RADIUS, BAR);
         let style = Style::regular(22, TEXT);
         let width = self.canvas.text_width(style, query);
-        let room = FIELD.w - 24 - 6;
+        let room = field.w - 2 * inset - 6;
         // The end of a long text matters more than its start.
-        let x = FIELD.x + 12 + (room - width).min(0);
-        self.canvas
-            .clip(Area::new(FIELD.x + 12, FIELD.y, room, FIELD.h));
+        let left = field.x + inset;
+        let x = left + (room - width).min(0);
+        self.canvas.clip(Area::new(left, field.y, room, field.h));
         // A new letter rises to its place.
         let fresh = self.motion.fresh(Topic::Query, ("", query), QUICK);
         let is_longer = query.len() > self.motion.before(Topic::Query).len();
         let last = query.char_indices().next_back().map_or(0, |(at, _)| at);
         let (start, last) = query.split_at(if is_longer { last } else { query.len() });
-        self.canvas.text((x, FIELD.middle()), style, start);
+        self.canvas.text((x, field.middle()), style, start);
         let below = (10.0 * (1.0 - fresh)).round() as i32;
         let end = width - self.canvas.text_width(style, last);
         let style = style.with_colour(tint(BAR, TEXT, fresh));
         self.canvas
-            .text((x + end, FIELD.middle() + below), style, last);
+            .text((x + end, field.middle() + below), style, last);
         self.canvas.clip(MAIN);
-        self.cursor(x + width + 2);
+        let caret = (Duration::from_millis(90), Curve::Out);
+        let x = self.motion.slide(Track::Caret, x + width + 2, caret);
+        self.cursor(Area::new(x, field.y + (field.h - 26) / 2, 2, 26));
     }
 
     /// It blinks, but not while someone types.
-    fn cursor(&mut self, x: i32) {
+    fn cursor(&mut self, cursor: Area) {
         let since = self.motion.changed(Topic::Query).unwrap_or_default();
         if self.motion.moves() {
             let passed = self.motion.now().saturating_sub(since).as_millis() % BLINK.as_millis();
@@ -115,7 +118,6 @@ impl Tools<'_> {
             }
             self.motion.wake(LIT_FOR.saturating_sub(passed));
         }
-        let cursor = Area::new(x, FIELD.y + 10, 2, 26);
         self.canvas.fill(cursor, LIT, SOLID);
     }
 
@@ -144,7 +146,7 @@ impl Tools<'_> {
             let colour = highlight.ink(place, TEXT);
             match (letter, WIDE.get(key.1)) {
                 (Some(letter), _) => self.letter_key(letter, key_area(key), colour),
-                (None, Some(names)) => self.wide_key(*names, key_area(key), colour),
+                (None, Some(names)) => self.wide_key(*names, key_area(key), (colour, BAR)),
                 (None, None) => {}
             }
         }
@@ -157,17 +159,25 @@ impl Tools<'_> {
         self.canvas.text((x, area.middle()), style, &name);
     }
 
-    fn wide_key(&mut self, (name, button): (&str, &str), area: Area, colour: Pixel) {
+    /// A key with the button that does the same.
+    pub(super) fn wide_key(
+        &mut self,
+        (name, button): (&str, &str),
+        area: Area,
+        (colour, badge): (Pixel, Pixel),
+    ) {
         let style = Style::regular(18, colour);
+        let bold = Style::bold(14, WHITE);
+        let button_width = self.canvas.text_width(bold, button);
+        let badge_width = (button_width + 12).max(24);
         let width = self.canvas.text_width(style, name);
-        let x = area.x + (area.w - width - 8 - 24) / 2;
+        let x = area.x + (area.w - width - 8 - badge_width) / 2;
         self.canvas.text((x, area.middle()), style, name);
         let x = x + width + 8;
-        let circle = Area::new(x, area.middle() - 12, 24, 24);
-        self.canvas.rounded(circle, 12, BAR);
-        let style = Style::bold(14, WHITE);
-        let x = x + (24 - self.canvas.text_width(style, button)) / 2;
-        self.canvas.text((x, area.middle()), style, button);
+        let circle = Area::new(x, area.middle() - 12, badge_width, 24);
+        self.canvas.rounded(circle, 12, badge);
+        let x = x + (badge_width - button_width) / 2;
+        self.canvas.text((x, area.middle()), bold, button);
     }
 
     fn found(&mut self, view: &SearchView, focus: Option<usize>) {

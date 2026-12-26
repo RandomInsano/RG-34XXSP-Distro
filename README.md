@@ -55,7 +55,7 @@ Write the image to a spare SD card and put it in the first slot. The original ca
 - **Startup log:** `debug/startup-log/` holds a small initramfs that saves the kernel log and display state to `rg-log.txt` on the card's first partition. Copy it there as `rg-log.cpio.gz` and add `initrd /rg-log.cpio.gz` to each entry in `extlinux.conf`.
 - **Video decoder:** kept off the IOMMU, because on 7.4 that blacks out the display (patch 0036).
 - **Keys:** closing the lid sleeps, the volume keys change volume. Power opens a menu to sleep, hibernate or shut down; without the game menus it shuts down. Hibernating switches off too, but the next start goes back to where you were.
-- **Wi-Fi:** `rg-wifi scan`, then `rg-wifi join "Network name"`; it asks for the password (WPA2 or WPA3) and reconnects at every start. One network is saved, in plain text, in `/etc/wpa_supplicant.conf`, readable by root only. `rg-wifi forget` removes it. Power saving is switched off: with it on, the RTL8821CS stops passing data on 2.4 GHz after some seconds.
+- **Wi-Fi:** in the menus: Y, then Wi-Fi. Or over SSH: `rg-wifi scan`, then `rg-wifi join "Network name"`; it asks for the password (WPA2 or WPA3) and reconnects at every start. Every network that was joined is saved, in plain text, in `/etc/wifi`, readable by root only. `rg-wifi forget "Network name"` removes one, `rg-wifi forget` all of them. Power saving is switched off: with it on, the RTL8821CS stops passing data on 2.4 GHz after some seconds.
 - `rgctl input` prints button events, `rgctl rumble 500` tests the motor, `rgctl tone` plays left, right, then both speakers, `rgctl mixer` lists audio controls. The volume is remembered at shutdown.
 
 ## Update the handheld
@@ -67,7 +67,7 @@ This installs the files in `rootfs/overlay/` and the game menus without writing 
 
 ## Game menus
 
-**New, written again in Rust.** Games on the handheld have hardly been tried with it yet, and settings for Wi-Fi and the clock are still missing. The earlier version in C is in the git history, up to commit e413575.
+**New, written again in Rust.** Games on the handheld have hardly been tried with it yet, and settings for the clock are still missing. The earlier version in C is in the git history, up to commit e413575.
 
 It is the program for the built-in screen: pick a console, pick a game, play. It has 15 [libretro](https://www.libretro.com) emulators and runs Nintendo 64 games with the Mupen64Plus described below, if that is installed. It is not in an image unless you build it first.
 

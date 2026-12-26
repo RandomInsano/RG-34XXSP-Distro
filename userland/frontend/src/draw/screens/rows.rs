@@ -50,7 +50,7 @@ impl Tools<'_> {
     }
 
     /// A row that has just come fades in.
-    fn cover(&mut self, row: Area, arrived: Option<&f32>) {
+    pub(super) fn cover(&mut self, row: Area, arrived: Option<&f32>) {
         if let Some(far) = arrived.filter(|far| **far < 1.0) {
             let opacity = SOLID - seen(0.0, *far);
             self.canvas.fill(row, BACKGROUND, opacity);

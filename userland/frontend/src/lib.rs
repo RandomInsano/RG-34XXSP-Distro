@@ -41,3 +41,4 @@ pub mod sys;
 mod test_folder;
 pub mod text;
 pub mod timer;
+pub mod wifi;

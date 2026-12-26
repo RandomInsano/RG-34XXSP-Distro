@@ -10,6 +10,7 @@ use super::listing::{LastListing, Listing, Question};
 use super::request::{Check, Contents, DriveState, JobId, Order, Request, Storage, Trouble};
 use super::unpacking::Job;
 use super::view::{CopyView, Tile};
+use super::wifi::Wifi;
 use crate::consoles::{CONSOLES, Console, Emulator};
 use crate::copies::Finding;
 use crate::library::{Game, GameId, Initial, Library, Source, Version};
@@ -93,6 +94,7 @@ pub(crate) struct World {
     pub(crate) now: u64,
     pub(crate) requests: Vec<Request>,
     pub(crate) off: Option<Off>,
+    pub(crate) wifi: Wifi,
     /// The consoles with a list of known copies.
     pub(crate) lists: HashSet<String>,
     /// The one that is looked up now, and how much of it was read, in percent.
@@ -385,6 +387,9 @@ impl World {
             let changes = self.settings.take_changes();
             self.requests.extend(changes.map(Request::SaveSettings));
         }
+        let wishes = self.wifi.take_wishes().into_iter();
+        let wishes = wishes.map(|(number, wish)| Request::Wifi(number, wish));
+        self.requests.extend(wishes);
         self.requests.extend(self.off.take().map(Request::Off));
         std::mem::take(&mut self.requests)
     }

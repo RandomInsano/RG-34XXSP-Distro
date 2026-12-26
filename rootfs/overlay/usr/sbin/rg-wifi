@@ -1,69 +1,117 @@
 #!/bin/sh
-# rg-wifi scan | join NAME | status | forget | start | stop
-# One saved network, in /etc/wpa_supplicant.conf (readable by root only).
+# rg-wifi scan | join NAME | status | forget [NAME] | start | stop
+# Networks that were joined are kept in /etc/wifi (readable by root only), one file each, and joined again by themselves.
+#
+# For the menus, with names as hexadecimal numbers:
+#   on | off      also counts after a restart
+#   hear          what is on the air, as wpa_cli tells it
+#   state         one thing in each line
+#   try NAME      the password is a line on standard input; empty: none, or the one that is kept
+#   keep | drop   the end of trying: it worked, or it did not and the others are joined again
+#   lose NAME     forgets it
+#   leave         stops if there is nothing to join
 CONF=/etc/wpa_supplicant.conf
+KEPT=/etc/wifi
+OFF=/etc/wifi-off
+TRYING=/run/wifi-trying
 IF=wlan0
 CLI="wpa_cli -p /run/wpa_supplicant -i $IF"
+umask 077
 
 need_if() { [ -e /sys/class/net/$IF ] || { echo "no Wi-Fi device" >&2; exit 2; }; }
-write_conf() {	# stdin: network block or nothing
-	umask 077
-	{ echo "ctrl_interface=/run/wpa_supplicant"; echo "sae_pwe=2"; cat; } > $CONF.new && mv $CONF.new $CONF
+is_running() { pidof wpa_supplicant >/dev/null; }
+to_hex() { hexdump -v -e '1/1 "%02x"'; }
+has_kept() { [ -n "$(ls $KEPT 2>/dev/null)" ]; }
+# Before there could be several, the only one was in $CONF itself.
+migrate() {
+	[ -d $KEPT ] && return
+	mkdir -p $KEPT
+	old=$(sed -n 's/^ssid=\([0-9a-f]*\)$/\1/p' $CONF 2>/dev/null | head -n 1)
+	[ -z "$old" ] || sed -n '/^network=/,/^}/p' $CONF > $KEPT/"$old"
+}
+# All that are kept, and last the one being tried, which may replace one of them.
+write_conf() {
+	trying=$(ls $TRYING 2>/dev/null)
+	{
+		echo "ctrl_interface=/run/wpa_supplicant"; echo "sae_pwe=2"
+		for net in $KEPT/*; do
+			[ -f "$net" ] && [ "${net##*/}" != "$trying" ] && cat "$net"
+		done
+		[ -z "$trying" ] || cat "$TRYING/$trying"
+	} > $CONF.new && mv $CONF.new $CONF
+}
+# The number wpa_supplicant gave a network
+number_of() {
+	for id in $($CLI list_networks 2>/dev/null | sed -n 's/^\([0-9]*\)	.*/\1/p'); do
+		name=$($CLI get_network "$id" ssid)
+		case "$name" in
+		\"*\") name=${name#?}; name=$(printf %s "${name%?}" | to_hex) ;;
+		esac
+		[ "$name" = "$1" ] && echo "$id" && return
+	done
+}
+no_address() {
+	killall udhcpc 2>/dev/null
+	ip addr flush dev $IF 2>/dev/null
+}
+address() {
+	no_address
+	udhcpc -b -S -t 5 -T 2 -A 5 -i $IF -p /run/udhcpc.pid </dev/null >/dev/null 2>&1 9>&- &
 }
 stop() {
-	killall udhcpc wpa_supplicant 2>/dev/null
-	ip addr flush dev $IF 2>/dev/null
+	kill "$(cat /run/wifi-events.pid 2>/dev/null)" 2>/dev/null
+	killall wpa_supplicant 2>/dev/null
+	no_address
 	ip link set $IF down 2>/dev/null
+	# It takes a moment to go, and another one may be started right after this.
+	for i in 1 2 3 4 5 6 7 8 9 10; do is_running || break; usleep 100000; done
 }
 start() {
 	need_if
-	[ -f $CONF ] || write_conf < /dev/null
-	pidof wpa_supplicant >/dev/null && return 0
-	ip link set $IF up && wpa_supplicant -B -i $IF -D nl80211 -c $CONF >/run/log/wifi.log 2>&1 ||
+	is_running && return 0
+	write_conf
+	ip link set $IF up && wpa_supplicant -B -i $IF -D nl80211 -c $CONF >/run/log/wifi.log 2>&1 9>&- ||
 		{ echo "could not start Wi-Fi, see /run/log/wifi.log" >&2; return 1; }
 	# With power saving on, this chip stops passing data on 2.4 GHz after some
 	# seconds while still looking connected. Costs a little battery.
 	$CLI set ps 0 >/dev/null 2>&1
-	udhcpc -b -S -t 5 -T 2 -A 5 -i $IF -p /run/udhcpc.pid </dev/null >/dev/null 2>&1 &
+	# Calls this script with "wlan0 CONNECTED" and "wlan0 DISCONNECTED"
+	$CLI -B -P /run/wifi-events.pid -a /usr/sbin/rg-wifi >/dev/null 2>&1 9>&-
 }
+reload() { if is_running; then no_address; $CLI reconfigure >/dev/null; else start; fi; }
 status() {
 	need_if
 	$CLI status 2>/dev/null | grep -E '^(ssid|wpa_state|key_mgmt|freq|ip_address)=' || echo "not running"
 }
-
-case "$1" in
-start) start ;;
-stop) stop ;;
-status) status ;;
-forget) write_conf < /dev/null; [ -e /sys/class/net/$IF ] && { stop; start; } ;;
-scan)
-	start || exit 1
-	sleep 1; $CLI scan >/dev/null; sleep 5
+hear() {
+	$CLI scan >/dev/null; sleep 4
 	# The first scan after start-up is slower: wait for something to show up.
 	for i in 1 2 3 4 5; do
 		[ "$($CLI scan_results | wc -l)" -gt 1 ] && break
 		$CLI scan >/dev/null; sleep 2
 	done
-	$CLI scan_results | awk -F'\t' 'NR > 1 { printf "%4s dBm  %-10s %s\n", $3, ($4 ~ /SAE|PSK/ ? "password" : "open/other"), $5 }' ;;
-join)
-	[ -n "$2" ] || { echo "usage: rg-wifi join NAME" >&2; exit 64; }
-	trap 'stty echo 2>/dev/null' EXIT
-	trap 'exit 130' INT
-	printf 'Password (empty for an open network): '
-	IFS= read -r -s pw; echo
-	hex=$(printf %s "$2" | hexdump -v -e '1/1 "%02x"')
-	if [ -z "$pw" ]; then
-		write_conf <<-END
+	$CLI scan_results | sed 1d
+}
+# The password is in $pw, and empty for an open network.
+try() {
+	case "$1" in ''|*[!0-9a-f]*) echo "no name" >&2; exit 64 ;; esac
+	[ -z "$pw" ] || { [ ${#pw} -ge 8 ] && [ ${#pw} -le 63 ]; } ||
+		{ echo "a Wi-Fi password has 8 to 63 characters" >&2; exit 64; }
+	rm -rf $TRYING; mkdir -p $TRYING
+	if [ -z "$pw" ] && [ -f "$KEPT/$1" ]; then
+		cp "$KEPT/$1" $TRYING/
+	elif [ -z "$pw" ]; then
+		cat > "$TRYING/$1" <<-END
 			network={
-			ssid=$hex
+			ssid=$1
+			scan_ssid=1
 			key_mgmt=NONE
 			}
 		END
 	else
-		[ ${#pw} -ge 8 ] && [ ${#pw} -le 63 ] || { echo "a Wi-Fi password has 8 to 63 characters" >&2; exit 64; }
-		write_conf <<-END
+		cat > "$TRYING/$1" <<-END
 			network={
-			ssid=$hex
+			ssid=$1
 			scan_ssid=1
 			key_mgmt=WPA-PSK WPA-PSK-SHA256 SAE
 			ieee80211w=1
@@ -71,12 +119,88 @@ join)
 			}
 		END
 	fi
-	need_if; stop; sleep 1; start || exit 1
+	rm -f $OFF
+	write_conf
+	need_if
+	reload || exit 1
+	$CLI select_network "$(number_of "$1")" >/dev/null
+}
+is_refused() { $CLI list_networks 2>/dev/null | grep -q 'TEMP-DISABLED'; }
+is_joined() { $CLI status 2>/dev/null | grep -q '^wpa_state=COMPLETED' && ip -4 -o addr show $IF | grep -q inet; }
+keep() {
+	mv $TRYING/* $KEPT/ && rmdir $TRYING
+	write_conf
+	$CLI enable_network all >/dev/null
+}
+drop() {
+	[ -d $TRYING ] || return 0
+	rm -rf $TRYING
+	write_conf
+	! is_running || reload
+}
+lose() {
+	rm -f "$KEPT/$1" "$TRYING/$1"
+	rmdir $TRYING 2>/dev/null
+	write_conf
+	is_running || return 0
+	id=$(number_of "$1")
+	[ -z "$id" ] || $CLI remove_network "$id" >/dev/null
+}
+
+# What wpa_cli tells about the connection
+case "$1 $2" in
+"$IF CONNECTED") address; exit ;;
+"$IF DISCONNECTED") no_address; exit ;;
+esac
+
+# Only one at a time changes anything.
+case "$1" in
+state|status) ;;
+*) exec 9>/run/wifi.lock; flock 9 ;;
+esac
+migrate
+
+case "$1" in
+start) start ;;
+stop) stop ;;
+wanted) [ ! -e $OFF ] && has_kept ;;	# whether to start with the system
+on) rm -f $OFF; start ;;
+off) rm -rf $TRYING; touch $OFF; stop ;;
+hear) [ ! -e $OFF ] && start || exit 1; exec 9>&-; hear ;;
+state)
+	[ -e /sys/class/net/$IF ] || { echo "radio missing"; exit; }
+	[ -e $OFF ] && echo "radio off" || echo "radio on"
+	for net in $KEPT/*; do [ -f "$net" ] && echo "saved ${net##*/}"; done
+	[ -d $TRYING ] && is_refused && echo "refused"
+	$CLI status 2>/dev/null | sed -n -E 's/^(wpa_state|ip_address|ssid)=/\1 /p' ;;
+try) IFS= read -r pw; try "$2" ;;
+keep) keep ;;
+drop) drop ;;
+lose) lose "$2" ;;
+leave) has_kept || [ -d $TRYING ] || stop ;;
+status) status ;;
+forget)
+	if [ -n "$2" ]; then lose "$(printf %s "$2" | to_hex)"; exit; fi
+	rm -rf $KEPT/* $TRYING; write_conf; stop ;;
+scan)
+	rm -f $OFF
+	start || exit 1
+	exec 9>&-
+	hear | awk -F'\t' '{ printf "%4s dBm  %-10s %s\n", $3, ($4 ~ /SAE|PSK/ ? "password" : "open/other"), $5 }' ;;
+join)
+	[ -n "$2" ] || { echo "usage: rg-wifi join NAME" >&2; exit 64; }
+	trap 'stty echo 2>/dev/null' EXIT
+	printf 'Password (empty for an open network): '
+	IFS= read -r -s pw; echo
+	try "$(printf %s "$2" | to_hex)"
+	trap 'drop; stty echo 2>/dev/null; exit 130' INT
 	printf 'Connecting'
 	for i in $(seq 1 30); do
-		if ip -4 -o addr show $IF | grep -q inet; then echo; status; exit 0; fi
+		if is_joined; then keep; echo; status; exit 0; fi
+		is_refused && break
 		printf .; sleep 1
 	done
-	echo; echo "Not connected yet. Check the name and password." >&2; status; exit 1 ;;
-*) sed -n '2,3s/^# //p' "$0" >&2; exit 64 ;;
+	drop
+	echo; echo "Not connected. Check the name and password." >&2; exit 1 ;;
+*) sed -n '2s/^# //p' "$0" >&2; exit 64 ;;
 esac

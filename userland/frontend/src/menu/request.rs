@@ -11,6 +11,7 @@ use crate::library::{GameId, Library, Source};
 use crate::power::Off;
 use crate::saves::Saves;
 use crate::settings::Settings;
+use crate::wifi::{News, Wish};
 
 /// Something that takes time or touches the drive. They are done in the order they were made.
 #[derive(Clone, Debug, PartialEq)]
@@ -36,6 +37,8 @@ pub enum Request {
     DeleteSave(PathBuf),
     /// Play a game. The menus wait until it ends.
     Play(Box<Order>),
+    /// Do something with Wi-Fi. The number comes back with how things are after that.
+    Wifi(u32, Wish),
     /// Put the handheld away. Always the last, as what was asked for before it has to be done by then.
     Off(Off),
 }
@@ -113,6 +116,8 @@ pub enum Event {
     Drive(DriveState),
     /// The battery's level in percent.
     Battery(Option<u8>),
+    /// Something about Wi-Fi.
+    Wifi(News),
 }
 
 /// A game to look up in the lists of known copies.

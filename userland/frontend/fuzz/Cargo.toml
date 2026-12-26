@@ -72,6 +72,13 @@ doc = false
 bench = false
 
 [[bin]]
+name = "wifi"
+path = "fuzz_targets/wifi.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "covers_names"
 path = "fuzz_targets/covers_names.rs"
 test = false

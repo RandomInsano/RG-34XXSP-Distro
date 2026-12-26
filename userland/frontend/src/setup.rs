@@ -19,6 +19,8 @@ pub struct Setup {
     pub storage_tool: PathBuf,
     /// The program that fetches a web address, used like `wget`. `RG_WGET`.
     pub fetch_tool: PathBuf,
+    /// The program that joins Wi-Fi networks. `RG_WIFI`.
+    pub wifi_tool: PathBuf,
     /// The lists of known copies of games. `RG_LISTS`.
     pub lists: PathBuf,
     /// When box art may be fetched.
@@ -72,6 +74,7 @@ impl Setup {
             root: path("RG_ROOT", "/opt/frontend"),
             storage_tool: path("RG_CACHE", "rg-cache"),
             fetch_tool: path("RG_WGET", "wget"),
+            wifi_tool: path("RG_WIFI", "rg-wifi"),
             lists: path("RG_LISTS", "/usr/share/good-games"),
             fetching,
             shots: env::var_os("RG_SHOTS").map(PathBuf::from),

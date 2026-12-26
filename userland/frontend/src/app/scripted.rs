@@ -91,7 +91,7 @@ impl App {
     fn settle(&mut self) -> io::Result<()> {
         loop {
             self.look_up(self.menus.check());
-            let is_done = self.errands.are_done() && !self.is_checking;
+            let is_done = self.are_all_done();
             while let Ok(message) = self.messages.try_recv() {
                 match message {
                     Message::Event(event) => self.event(event, &mut NoScreen)?,
@@ -100,11 +100,15 @@ impl App {
                     Message::Button(..) | Message::Picture(..) => {}
                 }
             }
-            if is_done && self.errands.are_done() {
+            if is_done && self.are_all_done() {
                 return Ok(());
             }
             thread::sleep(GLANCE);
         }
+    }
+
+    fn are_all_done(&self) -> bool {
+        self.errands.are_done() && self.wifi.is_done() && !self.is_checking
     }
 
     fn load_pictures(&mut self) {

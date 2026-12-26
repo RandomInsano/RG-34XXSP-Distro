@@ -5,6 +5,7 @@ use super::view::{AskView, Body, Hint, Row};
 use super::world::World;
 use crate::key::Key;
 use crate::text;
+use crate::wifi::Name;
 
 /// What a button press leads to.
 #[derive(Debug)]
@@ -19,6 +20,8 @@ pub(crate) enum Step {
     ToGame(Option<Box<Screen>>),
     /// The settings.
     ToSettings,
+    /// The Wi-Fi networks, at this one.
+    ToWifi(Name),
 }
 
 impl Step {
