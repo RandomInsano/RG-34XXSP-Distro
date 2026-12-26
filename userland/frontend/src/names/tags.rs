@@ -270,7 +270,7 @@ fn language_count(body: &str) -> Option<Meaning> {
     Some(Meaning::LanguageCount(count))
 }
 
-/// `V1.2`, `v1.2`, `REV1`, `PRG1`, `Rev 1` or `Rev A`.
+/// `V1.2`, `v1.2`, `REV1`, `REVA`, `PRG1`, `Rev 1` or `Rev A`.
 fn revision(body: &str) -> Option<Meaning> {
     if let Some(version) = body.strip_prefix(['V', 'v']) {
         let revision = Revision::from_digits(version)?;
@@ -282,7 +282,8 @@ fn revision(body: &str) -> Option<Meaning> {
     if let Some(revision) = Revision::from_digits(numbered) {
         return Some(Meaning::Revision(revision, format!("revision {revision}")));
     }
-    let letter = body.strip_prefix("Rev ")?.chars().next()?;
+    let alone = body.strip_prefix("REV").filter(|rest| rest.len() == 1);
+    let letter = body.strip_prefix("Rev ").or(alone)?.chars().next()?;
     let revision = Revision::from_letter(letter)?;
     Some(Meaning::Revision(revision, format!("revision {numbered}")))
 }
@@ -405,6 +406,7 @@ mod tests {
             ("(Fr)", "French"),
             ("(V1.0)", "Version 1.0"),
             ("(Rev B)", "Revision B"),
+            ("(REVA)", "Revision A"),
             ("(Beta 2)", "Beta, not the final release"),
             ("(Kiosk Demo)", "Demo, not the full game"),
             ("(SMW1 Hack)", "ROM hack"),

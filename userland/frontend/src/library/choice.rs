@@ -44,6 +44,13 @@ enum Class {
     Bad,
 }
 
+/// Whether it was made for the user's region, as those for the whole world are.
+fn is_from(traits: &Traits, preferences: &Preferences) -> bool {
+    [preferences.region.name(), "World"]
+        .iter()
+        .any(|region| traits.region.contains(region))
+}
+
 fn rank(version: &Version, preferences: &Preferences) -> Rank {
     let traits = &version.traits;
     let language = if preferences.languages.is_empty() {
@@ -60,7 +67,7 @@ fn rank(version: &Version, preferences: &Preferences) -> Rank {
         is_hidden: is_hidden(traits, preferences),
         class: class(traits, language.is_some()),
         language: language.unwrap_or(usize::MAX),
-        is_from_elsewhere: !traits.region.contains(preferences.region.name()),
+        is_from_elsewhere: !is_from(traits, preferences),
         is_unverified: !traits.is_verified,
         remarks: traits.remarks,
         newest: Reverse(newest),
@@ -149,6 +156,15 @@ mod tests {
         assert_eq!(best(&game, &preferences), "G (E) [!]");
         preferences.languages = vec![Language::Japanese];
         assert_eq!(best(&game, &preferences), "G (J) [!]");
+    }
+
+    #[test]
+    fn a_release_for_the_world_suits_every_region() {
+        let game = game(&["G (E) (REVA) [!]", "G (J) [!]", "G (W) [!]"]);
+        let mut preferences = Preferences::default();
+        assert_eq!(best(&game, &preferences), "G (W) [!]");
+        preferences.region = Region::Europe;
+        assert_eq!(best(&game, &preferences), "G (E) (REVA) [!]");
     }
 
     #[test]
