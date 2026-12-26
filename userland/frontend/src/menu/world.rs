@@ -5,13 +5,13 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::sync::Arc;
 
+use super::last_best::LastBest;
 use super::listing::{LastListing, Listing, Question};
 use super::request::{Check, Contents, DriveState, JobId, Order, Request, Storage, Trouble};
 use super::unpacking::Job;
 use super::view::{CopyView, Tile};
 use crate::consoles::{CONSOLES, Console, Emulator};
 use crate::copies::Finding;
-use crate::library::choice::best_version;
 use crate::library::{Game, GameId, Initial, Library, Source, Version};
 use crate::limits::DISC_MAX_NUMBER;
 use crate::power::Off;
@@ -101,6 +101,8 @@ pub(crate) struct World {
     pub(crate) unreadable: Option<Check>,
     /// For [`Self::listing`].
     pub(crate) last_listing: LastListing,
+    /// For [`Self::best_of`].
+    pub(crate) last_best: LastBest,
 }
 
 impl World {
@@ -145,7 +147,13 @@ impl World {
         let chosen = self.settings.get(Topic::Version, game.id.as_str());
         job.or(chosen)
             .and_then(|name| game.version_named(name))
-            .unwrap_or_else(|| best_version(game, &self.preferences))
+            .unwrap_or_else(|| self.best_of(game))
+    }
+
+    /// The version to use unless the user picks another.
+    pub(crate) fn best_of(&self, game: &Game) -> usize {
+        self.last_best
+            .answer(&self.library, &self.preferences, game)
     }
 
     /// What there is to look up in the lists of known copies: the game as it is on the card.

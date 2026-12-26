@@ -65,7 +65,20 @@ fn unpacked_game(library: &Library, game: &str, discs: u8, size: u64) -> (GameId
 impl TryOut {
     /// Room for `limit` megabytes, with these games unpacked: discs and megabytes each.
     pub(super) fn new(limit: u64, unpacked: &[(&str, u8, u64)]) -> Self {
-        let library = Arc::new(build(index::parse(GAMES)));
+        Self::with_games(GAMES, limit, unpacked)
+    }
+
+    /// Only one game, for the Super Nintendo, in versions 1.1000, 1.1001 and so on.
+    pub(super) fn with_versions(count: usize) -> Self {
+        let mut games = "library 1\nF\tsnes\t1\t1\troms/snes/Many.7z\n".to_owned();
+        for number in 1000..1000 + count {
+            writeln!(games, "M\t1\t1\t0\tMany (U) (V1.{number}).sfc").unwrap();
+        }
+        Self::with_games(&games, 1000, &[])
+    }
+
+    fn with_games(games: &str, limit: u64, unpacked: &[(&str, u8, u64)]) -> Self {
+        let library = Arc::new(build(index::parse(games)));
         let unpacked = unpacked.iter();
         let unpacked =
             unpacked.map(|(game, discs, size)| unpacked_game(&library, game, *discs, *size));
@@ -236,7 +249,8 @@ fn write_body(text: &mut String, body: &Body) {
         Body::Game(view) => write_game(text, view),
         Body::Versions(view) => {
             writeln!(text, "{} {}", view.tabs.join(" | "), view.tab).unwrap();
-            write_rows(text, view.rows.iter(), Some(view.focus));
+            let focus = view.focus.checked_sub(view.first);
+            write_rows(text, view.rows.iter(), focus);
             writeln!(text, "{} {:?}", view.hidden, view.notes).unwrap();
         }
         Body::Ask(view) => {

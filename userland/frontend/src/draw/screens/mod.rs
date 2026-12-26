@@ -324,6 +324,8 @@ mod tests {
                     percent: 0,
                     tabs: Vec::new(),
                     tab: 0,
+                    total: 1,
+                    first: 0,
                     rows: vec![Row::new("USA", "")],
                     focus: 0,
                     hidden: String::new(),

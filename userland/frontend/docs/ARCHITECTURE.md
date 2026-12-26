@@ -60,6 +60,9 @@ checks, and that `menu/` stays away from the device.
     `menu/listing` keeps the last list. On the handheld, with that card (`examples/benchmark-library`): describing the
     home screen went from 200 to 0.1 ms, the longest list from 34 to 0.1 (12 the first time), a letter of a search from
     257 to 34, and putting the library together, on three threads, from 6.4 to 2.4 seconds.
+  - A game can have thousands of versions: Super Mario World has 7,017 with its hacks. So `menu/last_best` keeps the best one
+    of the last game, and only the rows near the focus are described. On the handheld, that took a press on the page of
+    its versions from 5,150 to 0.8 ms, and on the page of the game from 21 to under 0.1.
   - One thread reads the game whose page is open and looks its checksum up in `/usr/share/good-games` (`copies`). It does
     that at every visit, so that the game is in memory when it starts. Another page or a game that starts stops it.
   - One thread looks for missing box art, except while a game runs. Games on the screen come first; the others follow

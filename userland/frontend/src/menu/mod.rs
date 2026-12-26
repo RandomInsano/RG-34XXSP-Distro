@@ -10,6 +10,7 @@ mod emulators;
 mod game;
 mod home;
 mod languages;
+mod last_best;
 mod listing;
 mod make_room;
 mod page;

@@ -251,7 +251,11 @@ pub struct VersionsView {
     pub tabs: Vec<String>,
     /// The kind that is shown.
     pub tab: usize,
-    /// The versions of that kind.
+    /// How many versions of that kind there are.
+    pub total: usize,
+    /// The place among them of the first of `rows`.
+    pub first: usize,
+    /// Those that may be seen.
     pub rows: Vec<Row>,
     /// The version the buttons act on.
     pub focus: usize,

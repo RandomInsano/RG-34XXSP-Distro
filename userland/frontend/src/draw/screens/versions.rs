@@ -83,16 +83,16 @@ impl Tools<'_> {
         let area = Area::new(MARGIN - PADDING, LIST_TOP + below, width, LIST_HEIGHT);
         let hidden = if view.hidden.is_empty() { 0 } else { 1 };
         let gap = |place| if place == 0 { 0 } else { ROW_GAP };
-        let rows = (0..view.rows.len()).map(|place| (gap(place), 50));
+        let rows = (0..view.total).map(|place| (gap(place), 50));
         let sizes = rows.chain((0..hidden).map(|_| (6, LINE)));
         // The last version brings the line about hidden ones into view.
-        let is_last = view.focus + 1 == view.rows.len();
+        let is_last = view.focus + 1 == view.total;
         let more = if is_last { hidden } else { 0 };
         let list = self.list(area, sizes, view.focus + more);
-        let highlight = self.highlight(Part::Rows, (&list, view.rows.len()), view.focus);
+        let highlight = self.highlight(Part::Rows, (&list, view.total), view.focus);
         let clip = Area::new(0, LIST_TOP, area.right() + 4, LIST_HEIGHT);
         self.canvas.clip(clip);
-        let cards = list.seen().filter(|(place, _)| *place < view.rows.len());
+        let cards = list.seen().filter(|(place, _)| *place < view.total);
         highlight.draw_with(self.canvas, cards, |_| None);
         self.version_texts(view, &list, &highlight);
         list.fade(self.canvas);
@@ -102,11 +102,15 @@ impl Tools<'_> {
 
     fn version_texts(&mut self, view: &VersionsView, list: &List, highlight: &Highlight) {
         for (place, item) in list.seen() {
-            let Some(row) = view.rows.get(place) else {
+            if place == view.total {
                 let style = Style::regular(18, DIM);
                 let at = (MARGIN, item.middle());
                 let room = item.w - PADDING;
                 self.canvas.text_within(at, style, &view.hidden, room);
+                continue;
+            }
+            let near = place.checked_sub(view.first);
+            let Some(row) = near.and_then(|place| view.rows.get(place)) else {
                 continue;
             };
             let colours = highlight.colours(place);

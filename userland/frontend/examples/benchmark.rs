@@ -12,7 +12,7 @@ use rg_front::draw::picture::Picture;
 use rg_front::draw::screens::Painter;
 use rg_front::draw::shelf::Shelf;
 use rg_front::draw::widgets::Focus;
-use rg_front::menu::view::{Body, Header, ListRow, RowsView, Side, View};
+use rg_front::menu::view::{Body, Header, ListRow, Row, RowsView, Side, VersionsView, View};
 
 fn main() {
     let mut canvas = Canvas::default();
@@ -33,8 +33,43 @@ fn main() {
     let tile = pattern(128, 128);
     time("a screen of box art", || tiles(&mut canvas, &tile));
     time("a screen of rows", || rows(&mut canvas));
+    let mut versions = versions();
+    time("a game with 7,000 versions", || versions(&mut canvas));
     let mut change = change();
     time("one screen changing to another", || change(&mut canvas));
+}
+
+/// The focus goes down by one at every picture.
+fn versions() -> impl FnMut(&mut Canvas) {
+    let (mut painter, shelf) = (Painter::new(Pace::Moving), Shelf::default());
+    let (mut focus, mut frames) = (3000, 0_u32);
+    move |canvas| {
+        focus += 1;
+        let first = focus - 10;
+        let row = |place: usize| Row::new(format!("USA, hack {place}"), "Verified");
+        let view = View {
+            depth: 4,
+            place: "Super Mario World".to_owned(),
+            header: Header::default(),
+            body: Body::Versions(VersionsView {
+                percent: 0,
+                tabs: vec!["Releases 40".to_owned(), "Modified 7000".to_owned()],
+                tab: 1,
+                total: 7000,
+                first,
+                rows: (first..first + 30).map(row).collect(),
+                focus,
+                hidden: String::new(),
+                notes: vec![("[!]".to_owned(), "Verified good dump".to_owned())],
+            }),
+            hints: Vec::new(),
+            battery: Some(72),
+            side: Side::default(),
+            power: None,
+        };
+        painter.paint(canvas, &view, &shelf, Duration::from_millis(10) * frames);
+        frames += 1;
+    }
 }
 
 /// Two screens that take turns every 200 ms, painted every 10 ms, so that something always moves.

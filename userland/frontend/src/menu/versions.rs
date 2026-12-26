@@ -7,10 +7,14 @@ use super::unpacking::Want;
 use super::view::{Body, Row, VersionsView};
 use super::world::{World, count_discs};
 use crate::key::Key;
-use crate::library::choice::{best_version, is_hidden};
+use crate::library::choice::is_hidden;
 use crate::library::{Game, GameId, Version};
 use crate::names::{Kind, read_notes};
 use crate::text;
+
+/// Versions given to be drawn, above the one with the focus and in all.
+const ROWS_ABOVE: usize = 10;
+const ROWS: usize = 30;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 enum Hidden {
@@ -63,15 +67,19 @@ impl VersionsPage {
                 || place == used
                 || !is_hidden(&version.traits, &world.preferences)
         };
-        let of_kind = |kind| {
-            let versions = game.versions.iter().enumerate();
-            let versions = versions.filter(|(place, version)| {
-                version.traits.kind == kind && is_shown(*place, version)
-            });
-            let versions = versions.map(|(place, _)| place).collect();
-            Tab { kind, versions }
-        };
-        let tabs = Kind::ALL.into_iter().map(of_kind);
+        let mut tabs = Kind::ALL.map(|kind| Tab {
+            kind,
+            versions: Vec::new(),
+        });
+        // Popular games have thousands of versions, so they are gone through only once.
+        for (place, version) in game.versions.iter().enumerate() {
+            if is_shown(place, version)
+                && let Some(tab) = tabs.iter_mut().find(|tab| tab.kind == version.traits.kind)
+            {
+                tab.versions.push(place);
+            }
+        }
+        let tabs = tabs.into_iter();
         tabs.filter(|tab| !tab.versions.is_empty()).collect()
     }
 
@@ -162,12 +170,7 @@ impl VersionsPage {
         let tabs = self.tabs(world, game);
         let (tab, focus) = self.places(&tabs);
         let versions = tabs.get(tab).map_or(&[][..], |tab| &tab.versions);
-        let rows = versions
-            .iter()
-            .filter_map(|place| Some((*place, game.versions.get(*place)?)));
-        let row = |(place, version): (usize, &Version)| {
-            Row::new(version.traits.label.clone(), badge(world, game, place))
-        };
+        let first = focus.saturating_sub(ROWS_ABOVE);
         let tab_names = tabs
             .iter()
             .map(|tab| format!("{} {}", tab_name(tab.kind), tab.versions.len()));
@@ -180,12 +183,25 @@ impl VersionsPage {
             },
             tabs: tab_names.collect(),
             tab,
-            rows: rows.map(row).collect(),
+            total: versions.len(),
+            first,
+            rows: rows(world, game, versions.iter().skip(first)),
             focus,
             hidden: String::new(),
             notes: notes(game, self.at),
         }
     }
+}
+
+/// The first of these versions.
+fn rows<'a>(world: &World, game: &Game, places: impl Iterator<Item = &'a usize>) -> Vec<Row> {
+    let best = world.best_of(game);
+    let row = |place: &usize| {
+        let version = game.versions.get(*place)?;
+        let badge = badge(world, game, (*place, version), best);
+        Some(Row::new(version.traits.label.clone(), badge))
+    };
+    places.take(ROWS).filter_map(row).collect()
 }
 
 fn notes(game: &Game, place: usize) -> Vec<(String, String)> {
@@ -209,14 +225,18 @@ fn next_tab(key: Key, tab: usize, count: usize) -> usize {
     }
 }
 
-fn badge(world: &World, game: &Game, place: usize) -> &'static str {
+fn badge(
+    world: &World,
+    game: &Game,
+    (place, version): (usize, &Version),
+    best: usize,
+) -> &'static str {
     let unpacked = world.storage.unpacked.get(&game.id);
-    let version = game.versions.get(place);
     if unpacked.is_some_and(|unpacked| unpacked.version == place) {
         "Unpacked"
-    } else if place == best_version(game, &world.preferences) {
+    } else if place == best {
         "Best match"
-    } else if version.is_some_and(|version| version.traits.is_verified) {
+    } else if version.traits.is_verified {
         "Verified"
     } else {
         ""
@@ -250,6 +270,7 @@ fn choose(world: &mut World, game: &Game, version: &Version) -> Step {
 #[cfg(test)]
 mod tests {
     use super::super::try_out::TryOut;
+    use super::super::view::Body;
 
     const TO_CARD: &str = "RIGHT A A";
 
@@ -320,5 +341,22 @@ mod tests {
         menus.press(TO_CARD).press("DOWN A Y LEFT");
         menus.shows(&["Problems 1 2", "> USA, bad dump", "Y Hide 1"]);
         menus.press("Y").shows(&["> USA, version 1.1"]);
+    }
+
+    #[test]
+    fn of_thousands_only_those_near_the_focus_are_described() {
+        let mut menus = TryOut::with_versions(5000);
+        menus.press("DOWN A A DOWN A");
+        let rows = |menus: &TryOut| {
+            let Body::Versions(view) = menus.menus.view().body else {
+                panic!("not the versions");
+            };
+            (view.total, view.first, view.rows.len(), view.focus)
+        };
+        assert_eq!(rows(&menus), (5000, 4989, 11, 4999));
+        menus.shows(&["Releases 5000", "> USA, version 1.5999 | Best match"]);
+        menus.press(&"UP ".repeat(40));
+        assert_eq!(rows(&menus), (5000, 4949, 30, 4959));
+        menus.shows(&["> USA, version 1.5959\n"]);
     }
 }

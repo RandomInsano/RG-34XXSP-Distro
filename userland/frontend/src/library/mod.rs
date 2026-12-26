@@ -113,7 +113,7 @@ pub struct Game {
     pub initial: Initial,
     /// What it was made for.
     pub console: &'static Console,
-    /// Every version, at least one.
+    /// Every version, at least one, in the order of their names.
     pub versions: Vec<Version>,
 }
 
@@ -121,9 +121,10 @@ impl Game {
     /// The place of the version with this name.
     #[must_use]
     pub fn version_named(&self, name: &str) -> Option<usize> {
-        self.versions
-            .iter()
-            .position(|version| version.name == name)
+        let version = self
+            .versions
+            .binary_search_by(|version| (*version.name).cmp(name));
+        version.ok()
     }
 }
 
