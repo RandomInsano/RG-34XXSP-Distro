@@ -421,6 +421,7 @@ impl World {
             console: game.console,
             version: self.used_version(game)?.name.clone(),
             disc,
+            discs: self.disc_of(game).1,
             source: self.source(game, disc)?.clone(),
             emulator: self.emulator_of(game)?,
             state: save.map(|save| save.path.clone()),
@@ -439,7 +440,10 @@ impl World {
         let wishes = self.bluetooth.take_wishes().into_iter();
         self.requests.extend(wishes.map(Request::Bluetooth));
         self.requests.extend(self.off.take().map(Request::Off));
-        std::mem::take(&mut self.requests)
+        let mut requests = std::mem::take(&mut self.requests);
+        // What comes after a game waits until it is over, and settings must not.
+        requests.sort_by_key(|request| matches!(request, Request::Play(_) | Request::Off(_)));
+        requests
     }
 }
 

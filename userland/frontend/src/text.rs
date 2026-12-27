@@ -16,6 +16,13 @@ pub fn games(number: usize) -> String {
     format!("{} {word}", count(number))
 }
 
+/// `1 save` or `12 saves`.
+#[must_use]
+pub fn saves(number: usize) -> String {
+    let word = if number == 1 { "save" } else { "saves" };
+    format!("{} {word}", count(number))
+}
+
 /// Bytes from hexadecimal numbers of two digits each.
 #[must_use]
 pub fn bytes_from_hex(text: &str) -> Option<Vec<u8>> {

@@ -336,7 +336,7 @@ fn write_home(text: &mut String, view: &HomeView) {
     };
     write_tiles(text, "recent", &view.recent, recent);
     let rows = view.consoles.iter();
-    let rows: Vec<_> = rows.map(|(name, count)| Row::new(name, count)).collect();
+    let rows: Vec<_> = rows.map(|card| Row::new(&card.name, &card.count)).collect();
     write_rows(text, rows.iter(), console);
 }
 

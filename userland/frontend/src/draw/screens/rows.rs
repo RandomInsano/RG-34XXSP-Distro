@@ -8,11 +8,12 @@ use super::super::motion::{Highlight, MAKE_WAY, Part, Topic, Track, seen};
 use super::super::pixel::Pixel;
 use super::super::text::{Block, Style};
 use super::super::widgets::{MARGIN, PADDING, RADIUS, ROW_GAP, Value};
+use super::list::EDGE;
 use super::{MAIN, Tools, WIDTH, rise};
 use crate::menu::view::{Bar, ListRow, Look, RowsView, Sides, Stir};
 
 const ROW_HEIGHT: i32 = 48;
-const HEADING: i32 = 34;
+const HEADING: i32 = 35;
 /// The rows of a list of what goes and what stays.
 const SIDED_HEIGHT: i32 = 42;
 const GOES: &str = "Goes back to the archive. Your saves are kept.";
@@ -32,7 +33,9 @@ const NOTE: Block = Block {
 impl Tools<'_> {
     pub(super) fn rows(&mut self, view: &RowsView) {
         let top = MAIN.y + view.bar.map_or(0, |bar| self.bar(bar));
-        let area = Area::new(MARGIN, top, WIDTH, MAIN.bottom() - top).wider(PADDING);
+        // The first row starts right below the header.
+        let above = top - EDGE;
+        let area = Area::new(MARGIN, above, WIDTH, MAIN.bottom() - above).wider(PADDING);
         let style = Style::regular(18, DIM);
         let note = self.canvas.paragraph_height(style, NOTE, &view.note);
         let has_note = usize::from(note > 0);
@@ -44,7 +47,8 @@ impl Tools<'_> {
         let mut list = self.list(area, sizes, focus);
         let arrived = list.make_way(self, view.rows.iter().map(|row| &*row.row.label));
         let highlight = self.highlight(Part::Rows, (&list, view.rows.len()), view.focus);
-        self.canvas.clip(Area::new(0, top, MAIN.w, area.h));
+        self.canvas
+            .clip(Area::new(0, top, MAIN.w, MAIN.bottom() - top));
         let cards = list.seen().filter(|(place, _)| *place < view.rows.len());
         highlight.draw_with(self.canvas, cards, |place| card(view.rows.get(place)?.look));
         for (place, item) in list.seen() {
@@ -97,15 +101,16 @@ impl Tools<'_> {
         let area = Area::new(MARGIN, MAIN.y, WIDTH, 8);
         self.canvas.rounded(area, 4, CARD);
         let wide = |part: u32| WIDTH * part.min(1000) as i32 / 1000;
-        let ends = [wide(bar.done), wide(bar.done + bar.lit), 0, 0];
-        let [done, lit, ..] = self.motion.glide(Track::Bar, ends, MAKE_WAY);
+        let ends = [wide(bar.used), wide(bar.from), wide(bar.from + bar.lit), 0];
+        let [used, from, to, _] = self.motion.glide(Track::Bar, ends, MAKE_WAY);
         // The whole bar is round, and its parts meet in straight lines.
-        self.canvas.clip(Area { w: lit, ..area });
-        self.canvas.rounded(area, 4, LIT);
-        self.canvas.clip(Area { w: done, ..area });
+        self.canvas.clip(Area { w: used, ..area });
         self.canvas.rounded(area, 4, TAKEN);
+        let (x, w) = (area.x + from, to - from);
+        self.canvas.clip(Area { x, w, ..area });
+        self.canvas.rounded(area, 4, LIT);
         self.canvas.clip(MAIN);
-        16
+        20
     }
 
     fn list_row(&mut self, (place, row): (usize, &ListRow), area: Area, highlight: &Highlight) {
@@ -115,11 +120,11 @@ impl Tools<'_> {
         } else {
             card(row.look).unwrap_or(BACKGROUND)
         };
-        let (label, dim) = styles((place, row), highlight);
+        let (label, value_style) = styles((place, row), highlight);
         if row.look == Look::On && has_focus {
             self.canvas.ring(area, RADIUS, 3, WHITE);
         }
-        let dim = highlight.ink(place, dim);
+        let dim = highlight.ink(place, value_style.colour);
         let area = if row.stir == Stir::Busy {
             self.dots(place, area, (under, dim))
         } else {
@@ -129,24 +134,23 @@ impl Tools<'_> {
         let fresh = self.motion.words(Topic::Value(place), (name, value));
         let value = Value {
             text: value,
-            size: 20,
-            colour: tint(under, dim, fresh),
+            style: value_style.with_colour(tint(under, dim, fresh)),
             below: rise(fresh),
         };
         self.canvas.label_and_value(area, name, label, &value);
     }
 }
 
-/// The style of a row's label, and the colour of its value without the highlight.
-fn styles((place, row): (usize, &ListRow), highlight: &Highlight) -> (Style, Pixel) {
+/// The styles of a row's label, and of its value without the highlight.
+fn styles((place, row): (usize, &ListRow), highlight: &Highlight) -> (Style, Style) {
     let (label, dim) = match row.look {
-        Look::Plain => (Style::bold(20, highlight.ink(place, TEXT)), DIM),
-        Look::Off => (Style::regular(20, highlight.ink(place, DIM)), DIM),
-        Look::Instead => (Style::regular(20, highlight.ink(place, TEXT)), DIM),
-        Look::On => (Style::bold(20, highlight.ink(place, WHITE)), TEXT),
+        Look::Plain => (Style::regular(20, TEXT), Style::regular(20, DIM)),
+        Look::Off => (Style::regular(20, DIM), Style::regular(20, DIM)),
+        Look::On => (Style::bold(20, WHITE), Style::bold(20, WHITE)),
     };
+    let label = label.with_colour(highlight.ink(place, label.colour));
     if row.stir == Stir::Trouble {
-        (label, WARNING)
+        (label, dim.with_colour(WARNING))
     } else {
         (label, dim)
     }
@@ -171,7 +175,7 @@ impl Tools<'_> {
 
 fn card(look: Look) -> Option<Pixel> {
     match look {
-        Look::Plain | Look::Off | Look::Instead => None,
+        Look::Plain | Look::Off => None,
         Look::On => Some(CHOSEN),
     }
 }

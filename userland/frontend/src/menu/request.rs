@@ -96,6 +96,8 @@ pub struct Order {
     pub version: String,
     /// The number of the disc, from 1.
     pub disc: u8,
+    /// How many discs it has.
+    pub discs: u8,
     /// Where it comes from.
     pub source: Source,
     /// What plays it.

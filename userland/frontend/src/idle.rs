@@ -112,13 +112,24 @@ pub struct RestView {
     pub time: String,
     /// `AM` or `PM`.
     pub half: &'static str,
-    /// `Friday, December 25`.
-    pub day: String,
     /// The battery's level in percent, if there is one.
     pub battery: Option<u8>,
+    /// What the handheld may have been left alone for.
+    pub job: Option<RestJob>,
 }
 
-/// The resting screen. It only changes with the minute, so that it is hardly ever drawn.
+/// What goes on while the screen rests, or has just ended.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum RestJob {
+    /// Games are being unpacked: which, and how many percent are done.
+    Underway(String, u8),
+    /// That a game is ready.
+    Ready(String),
+    /// That a game could not be unpacked.
+    Failed(String),
+}
+
+/// The resting screen. It only changes with the minute and with what is being unpacked, so that it is hardly ever drawn.
 #[derive(Clone, Debug, Default)]
 pub struct RestFace {
     shown: Option<(u64, RestView)>,
@@ -126,18 +137,18 @@ pub struct RestFace {
 
 impl RestFace {
     /// Looks at the time where the user is, in seconds since 1970. Says whether there is something else to show.
-    pub fn look(&mut self, now: u64, battery: Option<u8>) -> bool {
+    pub fn look(&mut self, now: u64, battery: Option<u8>, job: Option<RestJob>) -> bool {
         let minute = now / 60;
-        if self.shown.as_ref().is_some_and(|(of, _)| *of == minute) {
+        let shown = self.shown.as_ref();
+        if shown.is_some_and(|(of, view)| *of == minute && view.job == job) {
             return false;
         }
         let (time, half) = date::clock(now);
-        let day = date::day(now);
         let view = RestView {
             time,
             half,
-            day,
             battery,
+            job,
         };
         self.shown = Some((minute, view));
         true
@@ -248,13 +259,15 @@ mod tests {
         let mut face = RestFace::default();
         assert_eq!(face.view(), None);
         // 24 December 2026, 14:30.
-        assert!(face.look(1_798_122_600, Some(72)));
+        assert!(face.look(1_798_122_600, Some(72), None));
         let first = face.view().unwrap().clone();
         assert_eq!((&*first.time, first.half), ("2:30", "PM"));
-        assert_eq!(first.day, "Thursday, December 24");
-        assert!(!face.look(1_798_122_659, Some(71)));
+        assert!(!face.look(1_798_122_659, Some(71), None));
         assert_eq!(face.view(), Some(&first));
-        assert!(face.look(1_798_122_660, Some(71)));
+        let job = Some(RestJob::Underway("Unpacking Trip".to_owned(), 7));
+        assert!(face.look(1_798_122_659, Some(71), job.clone()));
+        assert!(!face.look(1_798_122_659, Some(71), job));
+        assert!(face.look(1_798_122_660, Some(71), None));
         let next = face.view().unwrap();
         assert_eq!((&*next.time, next.battery), ("2:31", Some(71)));
     }

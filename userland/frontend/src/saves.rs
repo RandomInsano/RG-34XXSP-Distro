@@ -3,17 +3,22 @@
 
 use std::cmp::Reverse;
 use std::collections::HashMap;
-use std::fs;
-use std::io;
+use std::fs::{self, File};
+use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 
 use crate::date::{CLOCK_WAS_SET, DAY, HOUR, MINUTE, clock_text, date};
 use crate::drive::Drive;
+use crate::files;
 use crate::library::GameId;
 use crate::zone::Zone;
 
 const ENDING: &str = ".state";
 const AUTOMATIC: &str = ".auto";
+/// The file with the name of the chosen save.
+const CHOSEN: &str = ".chosen";
+/// The most bytes in the name of a file.
+const NAME_MAX: u64 = 255;
 
 /// Why a save state was made.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -94,6 +99,28 @@ impl SaveName {
         format!("{number:04}-d{disc}-{time}-{emulator}{automatic}{ENDING}")
     }
 
+    /// What to say about it beside the time, for a game with this many discs. May be nothing.
+    #[must_use]
+    pub fn details(&self, discs: u8) -> String {
+        let disc = format!("Disc {}", self.disc);
+        match (discs, self.reason) {
+            (0 | 1, SaveReason::Asked) => String::new(),
+            (0 | 1, SaveReason::Left) => "Saved when you quit".to_owned(),
+            (_, SaveReason::Asked) => disc,
+            (_, SaveReason::Left) => format!("{disc}, saved when you quit"),
+        }
+    }
+
+    /// What is said before it is deleted. `when` is [`Self::when`].
+    #[must_use]
+    pub fn warning(&self, when: &str, discs: u8) -> String {
+        let disc = match discs {
+            0 | 1 => String::new(),
+            _ => format!(", disc {}", self.disc),
+        };
+        format!("{when}{disc}. It can’t be brought back.")
+    }
+
     /// When it was made, as people there say it. `now` is in seconds since 1970, by the handheld's clock.
     #[must_use]
     pub fn when(&self, now: u64, zone: Zone) -> String {
@@ -122,6 +149,45 @@ impl SaveState {
     pub fn picture(&self) -> PathBuf {
         self.path.with_extension("jpg")
     }
+}
+
+/// Deletes the save state in this file, and its picture.
+///
+/// # Errors
+///
+/// When it is something else, or stays.
+pub fn delete(path: &Path) -> io::Result<()> {
+    let name = path.file_name().unwrap_or_default().to_string_lossy();
+    read_name(&name).ok_or(io::ErrorKind::InvalidInput)?;
+    fs::remove_file(path)?;
+    match fs::remove_file(path.with_extension("jpg")) {
+        Err(error) if error.kind() != io::ErrorKind::NotFound => Err(error),
+        _ => Ok(()),
+    }
+}
+
+/// Notes in the folder with a game's saves which one the user has chosen while playing, for the menus to go on from.
+///
+/// # Errors
+///
+/// When it cannot be written.
+pub fn choose(folder: &Path, save: &SaveState) -> io::Result<()> {
+    files::write(&folder.join(CHOSEN), save.name.file_name().as_bytes())
+}
+
+/// Which one of these that was. The note is gone after that.
+#[must_use]
+pub fn take_chosen<'a>(
+    folder: &Path,
+    mut saves: impl Iterator<Item = &'a SaveState>,
+) -> Option<&'a SaveState> {
+    let note = folder.join(CHOSEN);
+    let mut name = Vec::new();
+    let read = File::open(&note).and_then(|file| file.take(NAME_MAX).read_to_end(&mut name));
+    // If it stays, the next one takes its place.
+    let _ = fs::remove_file(&note);
+    read.ok()?;
+    saves.find(|save| save.name.file_name().as_bytes() == name)
 }
 
 /// The save states of every game.
@@ -195,6 +261,23 @@ mod tests {
     use super::*;
     use crate::files::remove_folder;
     use crate::test_folder::test_folder;
+
+    #[test]
+    fn a_chosen_save_is_found_once_and_only_if_it_is_there() {
+        let folder = test_folder("chosen");
+        let state = |name: &str| SaveState {
+            name: read_name(name).unwrap(),
+            version: "A".to_owned(),
+            path: name.into(),
+        };
+        let saves = [state("0001-d1-5-mgba.state"), state("0002-d2-5-mgba.state")];
+        choose(&folder, &saves[1]).unwrap();
+        assert_eq!(take_chosen(&folder, saves.iter()), Some(&saves[1]));
+        assert_eq!(take_chosen(&folder, saves.iter()), None);
+        choose(&folder, &saves[1]).unwrap();
+        assert_eq!(take_chosen(&folder, saves[..1].iter()), None);
+        remove_folder(&folder).unwrap();
+    }
 
     /// 24 December 2026, 14:30.
     const NOW: u64 = 1_798_122_600;

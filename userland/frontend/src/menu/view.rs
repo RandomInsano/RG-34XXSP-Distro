@@ -125,13 +125,24 @@ pub enum HomeFocus {
     Console(usize),
 }
 
+/// A console on the home screen.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ConsoleCard {
+    /// What its picture is found by.
+    pub id: &'static str,
+    /// Its name.
+    pub name: String,
+    /// How many games it has.
+    pub count: String,
+}
+
 /// Recent games and the consoles.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct HomeView {
     /// The recent games.
     pub recent: Vec<Tile>,
-    /// Each console's name and number of games.
-    pub consoles: Vec<(String, String)>,
+    /// The consoles that have games.
+    pub consoles: Vec<ConsoleCard>,
     /// What the buttons act on.
     pub focus: HomeFocus,
 }
@@ -316,8 +327,6 @@ pub enum Look {
     Off,
     /// A choice that is made.
     On,
-    /// One that could be made instead of that.
-    Instead,
 }
 
 /// What goes on with a row in a list.
@@ -360,8 +369,10 @@ impl ListRow {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Bar {
     /// The part that is taken.
-    pub done: u32,
-    /// The part of what the buttons act on, after that.
+    pub used: u32,
+    /// Where in it the part of what the buttons act on begins: games lie there as in the list.
+    pub from: u32,
+    /// How long that part is.
     pub lit: u32,
 }
 

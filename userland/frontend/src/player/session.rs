@@ -2,6 +2,7 @@
 
 use std::ffi::OsString;
 use std::path::PathBuf;
+use std::str::FromStr;
 use std::time::Duration;
 
 use crate::idle::Patience;
@@ -26,6 +27,8 @@ pub struct Session {
     pub state: Option<PathBuf>,
     /// The number of the disc, from 1.
     pub disc: u8,
+    /// How many discs the game has.
+    pub discs: u8,
     /// Width of the picture divided by its height, in thousandths, if the emulator does not say.
     pub shape: u32,
     /// What happens after a while when the game is paused.
@@ -41,10 +44,15 @@ fn text(arguments: &mut impl Iterator<Item = OsString>) -> Option<String> {
     arguments.next()?.into_string().ok()
 }
 
+/// The next argument, if it is a number of this size.
+fn number<T: FromStr>(arguments: &mut impl Iterator<Item = OsString>) -> Option<T> {
+    text(arguments)?.parse().ok()
+}
+
 impl Session {
     /// The arguments for the program.
     #[must_use]
-    pub fn to_arguments(&self) -> [OsString; 12] {
+    pub fn to_arguments(&self) -> [OsString; 13] {
         let state = self.state.clone().unwrap_or_default();
         let players = self.players.iter();
         let players: Vec<_> = players.map(|player| player.number().to_string()).collect();
@@ -56,6 +64,7 @@ impl Session {
             self.title.clone().into(),
             state.into(),
             self.disc.to_string().into(),
+            self.discs.to_string().into(),
             self.shape.to_string().into(),
             self.patience.rest.as_secs().to_string().into(),
             self.patience.sleep.as_secs().to_string().into(),
@@ -81,11 +90,12 @@ impl Session {
             version,
             title,
             state: Some(state).filter(|state| !state.as_os_str().is_empty()),
-            disc: text(next)?.parse().ok()?,
-            shape: text(next)?.parse().ok()?,
+            disc: number(next)?,
+            discs: number(next)?,
+            shape: number(next)?,
             patience: Patience {
-                rest: Duration::from_secs(text(next)?.parse().ok()?),
-                sleep: Duration::from_secs(text(next)?.parse().ok()?),
+                rest: Duration::from_secs(number(next)?),
+                sleep: Duration::from_secs(number(next)?),
             },
             zone: Zone::named(&text(next)?)?,
             players: text(next)?.split(' ').filter_map(Player::named).collect(),
@@ -119,13 +129,16 @@ impl Saved {
 pub enum Left {
     /// The user goes back to the menus, or someone else switches the handheld off.
     ToMenus,
+    /// The user goes on from a save on another disc: [`crate::saves::take_chosen`] knows which.
+    ToSave,
     /// The user wants the handheld to switch off like this.
     ToSwitchOff(Off, Saved),
 }
 
 impl Left {
-    const ALL: [Self; 5] = [
+    const ALL: [Self; 6] = [
         Self::ToMenus,
+        Self::ToSave,
         Self::ToSwitchOff(Off::Hibernate, Saved::Yes),
         Self::ToSwitchOff(Off::Hibernate, Saved::No),
         Self::ToSwitchOff(Off::ShutDown, Saved::Yes),
@@ -141,6 +154,7 @@ impl Left {
             Self::ToSwitchOff(Off::Hibernate, Saved::No) => 7,
             Self::ToSwitchOff(Off::ShutDown, Saved::Yes) => 8,
             Self::ToSwitchOff(Off::ShutDown, Saved::No) => 9,
+            Self::ToSave => 10,
         }
     }
 
@@ -203,6 +217,7 @@ mod tests {
             title: "Pokémon".to_owned(),
             state: None,
             disc: 2,
+            discs: 3,
             shape: 1111,
             patience: Patience {
                 rest: Duration::from_secs(120),

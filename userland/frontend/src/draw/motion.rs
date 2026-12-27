@@ -294,6 +294,11 @@ impl Motion {
         (self.chosen, self.flash) = (None, None);
     }
 
+    /// Whether things move from now on. Gives how it was before.
+    pub(super) const fn set_pace(&mut self, pace: Pace) -> Pace {
+        std::mem::replace(&mut self.pace, pace)
+    }
+
     pub(super) fn moves(&self) -> bool {
         self.pace == Pace::Moving
     }

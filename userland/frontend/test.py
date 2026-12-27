@@ -2,7 +2,7 @@
 """Presses the buttons of the built menus, without a screen, and checks what that did to the games drive.
    test.py [KEEP-DIR]     runs on this computer: macOS or Linux, with cargo, 7z (or 7zz) and sh
 Every game is made up here. Screenshots are kept in KEEP-DIR/shots and compared with approved-screens."""
-import glob, json, os, random, re, shutil, signal, struct, subprocess, sys, tempfile, time, zipfile, zlib
+import glob, json, os, pathlib, random, re, shutil, signal, struct, subprocess, sys, tempfile, time, zipfile, zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOP = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else tempfile.mkdtemp()
@@ -73,7 +73,8 @@ def make_games():
     zipped(ROMS + "/snes/Evil (U).zip", {"../../../evil.sfc": data(0.1)})
     for disc in 1, 2, 3:
         name = f"Long Journey (USA) (Disc {disc})"
-        cue = f'FILE "{name}.bin" BINARY\n'.encode()
+        # So that the emulator for the tests plays it.
+        cue = f'GAME\nFILE "{name}.bin" BINARY\n'.encode()
         seven(f"{ROMS}/psx/{name}.7z", {name + ".cue": cue, name + ".bin": data(8)})
     write(ROMS + "/nes/Loose Cart (USA).nes", card)
     write(ROMS + "/nes/._Loose Cart (USA).nes", b"x")
@@ -199,7 +200,7 @@ def build():
     os.makedirs(ROOT + "/cores")
     shutil.copy(built + "rg-front", ROOT + "/frontend")
     library = built + "examples/libtest_emulator" + (".dylib" if sys.platform == "darwin" else ".so")
-    for emulator in "gambatte", "mgba", "fceumm", "snes9x", "snes9x2010":
+    for emulator in "gambatte", "mgba", "fceumm", "snes9x", "snes9x2010", "pcsx_rearmed":
         shutil.copy(library, f"{ROOT}/cores/{emulator}.so")
 
 
@@ -333,7 +334,7 @@ def states():
 # The test emulator shows a square that the direction pad moves.
 def playing():
     run("A A shot=33-playing hold=RIGHT=500 wait=4000 shot=34-playing-clear MENU shot=35-paused DOWN A shot=36-saved B "
-        "wait=4000 hold=DOWN=500 shot=37-moved MENU DOWN DOWN A wait=4000 shot=38-loaded MENU DOWN DOWN DOWN A settle shot=39-left")
+        "wait=4000 hold=DOWN=500 shot=37-moved MENU DOWN DOWN A shot=206-pick-a-save A wait=4000 shot=38-loaded MENU DOWN DOWN DOWN A settle shot=39-left")
     names = [f"0001-d1-{NOW}-mgba.state", f"0002-d1-{NOW}-mgba.auto.state"]
     check("a game is saved when asked and when it is left", states() == names, states())
     run("A A A wait=4000 shot=100-continued START MENU DOWN DOWN DOWN DOWN A")
@@ -343,6 +344,16 @@ def playing():
     names[1] = f"0003-d1-{NOW}-mgba.auto.state"
     check("leaving replaces only its own last save", states() == names, states())
     run("A A A wait=4000 shot=102-battery-low wait=9000 shot=103-battery-told", battery=4)
+
+
+def saves_while_playing():
+    """A few saves to pick from in the pause menu, one of which goes."""
+    names = lambda: sorted(path.name[:4] for path in pathlib.Path(GAMES + "/saves/gb/Test Card/states/Test Card (U) (V1.1) [!]").glob("*.state"))
+    shutil.rmtree(CACHE + "/gb", ignore_errors=True)
+    run("DOWN RIGHT A A A settle")
+    run("DOWN RIGHT A A A wait=4000 MENU DOWN A B hold=UP=300 MENU DOWN A DOWN shot=210-paused-with-saves A shot=211-pick-newest DOWN "
+        "shot=212-pick-older X shot=213-delete-while-paused DOWN shot=214-delete-it A shot=215-deleted B B MENU")
+    check("a save is deleted while playing", names() == ["0002"], names())
 
 
 def switching_off():
@@ -400,17 +411,40 @@ def a_queue():
     check("games are unpacked one after the other", most == 1 and len(wanted) == 3, (most, unpacked()))
 
 
+def resting_while_unpacking():
+    """What the handheld was left alone for is told on the resting screen."""
+    process = start("DOWN DOWN A DOWN DOWN RIGHT RIGHT RIGHT RIGHT A A B B B shot=207-unpacking-in-background wait=60000 wait=60000 settle "
+                    "shot=208-resting-ready UP shot=209-ready-after-rest")
+    end(process)
+    shutil.rmtree(CACHE + "/snes", ignore_errors=True)
+
+
 def power_menu_while_unpacking():
     shutil.rmtree(CACHE + "/psx", ignore_errors=True)
     # Large enough that it is still being unpacked when the power menu is used, also on a busy computer.
     name = "Long Journey (USA) (Disc 3)"
     os.remove(f"{ROMS}/psx/{name}.7z")
-    seven(f"{ROMS}/psx/{name}.7z", {name + ".cue": f'FILE "{name}.bin" BINARY\n'.encode(), name + ".bin": data(24)})
+    seven(f"{ROMS}/psx/{name}.7z", {name + ".cue": f'GAME\nFILE "{name}.bin" BINARY\n'.encode(), name + ".bin": data(24)})
     run("DOWN RIGHT DOWN A A A POWER shot=124-power-unpacking DOWN DOWN A")
     was_there = unpacked("psx/Long Journey")
     run("settle shot=125-unpacked-after-start")
     check("unpacking goes on at the next start", not was_there and "3" in unpacked("psx/Long Journey"),
           (was_there, unpacked("psx/Long Journey"), settings()))
+
+
+def other_discs():
+    """Going on from a save on another disc, first with that disc unpacked and then without."""
+    shutil.rmtree(CACHE + "/psx", ignore_errors=True)
+    names = lambda: sorted(path.name for path in pathlib.Path(GAMES + "/saves/psx/Long Journey").rglob("*.state"))
+    run("DOWN RIGHT DOWN A A DOWN A UP UP A A settle DOWN A DOWN A A settle A wait=4000 MENU DOWN A DOWN DOWN A")
+    to_disc_1 = "A DOWN A UP A UP A wait=4000 MENU DOWN DOWN A "
+    run(to_disc_1 + "DOWN shot=216-pick-another-disc A wait=4000 shot=217-on-another-disc MENU DOWN DOWN DOWN DOWN A")
+    is_right = len(names()) == 2 and "\ndisc\tpsx/Long Journey\t2\n" in settings()
+    check("a save on another unpacked disc starts the game again", is_right, (names(), settings()))
+    shutil.rmtree(CACHE + "/psx/Long Journey/2")
+    run(to_disc_1 + "shot=218-pick-a-disc-that-is-gone A shot=219-continue-with-it A settle wait=4000 shot=220-went-on")
+    is_right = [name[:7] for name in names()] == ["0001-d2", "0002-d2", "0003-d1"] and unpacked("psx/Long Journey") == [".version", "1", "2"]
+    check("a save on a disc that is not unpacked leads to unpacking it", is_right, (names(), unpacked("psx/Long Journey")))
 
 
 def known_copies():
@@ -523,7 +557,7 @@ def bluetooth():
         "A shot=191-bluetooth-controller A shot=192-bluetooth-other-player B shot=193-bluetooth-several DOWN DOWN DOWN A settle "
         "shot=194-bluetooth-failed UP shot=205-bluetooth-failed-another DOWN A shot=195-bluetooth-could-not-pair B B settle", RG_SIGNAL="3", expected="no answer")
     check("players are remembered", settings().count("\nplayer\t") == 2 and len(saved()) == 3, (settings(), saved()))
-    process = start("RIGHT RIGHT RIGHT A A settle A wait=4000 settle MENU shot=196-paused-with-bluetooth B wait=9000", RG_SIGNAL="2")
+    process = start("RIGHT RIGHT RIGHT RIGHT A A settle A wait=4000 settle MENU shot=196-paused-with-bluetooth B wait=9000", RG_SIGNAL="2")
     shot(process, "197-playing-with-bluetooth")
     subprocess.run([TOP + "/rg-bluetooth", "disconnect", PAD], check=True)
     process.stdin.write("settle\nshot 198-controller-lost\nkey A\nwait 100\nkey MENU\nshot 199-goes-on-without\n")
@@ -581,8 +615,11 @@ def main():
     write(GAMES + "/saves/frontend.txt", b"setting\tzone\tAtlantic/Reykjavik\n")
     for part in (names, looking_around, a_zip, versions, emulators, playing, switching_off, power_menu, left_alone, known_copies, clock_and_levels,
                  games_that_do_not_start, discs, making_room, failures_to_unpack,
-                 storage_and_settings, wifi, bluetooth, box_art, a_queue, power_menu_while_unpacking, games_that_are_gone, screens):
+                 storage_and_settings, wifi, bluetooth, box_art, a_queue, resting_while_unpacking, power_menu_while_unpacking,
+                 saves_while_playing, other_discs, games_that_are_gone, screens):
+        since = time.monotonic()
         part()
+        if os.environ.get("TIMES"): print(f"     {part.__name__}: {time.monotonic() - since:.1f} s")
     print("screenshots are in", SHOTS)
     sys.exit(bool(failures))
 

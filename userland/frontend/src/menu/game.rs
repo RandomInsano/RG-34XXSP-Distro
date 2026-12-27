@@ -91,7 +91,7 @@ impl GamePage {
                 self.focus = None;
                 world.stop(id);
             }
-            Action::Continue => return Step::open(Screen::Saves(SavesPage::new(id))),
+            Action::Continue => return Step::open(Screen::Saves(SavesPage::new(id, None))),
             Action::Disc => return Step::open(Screen::Discs(DiscsPage::new(id, disc))),
             Action::Version => {
                 return Step::open(Screen::Versions(VersionsPage::new(id, world)));

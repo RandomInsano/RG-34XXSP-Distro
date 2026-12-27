@@ -7,24 +7,25 @@ use std::sync::mpsc::Sender;
 use std::time::Duration;
 
 use super::face::{Face, save_picture};
-use super::keeper::{Job, Keeper, Kept};
+use super::keeper::{Job, Keeper, Kept, NewState};
 use super::machine::{Held, Machine};
 use super::memory::OnCard;
-use super::pause::{Choice, Pause};
+use super::pause::{Answer, Choice, Page, Pause, Wish};
+use super::saved::{Saved as SavedStates, Way};
 use super::session::{Failure, Left, Saved, Session};
 use super::states::{self, Place};
 use super::{Error, Message};
 use crate::bluetooth::Status;
 use crate::draw::canvas::Canvas;
-use crate::draw::panel::PauseView;
 #[cfg(target_os = "linux")]
 use crate::draw::pixel::Pixel;
+use crate::draw::screens::paused::{PausePage, PauseView};
 use crate::idle::{Due, Idle, RestFace};
 use crate::key::{Action, Key};
 #[cfg(target_os = "linux")]
 use crate::levels::Level;
 use crate::power::{Off, PowerMenu, Pressed, Situation};
-use crate::saves::{SaveReason, SaveState};
+use crate::saves::{self, SaveReason};
 use crate::seats::Player;
 use crate::setup::Setup;
 use crate::sys::emulator;
@@ -62,8 +63,7 @@ pub(super) struct Game {
     /// How many things the keeper still has to do.
     being_kept: u32,
     on_card: OnCard,
-    /// The save that "Load state" loads.
-    newest: Option<SaveState>,
+    saved: SavedStates,
     pause: Option<Pause>,
     /// Over everything else.
     power: Option<PowerMenu>,
@@ -157,7 +157,7 @@ impl Game {
         }
         Ok(Self {
             setup: setup.clone(),
-            newest: place.states().into_iter().next(),
+            saved: SavedStates::new(place.states(), setup.drive.unpacked()),
             keeper: Keeper::start(place.clone(), messages),
             idle: Idle::new(session.patience),
             session,
@@ -229,7 +229,7 @@ impl Game {
     fn look_at_clock(&mut self) -> bool {
         let battery = self.face.notices.gauges().battery;
         let now = self.session.zone.local(self.setup.now());
-        self.rest.look(now, battery)
+        self.rest.look(now, battery, None)
     }
 
     /// How long there is nothing to do, if the game itself does not move.
@@ -255,6 +255,8 @@ impl Game {
     pub(super) const fn left(&self) -> Left {
         if let Stage::SwitchedOff(Some(off), saved) = self.stage {
             Left::ToSwitchOff(off, saved)
+        } else if self.saved.chosen.is_some() {
+            Left::ToSave
         } else {
             Left::ToMenus
         }
@@ -372,11 +374,11 @@ impl Game {
         if key == Key::Power || self.power.is_some() {
             return self.press_power(key);
         }
-        let when = self.newest_when();
         if let Some(pause) = &mut self.pause {
-            if let Some(choice) = pause.press(key, when.as_deref()) {
-                self.choose(choice);
+            if let Some(wish) = pause.press(key, self.saved.count()) {
+                self.fulfil(wish);
             }
+            self.look_at_picture();
         } else if key == Key::Menu {
             self.pause();
         } else if let Some(held) = self.held.get_mut(player.place()) {
@@ -435,7 +437,10 @@ impl Game {
         self.power = None;
         self.idle.is_busy(self.now);
         self.rest.forget();
-        if self.pause.is_none() {
+        // The place was saved, so the list has changed.
+        if let Some(pause) = &mut self.pause {
+            pause.close_saves(Choice::Resume);
+        } else {
             // The buttons were let go while it slept.
             self.held.iter_mut().for_each(|held| held.keys.clear());
             Player::ALL.into_iter().for_each(|player| self.hold(player));
@@ -454,27 +459,21 @@ impl Game {
         }
     }
 
-    fn newest_when(&self) -> Option<String> {
-        let newest = self.newest.as_ref()?;
-        Some(newest.name.when(self.setup.now(), self.session.zone))
-    }
-
-    fn choose(&mut self, choice: Choice) {
-        match choice {
-            Choice::Resume => self.resume(),
-            Choice::Save => self.save(SaveReason::Asked),
-            Choice::Load => {
-                if self.load_newest() {
-                    self.resume();
-                } else {
-                    self.note(Choice::Load, "Could not load");
+    fn fulfil(&mut self, wish: Wish) {
+        match wish {
+            Wish::Resume => self.resume(),
+            Wish::Save => self.save(SaveReason::Asked),
+            Wish::Load(place) => self.load(place),
+            Wish::Delete(place) => {
+                if let Some(save) = self.saved.remove(place) {
+                    self.keep(Job::Delete(save.path));
                 }
             }
-            Choice::SaveAndQuit => {
+            Wish::SaveAndQuit => {
                 self.stage = Stage::Quitting;
                 self.save(SaveReason::Left);
             }
-            Choice::Quit => {
+            Wish::Quit => {
                 self.keep_memory();
                 self.stage = Stage::Left;
             }
@@ -494,6 +493,7 @@ impl Game {
         self.is_resuming = false;
         self.pause = None;
         self.lost = None;
+        self.saved.forget_pictures();
         self.machine.resume();
         self.face.notices.resume(self.now);
     }
@@ -504,13 +504,48 @@ impl Game {
         }
     }
 
-    /// Reads the file here and now, as the game stands still anyway.
-    fn load_newest(&mut self) -> bool {
-        let Some(newest) = &self.newest else {
-            return false;
+    /// Goes on from a save. One on another disc needs the game to start again, which the menus do.
+    fn load(&mut self, place: usize) {
+        let Some(save) = self.saved.get(place).cloned() else {
+            return;
         };
-        let state = states::load(&newest.path);
-        state.is_ok_and(|state| self.machine.restore(&state).is_ok())
+        let way = self.saved.way(&self.session, &save);
+        let is_done = if way == Way::Here {
+            // The game stands still, so the file can be read here and now.
+            let state = states::load(&save.path);
+            state.is_ok_and(|state| self.machine.restore(&state).is_ok())
+        } else {
+            saves::choose(&self.place.folder, &save).is_ok()
+        };
+        if !is_done {
+            if let Some(pause) = &mut self.pause {
+                pause.is_unloadable = true;
+            }
+            return;
+        }
+        match way {
+            Way::Here => self.resume(),
+            Way::OtherDisc => {
+                self.saved.chosen = Some(save);
+                self.keep_memory();
+                self.stage = Stage::Left;
+            }
+            Way::Unpack => {
+                self.saved.chosen = Some(save);
+                self.stage = Stage::Quitting;
+                self.save(SaveReason::Left);
+            }
+        }
+    }
+
+    /// Asks for the picture of the save the buttons act on.
+    fn look_at_picture(&mut self) {
+        let page = self.pause.as_ref().map(|pause| pause.page);
+        if let Some(Page::Saves(place) | Page::Delete(place, _)) = page
+            && let Some(job) = self.saved.picture_wanted(place)
+        {
+            self.keep(job);
+        }
     }
 
     fn save(&mut self, reason: SaveReason) {
@@ -520,11 +555,12 @@ impl Game {
             return;
         };
         let picture = save_picture(&emulator::output(), self.session.shape);
-        self.keep(Job::State {
+        self.keep(Job::State(NewState {
             state,
             picture,
             about: (reason, self.setup.now()),
-        });
+            spared: self.saved.chosen.as_ref().map(|save| save.path.clone()),
+        }));
     }
 
     fn keep_memory(&mut self) {
@@ -543,10 +579,17 @@ impl Game {
 
     fn note_kept(&mut self, kept: Kept) {
         self.being_kept = self.being_kept.saturating_sub(1);
-        if let Kept::State(result) = kept {
-            let saved = result.as_ref().map_or(Saved::No, |_| Saved::Yes);
-            self.newest = result.ok().or(self.newest.take());
-            self.note_state(saved);
+        match kept {
+            Kept::Memory(_) => {}
+            Kept::State(result) => {
+                let saved = result.as_ref().map_or(Saved::No, |_| Saved::Yes);
+                if let Ok(list) = result {
+                    self.saved.update(list);
+                }
+                self.note_state(saved);
+            }
+            Kept::Deleted(list) => self.saved.update(list),
+            Kept::Picture(path, picture) => self.saved.put_picture(path, picture),
         }
     }
 
@@ -555,7 +598,7 @@ impl Game {
         self.stage = match self.stage {
             Stage::Quitting if saved == Saved::Yes => Stage::Left,
             Stage::Quitting => {
-                self.note(Choice::SaveAndQuit, NOT_SAVED);
+                self.stay();
                 Stage::Running
             }
             Stage::Running => {
@@ -571,6 +614,18 @@ impl Game {
             Stage::FallingAsleep | Stage::Asleep => Stage::Asleep,
             Stage::Left => Stage::Left,
         };
+    }
+
+    /// The user's place could not be saved, so the game is not left.
+    fn stay(&mut self) {
+        let choice = match self.saved.chosen.take() {
+            Some(_) => Choice::Load,
+            None => Choice::SaveAndQuit,
+        };
+        if let Some(pause) = &mut self.pause {
+            pause.close_saves(choice);
+        }
+        self.note(choice, NOT_SAVED);
     }
 
     /// Paints what there is to see now.
@@ -595,29 +650,63 @@ impl Game {
     }
 
     fn paint_game(&mut self) {
-        let title = &*self.session.title;
-        let when = self.newest_when();
         let pause = self.pause.as_ref();
         let pause = pause.filter(|_| !self.is_resuming);
-        let pause = pause.map(|pause| {
-            let (rows, focus) = pause.rows(when.as_deref());
-            let game = title.to_owned();
-            let lost = self.lost.clone();
-            PauseView {
-                game,
-                lost,
-                rows,
-                focus,
-            }
-        });
+        let pause = pause.map(|pause| self.pause_view(pause));
         let situation = Situation {
-            game: Some(title),
+            game: Some(&self.session.title),
             is_unpacking: self.is_unpacking,
         };
         let power = self.power.map(|power| power.view(situation));
         let output = emulator::output();
         let picture = (&*output, self.session.shape);
-        self.face.show(picture, (pause, power), self.now);
+        let menus = (pause, self.saved.pictures(), power);
+        self.face.show(picture, menus, self.now);
+    }
+
+    fn pause_view(&self, pause: &Pause) -> PauseView {
+        let now = self.setup.now();
+        let saves = |place| {
+            let place = (place, pause.is_unloadable);
+            self.saved.view(&self.session, place, now)
+        };
+        let page = match pause.page {
+            Page::Menu => {
+                let (rows, focus) = pause.rows(self.saved.count());
+                PausePage::Menu { rows, focus }
+            }
+            Page::Saves(place) => PausePage::Saves {
+                saves: saves(place),
+                effect: self.effect(place),
+            },
+            Page::Delete(place, answer) => PausePage::Delete {
+                saves: saves(place),
+                warning: self.warning(place, now),
+                focus: usize::from(answer == Answer::Delete),
+            },
+        };
+        PauseView {
+            game: self.session.title.clone(),
+            lost: self.lost.clone(),
+            page,
+        }
+    }
+
+    /// What A does with a save.
+    fn effect(&self, place: usize) -> &'static str {
+        let save = self.saved.get(place);
+        match save.map(|save| self.saved.way(&self.session, save)) {
+            Some(Way::Unpack) => "Quit and continue",
+            Some(Way::Here | Way::OtherDisc) | None => "Load",
+        }
+    }
+
+    fn warning(&self, place: usize, now: u64) -> String {
+        let save = self.saved.get(place);
+        save.map_or_else(String::new, |save| {
+            let when = save.name.when(now, self.session.zone);
+            save.name.warning(&when, self.session.discs)
+        })
     }
 
     /// Waits until everything is on the card, then stops the emulator.

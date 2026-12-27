@@ -38,11 +38,7 @@ impl SizesPage {
         let now = world.storage.space.share;
         let row = |share: &u64| ListRow {
             row: Row::new(space_text(world, *share), format!("1/{share} of the card")),
-            look: if *share == now {
-                Look::On
-            } else {
-                Look::Instead
-            },
+            look: if *share == now { Look::On } else { Look::Plain },
             ..ListRow::default()
         };
         let focus = self.cursor.within(SHARES.len());

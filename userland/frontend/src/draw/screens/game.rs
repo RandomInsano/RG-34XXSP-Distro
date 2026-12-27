@@ -17,6 +17,7 @@ const LEFT: i32 = MARGIN + SIDE + 24;
 const COLUMN: i32 = WIDTH - SIDE - 24;
 const GAP: i32 = 12;
 const ROW_HEIGHT: i32 = 48;
+const PROGRESS_LINE: i32 = 26;
 /// Something that was not there before.
 const APPEARS: Duration = Duration::from_millis(260);
 /// What can be done makes way for what stands above it.
@@ -41,21 +42,20 @@ impl Tools<'_> {
         // Its name is beside it.
         self.tile(&view.tile, (MARGIN, top), 0);
         self.traces.chosen = Some((view.tile.clone(), (MARGIN, top)));
-        let (small, dim) = (Style::regular(18, TEXT), Style::regular(18, DIM));
+        let dim = Style::regular(18, DIM);
         let canvas = &mut *self.canvas;
         let mut y = top;
         y += canvas.paragraph((LEFT, y), Style::bold(28, TEXT), TITLE, &view.tile.title);
-        y += canvas.paragraph((LEFT, y + 4), dim, SMALL, &view.version) + 4;
+        y += canvas.paragraph((LEFT, y + 6), dim, SMALL, &view.version) + 6;
         y = self.copy(view, y) + GAP;
         let canvas = &mut *self.canvas;
         let above = y;
         if let Some((what, help)) = &view.problem {
-            y += canvas.paragraph((LEFT, y), small.with_colour(WARNING), SMALL, what);
-            y += canvas.paragraph((LEFT, y), dim, SMALL, help) + GAP;
+            y += canvas.paragraph_after((LEFT, y), dim, SMALL, (what, WARNING, help)) + GAP;
         }
         if let Some(progress) = &view.progress {
             self.progress(progress, y);
-            y += 28 + 6 + 12 + GAP;
+            y += PROGRESS_LINE + 6 + 12 + GAP;
         }
         let shift = self.news(view, Area::new(LEFT - 16, above, COLUMN + 32, y - above));
         let room = self.canvas.paragraph_height(dim, SMALL, &view.room);
@@ -125,7 +125,7 @@ impl Tools<'_> {
     }
 
     fn progress(&mut self, progress: &Progress, y: i32) {
-        let row = Area::new(LEFT - PADDING, y, COLUMN + 2 * PADDING, 28);
+        let row = Area::new(LEFT - PADDING, y, COLUMN + 2 * PADDING, PROGRESS_LINE);
         let style = Style::regular(20, TEXT);
         self.canvas.label_and_value(
             row,
@@ -133,7 +133,7 @@ impl Tools<'_> {
             style,
             &Value::new(&progress.left, 20, TEXT),
         );
-        let bar = Area::new(LEFT, y + 34, COLUMN, 12);
+        let bar = Area::new(LEFT, row.bottom() + 6, COLUMN, 12);
         self.canvas.rounded(bar, 6, CARD);
         let done = COLUMN * i32::from(progress.percent.min(100)) / 100;
         // A round end needs some length.
@@ -204,8 +204,7 @@ impl Tools<'_> {
         let fresh = self.motion.words(topic, ("", &row.value));
         let value = Value {
             text: &row.value,
-            size: 20,
-            colour: tint(colours.card, colours.dim, fresh),
+            style: Style::regular(20, tint(colours.card, colours.dim, fresh)),
             below: rise(fresh),
         };
         let changed = self.motion.words(Topic::Label(place), ("", &row.label));

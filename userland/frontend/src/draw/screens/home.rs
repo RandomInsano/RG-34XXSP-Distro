@@ -1,19 +1,33 @@
 //! The home screen: recent games, and the consoles in two rows.
 
 use super::super::area::Area;
-use super::super::colour::{CARD as CARD_COLOUR, TEXT};
+use super::super::colour::{CARD as CARD_COLOUR, TEXT, WHITE};
 use super::super::motion::{GLIDE, Highlight, Part, Track};
+use super::super::shelf::Art;
 use super::super::text::{Block, Style};
-use super::super::widgets::{Colours, Follow, MARGIN};
+use super::super::widgets::{Follow, MARGIN, RADIUS};
+use super::tile::RING;
 use super::{MAIN, Tools};
-use crate::menu::view::{HomeFocus, HomeView};
+use crate::menu::view::{ConsoleCard, HomeFocus, HomeView};
 
 const CARD: (i32, i32) = (160, 88);
 const GAP: i32 = 10;
 const ROWS: usize = 2;
-const RECENT_TOP: i32 = 56;
-const HEADING_MIDDLE: i32 = 210;
-const CONSOLES_TOP: i32 = 238;
+/// The room for a console's name.
+const NAME: Block = Block {
+    width: CARD.0 - 16,
+    line_height: 20,
+    max_lines: 2,
+};
+/// The room for its number of games.
+const COUNT: Block = Block {
+    width: CARD.0 - 16,
+    line_height: 18,
+    max_lines: 1,
+};
+const RECENT_TOP: i32 = 54;
+const HEADING_MIDDLE: i32 = 206;
+const CONSOLES_TOP: i32 = 227;
 
 impl Tools<'_> {
     pub(super) fn home(&mut self, view: &HomeView) {
@@ -21,7 +35,9 @@ impl Tools<'_> {
             HomeFocus::Recent(place) => (Some(place), None),
             HomeFocus::Console(place) => (None, Some(place)),
         };
-        let mut top = MAIN.y + 8;
+        // The frame around a tile reaches a little into the header.
+        self.canvas.clip(MAIN.grown(RING));
+        let mut top = MAIN.y;
         if !view.recent.is_empty() {
             self.recent(&view.recent, recent, RECENT_TOP);
             let style = Style::bold(26, TEXT);
@@ -33,7 +49,7 @@ impl Tools<'_> {
     }
 
     /// They move sideways too. How far follows from the one with the focus, as they are few.
-    fn consoles(&mut self, consoles: &[(String, String)], focus: Option<usize>, top: i32) {
+    fn consoles(&mut self, consoles: &[ConsoleCard], focus: Option<usize>, top: i32) {
         let place = |i: usize| MARGIN + (i / ROWS) as i32 * (CARD.0 + GAP);
         let follow = Follow {
             view: MAIN.w,
@@ -55,27 +71,28 @@ impl Tools<'_> {
             let area = area(i);
             (i, Area::new(area.x - scroll, area.y, area.w, area.h))
         });
-        let cards: Vec<_> = cards.filter(|(_, area)| area.is_visible()).collect();
-        highlight.draw_with(self.canvas, cards.iter().copied(), |_| Some(CARD_COLOUR));
+        let cards: Vec<_> = cards
+            .filter(|(_, area)| area.grown(RING).is_visible())
+            .collect();
         for (i, area) in cards {
-            if let Some((name, count)) = consoles.get(i) {
-                self.console_card(area, (name, count), highlight.colours(i));
+            if let Some(card) = consoles.get(i) {
+                self.console_card(area, card);
             }
         }
+        highlight.draw_ring(self.canvas, RING);
     }
 
-    fn console_card(&mut self, area: Area, (name, count): (&str, &str), colours: Colours) {
-        let block = Block {
-            width: CARD.0 - 20,
-            line_height: 23,
-            max_lines: 2,
-        };
-        let name_style = Style::bold(20, colours.text);
-        let place = (area.x + 10, area.y + 9);
-        self.canvas.paragraph(place, name_style, block, name);
-        let count_style = Style::regular(18, colours.dim);
-        let place = (area.x + 10, area.bottom() - 18);
+    fn console_card(&mut self, area: Area, card: &ConsoleCard) {
+        if let Some(picture) = self.shelf.get(&Art::Console(card.id)) {
+            self.canvas.picture(picture, (area.x, area.y), RADIUS, 0);
+        } else {
+            self.canvas.rounded(area, RADIUS, CARD_COLOUR);
+        }
+        let place = (area.x + 8, area.y + 7);
         self.canvas
-            .text_within(place, count_style, count, block.width);
+            .shadowed(place, Style::bold(17, WHITE), NAME, &card.name);
+        let place = (area.x + 8, area.bottom() - 7 - COUNT.line_height);
+        self.canvas
+            .shadowed(place, Style::regular(16, WHITE), COUNT, &card.count);
     }
 }

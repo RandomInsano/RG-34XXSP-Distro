@@ -102,6 +102,7 @@ over a connection whose certificate is not checked: treat it as hostile.
 
 - One logical change per commit; the message says why. Docs change in the same commit as the code.
 - `docs/ARCHITECTURE.md` holds the modules, the threads and why they were chosen, in a page or two.
+- `docs/DESIGN.md` says where the menus differ from the owner's design, and why. Keep it right when either changes.
 - `TODO.md` holds only questions the owner has to settle. Remove one once its answer is recorded.
 - Read `libretro.h` before writing anything about emulators. An earlier version in C is in the git history, up to
   commit e413575: look there for how the hardware behaves, not for how to structure code.

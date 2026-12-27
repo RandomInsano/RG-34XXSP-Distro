@@ -1,6 +1,7 @@
 # Architecture
 
-One crate: a library with everything in it, and a small program that starts it.
+One crate: a library with everything in it, and a small program that starts it. `DESIGN.md` says where the menus differ
+from their design.
 
 | Module | What it holds | State |
 |---|---|---|
@@ -9,7 +10,7 @@ One crate: a library with everything in it, and a small program that starts it.
 | `script` | The commands `test.py` gives in place of buttons | done |
 | `app/` | Runs the menus: the main loop, errands on the drive, unpacking, reading pictures, starting a game | done |
 | `setup` | Where everything is, and what tests change about it | done |
-| `player/` | Plays a game, in a program of its own: the pause menu, notices, saves. `game` knows neither screen nor clock; `handheld` and `scripted` run it | done |
+| `player/` | Plays a game, in a program of its own: the pause menu with its list of saves (`pause`, `saved`), notices, saves. `game` knows neither screen nor clock; `handheld` and `scripted` run it | done |
 | `names/` | What a game file's name says: title, languages, kind of version | done |
 | `consoles` | The consoles, their folders and emulators | done |
 | `drive`, `files` | Where things are on the games drive, and writing them safely | done |
@@ -26,8 +27,8 @@ One crate: a library with everything in it, and a small program that starts it.
 | `about` | Reading what `rg-about` says of the handheld | done |
 | `text` | Numbers, sizes, and the order of names in a list | done |
 | `menu/` | What each screen shows and does, one module per screen. Button presses and events go in; a view, as plain data, and requests come out. Never uses `sys/` | done |
-| `saves` | Save states: their names, and which there are | done |
-| `draw/` | Shapes, text, pictures and enlarging a game's picture, into memory. Holds the fonts. `draw/screens/` paints the menus' views | done |
+| `saves` | Save states: their names, which there are, deleting one, and which one to go on from | done |
+| `draw/` | Shapes, text, pictures and enlarging a game's picture, into memory. Holds the fonts and the pictures of the consoles (`draw/consoles/`, with their sources and the script that made them). `draw/screens/` paints the menus' views | done |
 | `wifi` | Wi-Fi networks, and reading what `rg-wifi` says about them | done; joining one was never tried on the handheld |
 | `bluetooth` | Bluetooth devices, and reading what `rg-bluetooth` says about them | done |
 | `seats`, `pad` | Which player has which controller, and what a controller's buttons and sticks mean | done; tried with one real controller, never with several |
@@ -110,10 +111,14 @@ checks, and that `menu/` stays away from the device.
   - When the menus are gone, the game saves and ends.
 - A save state is written when the user asks, when they save and quit, and when the handheld switches off. The last two
   replace each other. A save that cannot be read stops the game from starting, as playing on would replace it.
+  - The pause menu lists all saves of a game, and the thread that writes saves also reads their pictures and deletes them.
+  - An emulator has one disc loaded. So for a save on another disc the game saves the user's place and ends, with a note
+    of the chosen save (`saves::choose`). The menus then start it again on that disc, or show the save and what has to be
+    unpacked first.
 - Things that move (`draw/motion`) remember where they were, and a painter says when it has to paint again. When nothing
   moves, nothing is painted. The highlight's endless glow is the exception: 20 pictures a second, until the screen rests.
-- Left alone, the screen rests (`idle`, `draw/resting`): the light goes down to a quarter, and only the time and the battery
-  are shown, painted again when the minute changes. Two minutes at first; a setting changes that, and another when the handheld sleeps. A game that is played is
+- Left alone, the screen rests (`idle`, `draw/resting`): the light goes down to a quarter, and what was on the screen goes dark
+  behind the time, the battery and what is being unpacked. It is painted again when one of those changes. Two minutes at first; a setting changes that, and another when the handheld sleeps. A game that is played is
   never left alone, a paused one is. The shoulder buttons, the sticks and the power button do not end the rest, as they
   are easily pressed by accident; any other button does, and does nothing else.
   - After ten minutes, unless changed, the handheld goes to sleep, but not on a cable, nor while a game is unpacked. Its hardware

@@ -8,6 +8,7 @@ use super::view::{Bar, Body, Hint, ListRow, RowsView};
 use super::world::World;
 use crate::key::Key;
 use crate::library::GameId;
+use crate::library::unpacked::Unpacked;
 use crate::text;
 
 #[derive(Clone, Debug, Default)]
@@ -63,7 +64,7 @@ impl StoragePage {
             title: "Storage".to_owned(),
             aside: Some(space_used(world)),
             body: Body::Rows(RowsView {
-                bar: at.map(|id| bar(world, id)),
+                bar: at.map(|id| bar(world, &games, id)),
                 rows: games.iter().map(|id| row(world, id)).collect(),
                 focus: place,
                 note: note.to_owned(),
@@ -74,26 +75,24 @@ impl StoragePage {
     }
 }
 
-/// How full the space is. What the buttons act on is lit.
-fn bar(world: &World, at: &GameId) -> Bar {
-    let unpacked = world.storage.unpacked.values();
-    let used = unpacked.fold(0_u64, |sum, game| sum.saturating_add(game.size()));
-    let lit = if world.job(at).is_some() {
-        0
-    } else {
-        gives(world, at)
-    };
+/// How full the space is, with the games in the order of the list. What the buttons act on is lit.
+fn bar(world: &World, games: &[GameId], at: &GameId) -> Bar {
+    let unpacked = |id: &GameId| world.storage.unpacked.get(id).map_or(0, Unpacked::size);
+    let sum = |ids: &[GameId]| ids.iter().map(unpacked).fold(0, u64::saturating_add);
     let share = |bytes: u64| {
         let share = bytes.saturating_mul(1000);
         let share = share.checked_div(world.storage.space.limit);
         u32::try_from(share.unwrap_or_default().min(1000)).unwrap_or(1000)
     };
-    let done = share(used.saturating_sub(lit));
-    let lit = if lit == 0 { 0 } else { share(lit).max(10) };
-    Bar {
-        done,
-        lit: lit.min(1000_u32.saturating_sub(done)),
-    }
+    let before = games.split(|id| id == at).next().unwrap_or_default();
+    let used = share(sum(games));
+    let from = share(sum(before));
+    let lit = match unpacked(at) {
+        0 => 0,
+        // A small game can be seen too.
+        size => share(size).max(10),
+    };
+    Bar { used, from, lit }
 }
 
 fn hints_for(world: &World, at: Option<&GameId>) -> Vec<Hint> {
@@ -117,7 +116,7 @@ fn remove(id: &GameId, world: &mut World) -> Step {
 /// What removing a game, or stopping it, gives back.
 fn gives(world: &World, id: &GameId) -> u64 {
     let unpacked = world.storage.unpacked.get(id);
-    let unpacked = unpacked.map_or(0, crate::library::unpacked::Unpacked::size);
+    let unpacked = unpacked.map_or(0, Unpacked::size);
     world.job(id).map_or(unpacked, |job| job.size)
 }
 
@@ -142,6 +141,7 @@ fn row(world: &World, id: &GameId) -> ListRow {
 #[cfg(test)]
 mod tests {
     use super::super::try_out::TryOut;
+    use crate::idle::RestJob;
 
     #[test]
     fn it_lists_what_is_unpacked_and_removes_it() {
@@ -150,7 +150,7 @@ mod tests {
             "Storage | 240 MB of 1.0 GB used",
             "> Beta | 40 MB",
             "  Trip | 2 discs, 200 MB",
-            "done: 200, lit: 40",
+            "used: 240, from: 0, lit: 40",
         ]);
         menus.press("DOWN X").shows(&[
             "Remove which discs from storage?",
@@ -182,9 +182,16 @@ mod tests {
             "  Trip | Waiting to unpack disc 1",
         ]);
         menus.press("B DOWN").shows(&["| Unpacking 0%, 1 waiting"]);
+        let job = RestJob::Underway("Unpacking 2 games".to_owned(), 0);
+        assert_eq!(menus.menus.rest_job(), Some(job));
         menus.task = first;
         menus.end(Ok(())).press("X");
         menus.shows(&["> Trip | Unpacking disc 1, 0%", "  Alpha | 30 MB"]);
+        let job = RestJob::Underway("Unpacking Trip, disc 1".to_owned(), 0);
+        assert_eq!(menus.menus.rest_job(), Some(job));
+        menus.press("X");
+        let job = RestJob::Ready("Alpha is ready".to_owned());
+        assert_eq!(menus.menus.rest_job(), Some(job));
     }
 
     #[test]

@@ -7,7 +7,7 @@ use super::page::{Page, Step, hint};
 use super::search::Search;
 use super::settings::SettingsPage;
 use super::storage::StoragePage;
-use super::view::{Body, Hint, HomeFocus, HomeView};
+use super::view::{Body, ConsoleCard, Hint, HomeFocus, HomeView};
 use super::world::{Knowledge, Notice, World};
 use crate::consoles::{Console, console};
 use crate::key::Key;
@@ -166,7 +166,11 @@ impl Home {
             body: Body::Home(HomeView {
                 recent: recent.map(|game| world.tile(game)).collect(),
                 consoles: consoles
-                    .map(|(console, count)| (console.name.to_owned(), text::games(count)))
+                    .map(|(console, count)| ConsoleCard {
+                        id: console.id,
+                        name: console.name.to_owned(),
+                        count: text::games(count),
+                    })
                     .collect(),
                 focus: self.focus(&choices),
             }),

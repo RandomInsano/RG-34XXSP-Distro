@@ -28,6 +28,17 @@ pub struct Place {
     pub disc: u8,
 }
 
+/// Why and when a state is saved.
+#[derive(Clone, Copy, Debug)]
+pub struct Occasion<'a> {
+    /// Why.
+    pub reason: SaveReason,
+    /// When, in seconds since 1970.
+    pub time: u64,
+    /// The file of a save that stays, although this one would take its place: the user goes on from it.
+    pub spared: Option<&'a Path>,
+}
+
 /// Unpacks the content of a state's file. `None` if it is damaged.
 #[must_use]
 pub fn parse_state(file: &[u8]) -> Option<Vec<u8>> {
@@ -66,15 +77,12 @@ impl Place {
         }
     }
 
-    /// The save states that load in this emulator and version, on this disc, newest first.
+    /// The save states that load in this emulator and version, on whatever disc, newest first.
     #[must_use]
     pub fn states(&self) -> Vec<SaveState> {
         let mut states = saves::look_at(&self.folder);
-        states.retain(|state| {
-            state.version == self.version
-                && state.name.emulator == self.emulator
-                && state.name.disc == self.disc
-        });
+        states
+            .retain(|state| state.version == self.version && state.name.emulator == self.emulator);
         states
     }
 
@@ -87,7 +95,11 @@ impl Place {
         &self,
         state: &[u8],
         picture: Option<&Picture>,
-        (reason, time): (SaveReason, u64),
+        Occasion {
+            reason,
+            time,
+            spared,
+        }: Occasion<'_>,
     ) -> io::Result<SaveState> {
         let folder = saves::folder(&self.folder, &self.version);
         fs::create_dir_all(&folder)?;
@@ -108,18 +120,19 @@ impl Place {
             // A picture without its state is no use.
             let _ = fs::remove_file(made.picture());
         } else if reason == SaveReason::Left {
-            self.remove_older(&made);
+            self.remove_older(&made, spared);
         }
         result.map(|()| made)
     }
 
-    fn remove_older(&self, newest: &SaveState) {
+    fn remove_older(&self, newest: &SaveState, spared: Option<&Path>) {
         let states = saves::look_at(&self.folder).into_iter();
         let older = states.filter(|state| {
             state.name.reason == SaveReason::Left
                 && state.version == self.version
                 && state.name.emulator == self.emulator
                 && state.name.number < newest.name.number
+                && Some(&*state.path) != spared
         });
         for state in older {
             for path in [&state.path, &state.picture()] {
@@ -172,50 +185,76 @@ mod tests {
         }
     }
 
-    #[test]
-    fn leaving_replaces_only_the_last_save_that_leaving_made() {
-        let folder = test_folder("states");
-        let place = Place {
-            folder: folder.clone(),
+    const fn occasion(reason: SaveReason) -> Occasion<'static> {
+        Occasion {
+            reason,
+            time: 5,
+            spared: None,
+        }
+    }
+
+    fn place(folder: &Path) -> Place {
+        Place {
+            folder: folder.to_owned(),
             version: "A (U)".to_owned(),
             emulator: "mgba".to_owned(),
             disc: 1,
-        };
+        }
+    }
+
+    fn keep(place: &Place, reason: SaveReason) -> SaveState {
         let picture = Picture::new(2, vec![[9; 4]; 4]).unwrap();
-        let keep = |place: &Place, reason| {
-            let state = place.keep(b"state", Some(&picture), (reason, 5)).unwrap();
-            state.name.number
-        };
+        place
+            .keep(b"state", Some(&picture), occasion(reason))
+            .unwrap()
+    }
+
+    fn numbers(place: &Place) -> Vec<u32> {
+        let states = place.states().into_iter();
+        states.map(|state| state.name.number).collect()
+    }
+
+    #[test]
+    fn leaving_replaces_only_the_last_save_that_leaving_made() {
+        let folder = test_folder("states");
+        let place = place(&folder);
         let other = Place {
             emulator: "gambatte".to_owned(),
             ..place.clone()
         };
-        assert_eq!(keep(&other, SaveReason::Left), 1);
-        assert_eq!(keep(&place, SaveReason::Asked), 2);
-        assert_eq!(keep(&place, SaveReason::Left), 3);
-        assert_eq!(keep(&place, SaveReason::Left), 4);
-        let states = place.states();
-        let numbers: Vec<_> = states.iter().map(|state| state.name.number).collect();
-        assert_eq!(numbers, [4, 2]);
-        assert_eq!(load(&states[0].path).unwrap(), b"state");
-        assert!(states[0].picture().exists());
-        assert_eq!(other.states().len(), 1);
+        keep(&other, SaveReason::Left);
+        keep(&place, SaveReason::Asked);
+        keep(&place, SaveReason::Left);
+        let last = keep(&place, SaveReason::Left);
+        assert_eq!((numbers(&place), numbers(&other)), (vec![4, 2], vec![1]));
+        assert_eq!(load(&last.path).unwrap(), b"state");
+        assert!(last.picture().exists());
         let files = fs::read_dir(saves::folder(&folder, "A (U)")).unwrap();
         assert_eq!(files.count(), 6);
         remove_folder(&folder).unwrap();
     }
 
     #[test]
+    fn a_save_the_user_goes_on_from_stays_whatever_disc_it_is_on() {
+        let folder = test_folder("spared-states");
+        let place = place(&folder);
+        let chosen = keep(&place, SaveReason::Left);
+        let on_another_disc = Place { disc: 2, ..place };
+        let occasion = Occasion {
+            spared: Some(&chosen.path),
+            ..occasion(SaveReason::Left)
+        };
+        on_another_disc.keep(b"state", None, occasion).unwrap();
+        assert_eq!(numbers(&on_another_disc), [2, 1]);
+        remove_folder(&folder).unwrap();
+    }
+
+    #[test]
     fn a_state_that_cannot_be_written_leaves_nothing() {
         let folder = test_folder("no-states");
-        let place = Place {
-            folder: folder.clone(),
-            version: "A".to_owned(),
-            emulator: "mgba".to_owned(),
-            disc: 1,
-        };
+        let place = place(&folder);
         fs::write(folder.join("states"), "in the way").unwrap();
-        assert!(place.keep(b"", None, (SaveReason::Asked, 5)).is_err());
+        assert!(place.keep(b"", None, occasion(SaveReason::Asked)).is_err());
         assert_eq!(fs::read_dir(&folder).unwrap().count(), 1);
         remove_folder(&folder).unwrap();
     }

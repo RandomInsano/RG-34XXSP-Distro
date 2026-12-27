@@ -1,0 +1,43 @@
+The pictures of the consoles on the home screen.
+
+Each was made from a photo that Wikimedia Commons listed as public domain on 2026-12-26. All
+the photos are by Evan Amos (one with changes by Gunnar.offel, one with the white background
+removed by someone else). They were cut out, reduced to a few tones and coloured for the
+design, and make.py turned the results into the pictures here.
+
+nes  NES-Console-Set.png
+     https://commons.wikimedia.org/wiki/File:NES-Console-Set.png
+snes SNES-Mod1-Console-Set.jpg
+     https://commons.wikimedia.org/wiki/File:SNES-Mod1-Console-Set.jpg
+gen  Sega-Genesis-Mod1-Set.jpg
+     https://commons.wikimedia.org/wiki/File:Sega-Genesis-Mod1-Set.jpg
+gb   Game-Boy-FL.png
+     https://commons.wikimedia.org/wiki/File:Game-Boy-FL.png
+gba  Nintendo-Game-Boy-Advance-Purple-FL.png
+     https://commons.wikimedia.org/wiki/File:Nintendo-Game-Boy-Advance-Purple-FL.png
+n64  N64-Console-Set.jpg
+     https://commons.wikimedia.org/wiki/File:N64-Console-Set.jpg
+gg   Sega-Game-Gear-WB.png
+     https://commons.wikimedia.org/wiki/File:Sega-Game-Gear-WB.png
+psx  PSX-Console-wController.png
+     https://commons.wikimedia.org/wiki/File:PSX-Console-wController.png
+gbc  Nintendo-Game-Boy-Color-FL.png
+     https://commons.wikimedia.org/wiki/File:Nintendo-Game-Boy-Color-FL.png
+sms  Sega-Master-System-Set.jpg
+     https://commons.wikimedia.org/wiki/File:Sega-Master-System-Set.jpg
+scd  Sega-CD-Model2-Set.jpg
+     https://commons.wikimedia.org/wiki/File:Sega-CD-Model2-Set.jpg
+tg16 TurboGrafx16-Console-Set.jpg
+     https://commons.wikimedia.org/wiki/File:TurboGrafx16-Console-Set.jpg
+a26  Atari-2600-Wood-4Sw-Set.png
+     https://commons.wikimedia.org/wiki/File:Atari-2600-Wood-4Sw-Set.png
+lynx Atari-Lynx-I-Handheld.png
+     https://commons.wikimedia.org/wiki/File:Atari-Lynx-I-Handheld.png
+ngpc Neo-Geo-Pocket-Color-Anthra-Left.jpg
+     https://commons.wikimedia.org/wiki/File:Neo-Geo-Pocket-Color-Anthra-Left.jpg
+ws   WonderSwan-Black-Left.jpg
+     https://commons.wikimedia.org/wiki/File:WonderSwan-Black-Left.jpg
+vb   Virtual-Boy-Set.png
+     https://commons.wikimedia.org/wiki/File:Virtual-Boy-Set.png
+32x  Sega-Genesis-Model2-32X.jpg
+     https://commons.wikimedia.org/wiki/File:Sega-Genesis-Model2-32X.jpg

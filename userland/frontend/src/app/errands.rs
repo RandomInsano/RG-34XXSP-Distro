@@ -28,7 +28,7 @@ use crate::library::unpacked::look;
 use crate::library::{GameId, Library};
 use crate::menu::request::{Contents, Event, JobId, Request, Storage, Task, Trouble, Unpacking};
 use crate::menu::room::Plays;
-use crate::saves::{self, SaveState};
+use crate::saves;
 use crate::settings::Settings;
 use crate::settings::preferences::{ClockSetter, Preferences};
 use crate::setup::{Fetching, Setup};
@@ -316,7 +316,7 @@ impl Keeper {
                 self.take_preferences(&text, ticket);
             }
             Request::DeleteSave(path) => {
-                say(delete_save(&path), "cannot delete a save");
+                say(saves::delete(&path), "cannot delete a save");
                 self.tell(Event::Saves(saves::look(&self.drive)));
             }
             // Done elsewhere.
@@ -429,18 +429,4 @@ fn make_folders(drive: &Drive) -> io::Result<()> {
         }
     }
     fs::create_dir_all(drive.bios())
-}
-
-fn delete_save(path: &Path) -> io::Result<()> {
-    let state = SaveState {
-        name: saves::read_name(&path.file_name().unwrap_or_default().to_string_lossy())
-            .ok_or(io::ErrorKind::InvalidInput)?,
-        version: String::new(),
-        path: path.to_owned(),
-    };
-    fs::remove_file(path)?;
-    match fs::remove_file(state.picture()) {
-        Err(error) if error.kind() != io::ErrorKind::NotFound => Err(error),
-        _ => Ok(()),
-    }
 }

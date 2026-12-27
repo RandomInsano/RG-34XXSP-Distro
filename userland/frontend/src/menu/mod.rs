@@ -2,6 +2,7 @@
 //! a [`View`] and [`Request`]s come out.
 
 use std::collections::HashSet;
+use std::path::Path;
 
 mod about;
 mod bluetooth;
@@ -37,18 +38,21 @@ mod world;
 pub use console::ACROSS as GAMES_ACROSS;
 pub use search::KEYS as SEARCH_KEYS;
 
-use crate::idle::Patience;
+use crate::idle::{Patience, RestJob};
 use crate::key::Key;
 use crate::library::GameId;
 use crate::power::{Off, PowerMenu, Pressed, Situation};
+use crate::saves::take_chosen;
 use crate::seats::Player;
 use crate::settings::Settings;
+use crate::text;
 use crate::zone::Zone;
 use game::GamePage;
 use home::Home;
 use page::{Page, Step};
 use request::{Check, Contents, DriveState, Event, Order, Request, Trouble};
 use resume::Resume;
+use saves::go_on_or_ask;
 use unpacking::Want;
 use view::{Body, Header, Side, Tone, View};
 use world::{Knowledge, Notice, Start, World};
@@ -474,6 +478,17 @@ impl Menus {
         self.follow(Step::ToGame(None));
     }
 
+    /// A game was left to go on from a save on another disc, which a note in the folder with its saves names.
+    pub(crate) fn go_on_from_chosen(&mut self, id: &GameId, folder: &Path) {
+        let library = self.world.library.clone();
+        let game = library.game(id);
+        let save = game.and_then(|game| take_chosen(folder, self.world.saves_of(game)).cloned());
+        if let Some(save) = save {
+            let step = go_on_or_ask(&mut self.world, id, &save);
+            self.follow(step);
+        }
+    }
+
     /// A disc that was wanted is there, or could not be unpacked. If its page is open, it may start.
     fn unpacked(&mut self, want: &Want) {
         let world = &mut self.world;
@@ -549,8 +564,7 @@ impl Menus {
         news: Option<(String, Tone)>,
         body: &Body,
     ) -> Header {
-        let is_home = matches!(body, Body::Home(_));
-        let space = if is_home && news.is_none() {
+        let space = if matches!(body, Body::Home(_)) {
             page::space_used(&self.world)
         } else {
             String::new()
@@ -578,6 +592,30 @@ impl Menus {
             }
             Notice::Ready(..) => (format!("{title} is ready"), Tone::News),
         })
+    }
+
+    /// The same for the resting screen, whatever screen is below it.
+    #[must_use]
+    pub fn rest_job(&self) -> Option<RestJob> {
+        let world = &self.world;
+        let [job, others @ ..] = &*world.jobs else {
+            let (text, tone) = self.news()?;
+            return Some(match tone {
+                Tone::Trouble => RestJob::Failed(text),
+                Tone::News | Tone::Quiet => RestJob::Ready(text),
+            });
+        };
+        let what = match (world.game(&job.want.game), others.len()) {
+            (Some(game), 0) if world.disc_of(game).1 > 1 => {
+                format!("{}, disc {}", game.title, job.want.disc)
+            }
+            (Some(game), 0) => game.title.clone(),
+            (_, others) => text::games(others.saturating_add(1)),
+        };
+        let percent = world.jobs.iter().map(|job| usize::from(job.percent()));
+        let percent = percent.sum::<usize>().checked_div(world.jobs.len());
+        let percent = u8::try_from(percent.unwrap_or_default()).unwrap_or(99);
+        Some(RestJob::Underway(format!("Unpacking {what}"), percent))
     }
 
     /// What goes on in the background.

@@ -135,7 +135,7 @@ mod trial {
             if matches!(way, Way::Resting | Way::RestingInLowLight) {
                 self.due = None;
                 let mut face = RestFace::default();
-                face.look(1_798_122_600, Some(72));
+                face.look(1_798_122_600, Some(72), None);
                 let view = face.view().ok_or(io::ErrorKind::NotFound)?;
                 self.canvas.resting(view);
                 self.screen.show(self.canvas.pixels())?;

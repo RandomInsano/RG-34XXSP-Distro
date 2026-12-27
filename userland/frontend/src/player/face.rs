@@ -9,18 +9,19 @@ use crate::draw::enlarge::{Enlarger, Fit};
 use crate::draw::level;
 use crate::draw::level::LevelBar;
 use crate::draw::motion::Pace;
-use crate::draw::panel::{PausePanel, PauseView, PowerPanel};
+use crate::draw::panel::PowerPanel;
 use crate::draw::picture::Picture;
 #[cfg(target_os = "linux")]
 use crate::draw::pixel::Pixel;
 use crate::draw::resting::Curtain;
+use crate::draw::screens::paused::{PausePanel, PauseView};
+use crate::draw::shelf::Shelf;
 use crate::draw::widgets::Hint;
 use crate::idle::RestView;
 use crate::levels::Level;
 use crate::power::PowerView;
 use crate::sys::emulator::Output;
 
-const PAUSE_HINTS: [Hint<'_>; 2] = [("A", "Select"), ("B", "Resume")];
 const POWER_HINTS: [Hint<'_>; 2] = [("A", "Select"), ("B", "Cancel")];
 /// The largest picture of a save state.
 const SAVE_PICTURE: (usize, usize) = (380, 285);
@@ -84,23 +85,23 @@ impl Face {
     pub(super) fn show(
         &mut self,
         (output, usual_shape): (&Output, u32),
-        (pause, power): (Option<PauseView>, Option<PowerView>),
+        (pause, pictures, power): (Option<PauseView>, &Shelf, Option<PowerView>),
         now: Duration,
     ) {
         self.curtain.begin(&mut self.canvas, None, now);
         self.game(output, usual_shape);
         let hints = match (&power, &pause) {
-            (Some(_), _) => Some(&POWER_HINTS),
-            (None, Some(_)) => Some(&PAUSE_HINTS),
+            (Some(_), _) => Some(POWER_HINTS.to_vec()),
+            (None, Some(pause)) => Some(pause.hints()),
             (None, None) => None,
         };
         if hints.is_none() && self.notices.show(now) {
             self.notices.draw(&mut self.canvas, now);
             self.is_covered = true;
         }
-        self.pause.draw(&mut self.canvas, pause, now);
+        self.pause.draw((&mut self.canvas, pictures), pause, now);
         if let Some(hints) = hints {
-            self.canvas.bottom_bar(hints, self.notices.gauges());
+            self.canvas.bottom_bar(&hints, self.notices.gauges());
             self.is_covered = true;
         }
         self.power.draw(&mut self.canvas, power, now);

@@ -8,6 +8,7 @@
 pub mod area;
 pub mod canvas;
 pub mod colour;
+pub mod consoles;
 pub mod enlarge;
 pub mod level;
 mod marks;

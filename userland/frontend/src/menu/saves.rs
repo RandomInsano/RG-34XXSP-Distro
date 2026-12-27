@@ -1,5 +1,7 @@
 //! The save states of a game that can be continued, and deleting one.
 
+use std::path::PathBuf;
+
 use super::Screen;
 use super::make_room::{start, why_no_room};
 use super::page::{Cursor, Page, Pressed, Step, ask, hint, hints, plain, time_in_words};
@@ -9,11 +11,28 @@ use super::view::{AskView, Body, Row, SavesView};
 use super::world::{Start, World};
 use crate::key::Key;
 use crate::library::{Game, GameId};
-use crate::saves::{SaveReason, SaveState};
+use crate::saves::SaveState;
+
+/// A game was left to go on from this save, on another disc: at once if that is there.
+pub(crate) fn go_on_or_ask(world: &mut World, id: &GameId, save: &SaveState) -> Step {
+    let library = world.library.clone();
+    let has_disc = library
+        .game(id)
+        .is_some_and(|game| world.has_disc(game, save.name.disc));
+    if has_disc {
+        world.play(id, save.name.disc, Some(save));
+        return Step::Stay;
+    }
+    let page = SavesPage::new(id, Some(save));
+    Step::ToGame(Some(Box::new(Screen::Saves(page))))
+}
 
 #[derive(Clone, Debug)]
 pub(crate) struct SavesPage {
     game: GameId,
+    /// The save's file: others come and go.
+    at: Option<PathBuf>,
+    /// Its place then, for when it has gone.
     cursor: Cursor,
 }
 
@@ -49,9 +68,19 @@ fn way(world: &World, game: &Game, save: &SaveState) -> Option<Way> {
 }
 
 impl SavesPage {
-    pub(crate) fn new(game: &GameId) -> Self {
-        let (game, cursor) = (game.clone(), Cursor::default());
-        Self { game, cursor }
+    /// The list with this save chosen, or else the newest.
+    pub(crate) fn new(game: &GameId, save: Option<&SaveState>) -> Self {
+        Self {
+            game: game.clone(),
+            at: save.map(|save| save.path.clone()),
+            cursor: Cursor::default(),
+        }
+    }
+
+    fn place(&self, saves: &[&SaveState]) -> usize {
+        let at = self.at.as_ref();
+        let place = saves.iter().position(|save| Some(&save.path) == at);
+        place.unwrap_or_else(|| self.cursor.within(saves.len()))
     }
 
     pub(crate) fn press(&mut self, key: Key, world: &mut World) -> Step {
@@ -59,12 +88,14 @@ impl SavesPage {
         let Some(game) = library.game(&self.game) else {
             return Step::Back;
         };
-        let count = world.saves_of(game).count();
-        let pressed = self.cursor.press(key, count);
-        let save = world.saves_of(game).nth(self.cursor.within(count)).cloned();
-        let Some(save) = save else {
+        let saves: Vec<_> = world.saves_of(game).collect();
+        self.cursor = Cursor(self.place(&saves));
+        let pressed = self.cursor.press(key, saves.len());
+        let save = saves.get(self.cursor.within(saves.len()));
+        let Some(save) = save.copied().cloned() else {
             return Step::Back;
         };
+        self.at = Some(save.path.clone());
         match pressed {
             Pressed::Back => Step::Back,
             Pressed::Chosen(_) => go_on(world, game, &save),
@@ -92,7 +123,7 @@ impl SavesPage {
 
     fn view(&self, world: &World, game: &Game) -> (&'static str, SavesView) {
         let saves: Vec<_> = world.saves_of(game).collect();
-        let focus = self.cursor.within(saves.len());
+        let focus = self.place(&saves);
         let (_, count) = world.disc_of(game);
         let save = saves.get(focus);
         let (effect, note, room) = save.map_or_else(Default::default, |save| {
@@ -140,14 +171,7 @@ fn about(world: &World, way: Option<Way>, what: &str) -> (&'static str, String, 
 }
 
 fn row(world: &World, save: &SaveState, discs: u8) -> Row {
-    let disc = format!("Disc {}", save.name.disc);
-    let more = match (discs, save.name.reason) {
-        (1, SaveReason::Asked) => String::new(),
-        (1, SaveReason::Left) => "Saved when you quit".to_owned(),
-        (_, SaveReason::Asked) => disc,
-        (_, SaveReason::Left) => format!("{disc}, saved when you quit"),
-    };
-    Row::new(world.when(save), more)
+    Row::new(world.when(save), save.name.details(discs))
 }
 
 fn go_on(world: &mut World, game: &Game, save: &SaveState) -> Step {
@@ -202,13 +226,10 @@ impl DeletePage {
     pub(crate) fn page(&self, world: &World) -> Page {
         let game = world.game(&self.game);
         let when = world.when(&self.save);
-        let disc = match game.map(|game| world.disc_of(game)) {
-            None | Some((_, 1)) => String::new(),
-            Some(_) => format!(", disc {}", self.save.name.disc),
-        };
+        let discs = game.map_or(1, |game| world.disc_of(game).1);
         let question = AskView {
             title: "Delete this save?".to_owned(),
-            text: format!("{when}{disc}. It can’t be brought back."),
+            text: self.save.name.warning(&when, discs),
             rows: vec![plain("Keep it"), plain("Delete it")],
             focus: self.cursor.within(2),
         };
@@ -219,6 +240,10 @@ impl DeletePage {
 #[cfg(test)]
 mod tests {
     use super::super::try_out::TryOut;
+    use super::*;
+    use crate::files::remove_folder;
+    use crate::saves::choose;
+    use crate::test_folder::test_folder;
 
     const VERSION: &str = "Trip (USA)";
     const NAMES: [&str; 3] = [
@@ -263,6 +288,50 @@ mod tests {
             menus.asked(),
             ["play psx/Trip disc 1 pcsx_rearmed 0002-d1-1798110000-pcsx_rearmed.state"]
         );
+    }
+
+    #[test]
+    fn the_settings_are_kept_before_a_game_starts() {
+        let mut menus = TryOut::new(1000, &[("psx/Trip", 1, 100)]);
+        menus.with_saves("psx/Trip", VERSION, &NAMES).press(TO_TRIP);
+        menus.press("A DOWN A");
+        let [.., before, last] = &*menus.requests else {
+            panic!("too few requests")
+        };
+        assert!(matches!(before, Request::SaveSettings(_)), "{before:?}");
+        assert!(matches!(last, Request::Play(_)), "{last:?}");
+    }
+
+    /// Leaves the game to go on from the second save.
+    fn go_on_from_second(menus: &mut TryOut) {
+        let folder = test_folder("go-on");
+        let id = GameId::new("psx/Trip");
+        let saves = menus.menus.world.saves.get(&id).cloned().unwrap();
+        choose(&folder, &saves[1]).unwrap();
+        menus.menus.go_on_from_chosen(&id, &folder);
+        menus.press("");
+        remove_folder(&folder).unwrap();
+    }
+
+    #[test]
+    fn a_save_chosen_while_playing_starts_or_waits_for_its_disc() {
+        let mut menus = TryOut::new(1000, &[("psx/Trip", 1, 100)]);
+        menus.with_saves("psx/Trip", VERSION, &NAMES).press(TO_TRIP);
+        go_on_from_second(&mut menus);
+        let play = format!("play psx/Trip disc 1 pcsx_rearmed {}", NAMES[1]);
+        assert_eq!(menus.asked(), [play]);
+        let mut menus = TryOut::new(1000, &[]);
+        menus.with_saves("psx/Trip", VERSION, &NAMES).press(TO_TRIP);
+        go_on_from_second(&mut menus);
+        menus.shows(&[
+            "Continue | Trip",
+            "> Today, 11:00 AM",
+            "A Unpack and continue",
+        ]);
+        // The place that was saved on leaving comes first, and the chosen one stays chosen.
+        let newest = "0004-d2-1798122500-pcsx_rearmed.auto.state";
+        menus.with_saves("psx/Trip", VERSION, &[newest, NAMES[1]]);
+        menus.shows(&["> Today, 11:00 AM"]);
     }
 
     #[test]

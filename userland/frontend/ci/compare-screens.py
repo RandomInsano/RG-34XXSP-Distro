@@ -5,6 +5,7 @@
    compare-screens.py --self-test
 Pixels are compared rather than files, so that another way of packing the same picture does not matter."""
 import os, shutil, struct, sys, tempfile, zlib
+from concurrent.futures import ProcessPoolExecutor
 
 
 def unfilter(kind, line, above, size):
@@ -67,9 +68,12 @@ def problems(taken, approved):
     if not new: return [f"no screenshots in {taken}"]
     found = [f"{name} has never been approved" for name in sorted(new - old)]
     found += [f"{name} was not taken" for name in sorted(old - new)]
-    for name in sorted(new & old):
-        what = difference(f"{taken}/{name}.png", f"{approved}/{name}.png")
-        if what: found.append(f"{name} {what}")
+    both = sorted(new & old)
+    # Unpacking a picture that has changed takes most of a second. Half of the processor is left for everything else.
+    workers = max(1, (os.cpu_count() or 2) // 2)
+    with ProcessPoolExecutor(min(workers, len(both) or 1)) as pool:
+        differences = pool.map(difference, [f"{taken}/{name}.png" for name in both], [f"{approved}/{name}.png" for name in both])
+        found += [f"{name} {what}" for name, what in zip(both, differences) if what]
     return found
 
 
@@ -112,4 +116,5 @@ def main(arguments):
     if found: sys.exit("\n".join(found))
 
 
-main(sys.argv[1:])
+if __name__ == "__main__":
+    main(sys.argv[1:])

@@ -10,11 +10,19 @@ use swash::zeno::Format;
 
 use super::area::SCREEN;
 use super::canvas::{Canvas, part};
-use super::colour::{Opacity, SOLID, mix, share};
+use super::colour::{Opacity, SHADE, SOLID, mix, share};
 use super::pixel::Pixel;
 
 const REGULAR: &[u8] = include_bytes!("fonts/NotoSans-Regular.ttf");
 const BOLD: &[u8] = include_bytes!("fonts/NotoSans-Bold.ttf");
+/// The copies of a text that make its shadow: where, and how dark.
+const SHADOW: [((i32, i32), Opacity); 5] = [
+    ((0, 1), 130),
+    ((-1, 1), 70),
+    ((1, 1), 70),
+    ((0, 0), 70),
+    ((0, 2), 70),
+];
 const DOTS: &str = "…";
 
 /// How thick letters are.
@@ -219,22 +227,53 @@ impl Canvas {
 
     /// Draws a text of several lines, from its top left corner. Gives its height.
     pub fn paragraph(&mut self, at: (i32, i32), style: Style, block: Block, text: &str) -> i32 {
-        let (mut top, mut rest) = (at.1, text);
+        self.paragraph_after(at, style, block, ("", style.colour, text))
+    }
+
+    /// The same, after a first part in another colour, which it follows on the same line.
+    pub fn paragraph_after(
+        &mut self,
+        at: (i32, i32),
+        style: Style,
+        block: Block,
+        (first, colour, text): (&str, Pixel, &str),
+    ) -> i32 {
+        let whole = [first, text].join(if first.is_empty() || text.is_empty() {
+            ""
+        } else {
+            " "
+        });
+        let (mut top, mut rest) = (at.1, whole.as_str());
         for number in 1..=block.max_lines {
             if rest.is_empty() {
                 break;
             }
+            // How far the first part still goes.
+            let left = (first.len() + rest.len()).saturating_sub(whole.len());
             let place = (at.0, top + block.line_height / 2);
             let (line, after) = self.fonts.line(style, rest, block.width as f32);
             if number == block.max_lines {
-                self.text_within(place, style, rest, block.width);
+                let colour = if left == 0 { style.colour } else { colour };
+                self.text_within(place, style.with_colour(colour), rest, block.width);
             } else {
-                self.text(place, style, line);
+                let (start, end) = line.split_at_checked(left).unwrap_or((line, ""));
+                let from = self.letters((at.0 as f32, place.1), style.with_colour(colour), start);
+                self.letters((from, place.1), style, end);
             }
             rest = after;
             top += block.line_height;
         }
         top - at.1
+    }
+
+    /// The same as `paragraph`, with a soft shadow, for text on a picture.
+    pub(super) fn shadowed(&mut self, at: (i32, i32), style: Style, block: Block, text: &str) {
+        let shadow = style.with_colour(SHADE);
+        for ((right, down), seen) in SHADOW {
+            let place = (at.0 + right, at.1 + down);
+            self.paragraph(place, shadow.faint(seen), block, text);
+        }
+        self.paragraph(at, style, block, text);
     }
 
     /// Draws letters next to each other, and gives the place for the next.

@@ -13,6 +13,7 @@ mod machine;
 mod memory;
 mod notices;
 mod pause;
+mod saved;
 mod scripted;
 pub mod session;
 pub mod states;

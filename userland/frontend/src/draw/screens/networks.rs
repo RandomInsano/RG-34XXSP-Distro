@@ -9,6 +9,7 @@ use super::super::motion::{Curve, Highlight, Part, SLOW_STEP, Topic};
 use super::super::pixel::Pixel;
 use super::super::text::Style;
 use super::super::widgets::{MARGIN, PADDING, ROW_GAP, Value, WEAK};
+use super::list::EDGE;
 use super::{MAIN, Tools, WIDTH, rise};
 use crate::menu::view::{NetworkRow, NetworkState, NetworksShown, NetworksView, Signal};
 
@@ -89,7 +90,7 @@ impl Tools<'_> {
     }
 
     fn network_list(&mut self, view: &NetworksView) {
-        let area = Area::new(MARGIN, MAIN.y, WIDTH, MAIN.h).wider(PADDING);
+        let area = Area::new(MARGIN, MAIN.y - EDGE, WIDTH, MAIN.h + EDGE).wider(PADDING);
         let sizes = (0..view.rows.len()).map(|place| {
             let gap = if place == 0 { 0 } else { ROW_GAP };
             (gap, ROW_HEIGHT)
@@ -150,8 +151,7 @@ impl Tools<'_> {
         let fresh = self.motion.words(Topic::Value(place), (name, value));
         let value = Value {
             text: value,
-            size: 20,
-            colour: tint(colours.card, colour, fresh),
+            style: Style::regular(20, tint(colours.card, colour, fresh)),
             below: rise(fresh),
         };
         let mut texts = area;

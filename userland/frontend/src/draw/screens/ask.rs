@@ -11,12 +11,12 @@ use crate::menu::view::AskView;
 const ROW_HEIGHT: i32 = 48;
 const TITLE_BLOCK: Block = Block {
     width: WIDTH,
-    line_height: 31,
+    line_height: 29,
     max_lines: 2,
 };
 const TEXT_BLOCK: Block = Block {
     width: 600,
-    line_height: 27,
+    line_height: 26,
     max_lines: 6,
 };
 

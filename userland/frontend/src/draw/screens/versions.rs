@@ -12,7 +12,7 @@ use super::{MAIN, Tools, WIDTH};
 use crate::menu::view::VersionsView;
 
 const NOTES_WIDTH: i32 = 262;
-const LIST_TOP: i32 = MAIN.y + 6 + 44 + 8;
+const LIST_TOP: i32 = MAIN.y + 6 + 50 + 4;
 const LIST_HEIGHT: i32 = MAIN.y + MAIN.h - LIST_TOP;
 const LINE: i32 = 23;
 const NOTE_GAP: i32 = 10;
@@ -61,7 +61,7 @@ impl Tools<'_> {
     }
 
     fn tabs(&mut self, view: &VersionsView) {
-        let top = MAIN.y + 6;
+        let top = MAIN.y + 12;
         let mut x = MARGIN;
         for (place, tab) in view.tabs.iter().enumerate() {
             let colour = if place == view.tab { WHITE } else { DIM };

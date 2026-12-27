@@ -9,7 +9,7 @@ use super::Tools;
 /// How much of the next item can be seen.
 const PEEK: i32 = 36;
 /// The focus is drawn a little outside its item.
-const EDGE: i32 = 4;
+pub(super) const EDGE: i32 = 4;
 /// How far below its place an item comes from.
 const BELOW: f32 = 14.0;
 
@@ -119,6 +119,13 @@ impl List {
             let area = Area::new(item.x, y, item.w, item.h);
             (area.overlap(view).h > 0).then_some((place, area))
         })
+    }
+
+    /// The same list, this far to the right.
+    pub(super) fn moved(mut self, right: i32) -> Self {
+        self.view.x += right;
+        self.items.iter_mut().for_each(|item| item.x += right);
+        self
     }
 
     /// Shows that the list goes on. Comes after its items.

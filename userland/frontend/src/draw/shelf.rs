@@ -17,6 +17,8 @@ pub enum Art {
     Cover(GameId),
     /// What a save state looked like: the picture's file.
     Save(PathBuf),
+    /// The console with this id.
+    Console(&'static str),
 }
 
 /// The pictures read so far.
@@ -31,6 +33,12 @@ impl Shelf {
     #[must_use]
     pub fn get(&self, art: &Art) -> Option<&Picture> {
         self.pictures.get(art)?.as_ref()
+    }
+
+    /// Whether it was looked for.
+    #[must_use]
+    pub fn knows(&self, art: &Art) -> bool {
+        self.pictures.contains_key(art)
     }
 
     /// Whether it was looked for, and there is none.
@@ -74,7 +82,11 @@ fn wanted(view: &View) -> Vec<Art> {
         tiles.map(|tile| Art::Cover(tile.game.clone())).collect()
     };
     match &view.body {
-        Body::Home(view) => covers(&view.recent),
+        Body::Home(view) => {
+            let mut wanted: Vec<_> = covers(&view.recent);
+            wanted.extend(view.consoles.iter().map(|card| Art::Console(card.id)));
+            wanted
+        }
         Body::Console(view) => {
             let mut wanted: Vec<_> = covers(view.recent.as_deref().unwrap_or_default());
             wanted.extend(covers(&view.games));

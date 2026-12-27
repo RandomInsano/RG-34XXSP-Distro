@@ -373,6 +373,11 @@ impl App {
         self.menus.handle(ended);
         match left {
             Left::ToMenus => Ok(()),
+            Left::ToSave => {
+                let folder = self.setup.drive.saves(&order.game);
+                self.menus.go_on_from_chosen(&order.game, &folder);
+                self.carry_out(display)
+            }
             Left::ToSwitchOff(off, saved) => {
                 self.menus
                     .put_away(off, (saved == Saved::Yes).then_some(order));
@@ -453,13 +458,24 @@ impl App {
         true
     }
 
-    /// Paints the resting screen when the minute has changed, or while it still comes.
+    /// Paints the resting screen when it has something else to show, or while it still comes.
     fn paint_rest(&mut self) -> bool {
         self.shown = None;
         let now = self.menus.zone().local(self.setup.now());
-        let is_new = self.rest.look(now, self.menus.battery());
+        let is_new = self
+            .rest
+            .look(now, self.menus.battery(), self.menus.rest_job());
         if !is_new && self.paint_at.is_none_or(|at| self.now < at) {
             return false;
+        }
+        if is_new {
+            // What is below says how far unpacking is, too.
+            let view = self.menus.view();
+            self.painter
+                .paint_still(&mut self.canvas, &view, &self.shelf, self.now);
+            if self.curtain.is_resting() {
+                self.curtain.lie_on(&mut self.canvas);
+            }
         }
         self.curtain
             .begin(&mut self.canvas, self.rest.view(), self.now);

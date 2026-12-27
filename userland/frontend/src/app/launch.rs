@@ -48,6 +48,7 @@ fn command(setup: &Setup, order: &Order, menus: &Menus, file: &Path) -> Command 
         title: order.title.clone(),
         state: order.state.clone(),
         disc: order.disc,
+        discs: order.discs,
         shape: order.console.shape_in_thousandths(),
         patience: menus.patience(),
         zone: menus.zone(),

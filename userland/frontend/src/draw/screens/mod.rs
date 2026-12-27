@@ -7,6 +7,7 @@ mod game;
 mod home;
 mod list;
 mod networks;
+pub mod paused;
 mod rows;
 pub mod saves;
 mod search;
@@ -141,6 +142,13 @@ impl Painter {
         next.into_iter().flatten().min()
     }
 
+    /// Paints the same screen with everything where it belongs, for a picture that stays for a while.
+    pub fn paint_still(&mut self, canvas: &mut Canvas, view: &View, shelf: &Shelf, now: Duration) {
+        let pace = self.motion.set_pace(Pace::Still);
+        self.paint(canvas, view, shelf, now);
+        self.motion.set_pace(pace);
+    }
+
     fn bar(&mut self, canvas: &mut Canvas, view: &View) {
         let hints = view.hints.iter();
         let hints: Vec<Hint<'_>> = hints.map(|hint| (hint.button, &*hint.effect)).collect();
@@ -260,36 +268,32 @@ impl Tools<'_> {
 fn header(canvas: &mut Canvas, header: &Header, fresh: f32) {
     let middle = HEADER_HEIGHT / 2;
     let small = Style::regular(18, DIM);
+    let space_width = canvas.text_width(small, &header.space);
+    let mut right = SCREEN.w - MARGIN - space_width;
+    canvas.text((right, middle), small, &header.space);
+    if !header.space.is_empty() {
+        right -= 20;
+    }
     let aside_width = canvas.text_width(small, &header.aside).min(440);
     let colour = match header.tone {
         Tone::Quiet => DIM,
         Tone::News => LIT,
         Tone::Trouble => WARNING,
     };
-    let x = SCREEN.w - MARGIN - aside_width;
+    let x = right - aside_width;
     let aside = small.with_colour(tint(BACKGROUND, colour, fresh));
     canvas.text_within((x, middle + rise(fresh)), aside, &header.aside, aside_width);
     let title = Style::bold(26, TEXT);
-    let room = x - 2 * MARGIN;
-    let width = canvas.text_within((MARGIN, middle), title, &header.title, room);
-    if !header.space.is_empty() {
-        let room = room - width - 20;
-        canvas.text_within(
-            (MARGIN + width + 20, middle + 2),
-            small,
-            &header.space,
-            room,
-        );
-    }
+    canvas.text_within((MARGIN, middle), title, &header.title, x - 2 * MARGIN);
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::menu::view::{
-        GameView, HomeFocus, HomeView, Layer, ListRow, NetworkRow, NetworkState, NetworksShown,
-        NetworksView, Row, RowsView, SearchFocus, SearchView, Side, Signal, Tile, TypingView,
-        VersionsView,
+        ConsoleCard, GameView, HomeFocus, HomeView, Layer, ListRow, NetworkRow, NetworkState,
+        NetworksShown, NetworksView, Row, RowsView, SearchFocus, SearchView, Side, Signal, Tile,
+        TypingView, VersionsView,
     };
 
     fn view(place: &str, body: Body) -> View {
@@ -374,6 +378,14 @@ mod tests {
             .is_some()
     }
 
+    fn card() -> ConsoleCard {
+        ConsoleCard {
+            id: "nes",
+            name: "Nintendo".to_owned(),
+            count: "3 games".to_owned(),
+        }
+    }
+
     fn home_and_game() -> (Body, Body) {
         let tile = Tile {
             game: GameId::new("nes/A"),
@@ -387,7 +399,7 @@ mod tests {
                     ..tile.clone()
                 })
                 .to_vec(),
-            consoles: vec![("Nintendo".to_owned(), "3 games".to_owned()); 9],
+            consoles: vec![card(); 9],
             focus: HomeFocus::Recent(1),
         });
         let game = Body::Game(GameView {

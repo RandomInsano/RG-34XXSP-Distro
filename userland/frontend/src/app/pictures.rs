@@ -2,6 +2,7 @@
 
 use std::path::PathBuf;
 
+use crate::draw::consoles;
 use crate::draw::picture::{COVER, Picture};
 use crate::draw::screens::saves::PICTURE_SIZE;
 use crate::draw::shelf::Art;
@@ -32,6 +33,7 @@ pub(super) fn start(
 /// A picture at the size it is shown, or `None` if there is none that can be read.
 pub(super) fn load(drive: &Drive, art: &Art) -> Option<Picture> {
     let path: PathBuf = match art {
+        Art::Console(id) => return consoles::picture(id),
         Art::Cover(game) => drive.covers().join(format!("{game}.jpg")),
         Art::Save(path) => path.clone(),
     };
@@ -42,6 +44,6 @@ pub(super) fn load(drive: &Drive, art: &Art) -> Option<Picture> {
         Art::Save(_) if width > PICTURE_SIZE.0 || height > PICTURE_SIZE.1 => {
             picture.fitted(PICTURE_SIZE.0, PICTURE_SIZE.1)
         }
-        Art::Cover(_) | Art::Save(_) => picture,
+        Art::Cover(_) | Art::Save(_) | Art::Console(_) => picture,
     })
 }

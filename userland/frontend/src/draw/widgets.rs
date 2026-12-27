@@ -75,21 +75,16 @@ impl Focus {
 #[derive(Clone, Copy, Debug)]
 pub(super) struct Value<'a> {
     pub(super) text: &'a str,
-    pub(super) size: u8,
-    pub(super) colour: Pixel,
+    pub(super) style: Style,
     /// How far below its place it is.
     pub(super) below: i32,
 }
 
 impl<'a> Value<'a> {
     pub(super) const fn new(text: &'a str, size: u8, colour: Pixel) -> Self {
+        let style = Style::regular(size, colour);
         let below = 0;
-        Self {
-            text,
-            size,
-            colour,
-            below,
-        }
+        Self { text, style, below }
     }
 }
 
@@ -138,8 +133,7 @@ impl Canvas {
         label_style: Style,
         value: &Value<'_>,
     ) {
-        let value_style = Style::regular(value.size, value.colour);
-        let (value, below) = (value.text, value.below);
+        let (value, value_style, below) = (value.text, value.style, value.below);
         let half = area.w / 2 - 16;
         let inside = area.w - 2 * PADDING;
         let mut value_width = self.text_width(value_style, value);
