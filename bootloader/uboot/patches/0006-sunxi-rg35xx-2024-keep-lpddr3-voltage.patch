@@ -1,0 +1,27 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+Subject: [PATCH] sunxi: rg35xx-2024: keep 1.2 V for LPDDR3
+
+LPDDR3 needs 1.2 V, LPDDR4 1.1 V. The SPL sets the right one for the memory that
+it finds (patch 0004). But U-Boot proper then sets every regulator that is always
+on and has the same minimum and maximum to that voltage, and here both were 1.1 V:
+LPDDR3 ran, and was set up again after each sleep, with too little.
+
+Allow both, as kernel patch 0037 does for Linux: U-Boot then leaves the voltage
+as it is. On a handheld with LPDDR3, register 0x85 of the AXP717 has to read 0x46
+(1.2 V) after the start. Before, it read 0x3c (1.1 V).
+---
+ dts/upstream/src/arm64/allwinner/sun50i-h700-anbernic-rg35xx-2024.dts | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/dts/upstream/src/arm64/allwinner/sun50i-h700-anbernic-rg35xx-2024.dts b/dts/upstream/src/arm64/allwinner/sun50i-h700-anbernic-rg35xx-2024.dts
+--- a/dts/upstream/src/arm64/allwinner/sun50i-h700-anbernic-rg35xx-2024.dts
++++ b/dts/upstream/src/arm64/allwinner/sun50i-h700-anbernic-rg35xx-2024.dts
+@@ -272,7 +272,7 @@
+ 			reg_dcdc3: dcdc3 {
+ 				regulator-always-on;
+ 				regulator-min-microvolt = <1100000>;
+-				regulator-max-microvolt = <1100000>;
++				regulator-max-microvolt = <1200000>;
+ 				regulator-name = "vdd-dram";
+ 			};
+ 
