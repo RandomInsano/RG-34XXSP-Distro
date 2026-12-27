@@ -3,9 +3,11 @@
 
 use std::time::{Duration, Instant};
 
+use rg_front::consoles::{CONSOLES, Console};
 use rg_front::draw::area::{Area, SCREEN};
 use rg_front::draw::canvas::Canvas;
 use rg_front::draw::colour::{BACKGROUND, SOLID, colour};
+use rg_front::draw::consoles;
 use rg_front::draw::enlarge::Enlarger;
 use rg_front::draw::motion::Pace;
 use rg_front::draw::picture::Picture;
@@ -14,7 +16,8 @@ use rg_front::draw::shelf::{Art, Shelf};
 use rg_front::draw::widgets::{Focus, Gauges};
 use rg_front::library::GameId;
 use rg_front::menu::view::{
-    Body, ConsoleFocus, ConsoleView, Header, ListRow, Row, RowsView, Side, Tile, VersionsView, View,
+    Body, ConsoleCard, ConsoleFocus, ConsoleView, Header, HomeFocus, HomeView, ListRow, Row,
+    RowsView, Side, Tile, VersionsView, View,
 };
 
 fn main() {
@@ -37,6 +40,8 @@ fn main() {
     time("a screen of box art", || tiles(&mut canvas, &tile));
     let mut names = names(&tile);
     time("a screen of box art with names", || names(&mut canvas));
+    let mut home = home(&tile);
+    time("the home screen", || home(&mut canvas));
     time("a screen of rows", || rows(&mut canvas));
     let mut versions = versions();
     time("a game with 7,000 versions", || versions(&mut canvas));
@@ -67,12 +72,56 @@ fn names(cover: &Picture) -> impl FnMut(&mut Canvas) {
     }
 }
 
-fn games(focus: usize) -> View {
-    let tile = |place: usize| Tile {
+/// All consoles below the recent games, with the highlight on another console every 100 ms, painted every 10 ms.
+fn home(cover: &Picture) -> impl FnMut(&mut Canvas) {
+    let (mut painter, mut shelf) = (Painter::new(Pace::Moving), Shelf::default());
+    for console in &CONSOLES {
+        shelf.put(Art::Console(console.id), consoles::picture(console.id));
+    }
+    let recent: Vec<_> = (0..20).map(tile).collect();
+    for tile in &recent {
+        shelf.put(Art::Cover(tile.game.clone()), Some(cover.clone()));
+    }
+    let views: Vec<_> = (0..CONSOLES.len())
+        .map(|focus| home_view(&recent, focus))
+        .collect();
+    let mut views = views.into_iter().cycle();
+    let mut view = views.next();
+    let mut frames = 0_u32;
+    move |canvas| {
+        frames += 1;
+        if frames.is_multiple_of(10) {
+            view = views.next();
+        }
+        if let Some(view) = &view {
+            painter.paint(canvas, view, &shelf, Duration::from_millis(10) * frames);
+        }
+    }
+}
+
+fn home_view(recent: &[Tile], focus: usize) -> View {
+    let card = |console: &Console| ConsoleCard {
+        id: console.id,
+        name: console.name.to_owned(),
+        count: "1,234 games".to_owned(),
+    };
+    let body = HomeView {
+        recent: recent.to_vec(),
+        consoles: CONSOLES.iter().map(card).collect(),
+        focus: HomeFocus::Console(focus),
+    };
+    view(1, Body::Home(body))
+}
+
+fn tile(place: usize) -> Tile {
+    Tile {
         game: GameId::new(&format!("snes/{place}")),
         title: format!("The Legend of the Long Name {place} - A Link to Two More Lines"),
         progress: None,
-    };
+    }
+}
+
+fn games(focus: usize) -> View {
     View {
         depth: 2,
         place: "Super Nintendo".to_owned(),
