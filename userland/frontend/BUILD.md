@@ -42,7 +42,7 @@ Rust builds them directly. It needs the C libraries the program will run with, w
 contains. Its second partition starts at 144 MiB:
 
 ```sh
-gunzip -c rg34xxsp-frontend.img.gz | dd bs=1m iseek=144 of=root.ext4
+gunzip -c rg34xxsp.img.gz | dd bs=1m iseek=144 of=root.ext4
 7zz x root.ext4 opt/frontend
 ci/build-here.sh opt/frontend/lib    # -> target/aarch64-unknown-linux-gnu/release/rg-front
 ```

@@ -72,7 +72,8 @@ unpack() {
 	for p in "${pids[@]}"; do wait "$p"; done
 }
 
-# Suspend stub -> TF-A (BL31)
+# Suspend stubs -> TF-A (BL31). Waking up sets the memory up again, with a small program for each type of memory. TF-A
+# holds them all and picks one. Only these programs use the defconfigs named after a memory type.
 atf() {
 	cp "$TOP"/bootloader/uboot/configs/*_defconfig "$SRC/uboot/configs/"
 	local t
@@ -87,8 +88,8 @@ atf() {
 		SUNXI_SUSPEND_STUB2="$SRC/stub/suspend_stub_lpddr3.bin" bl31
 }
 
-# U-Boot with SPL, which sets up the memory. The first units have LPDDR4 (the stock boot0 runs it at 672 MHz), those
-# made since 2026 LPDDR3: this one finds out which (patch 0004). The defconfigs for one type are for the suspend stubs.
+# U-Boot with SPL, which sets up the memory: the same for every handheld. It finds out whether the memory is LPDDR4
+# (the first units; the stock boot0 runs it at 672 MHz) or LPDDR3 (those made since 2026), see patch 0004.
 uboot() {
 	cp "$TOP"/bootloader/uboot/configs/*_defconfig "$SRC/uboot/configs/"
 	make -C "$SRC/uboot" ARCH=arm CROSS_COMPILE="$CROSS" anbernic_rg35xx_h700_defconfig

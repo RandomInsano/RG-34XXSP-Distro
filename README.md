@@ -2,7 +2,7 @@
 
 A small Linux distribution for the Anbernic RG34XX SP: Linux 7.4, U-Boot 2026.01, TF-A 2.12 and a static BusyBox 1.38 userland.
 
-**Built on [ROCKNIX](https://github.com/ROCKNIX/distribution).** Every kernel patch here comes from ROCKNIX, as do the gamepad driver, panel data, base kernel config, and U-Boot and TF-A patches. Thank you to its team and contributors. This is a separate project, not affiliated with or endorsed by ROCKNIX; please report problems here, not to them. See [Credits](#credits).
+**Built on [ROCKNIX](https://github.com/ROCKNIX/distribution).** Nearly every kernel patch here comes from ROCKNIX, as do the gamepad driver, panel data, base kernel config, and the first U-Boot and TF-A patches. Thank you to its team and contributors. This is a separate project, not affiliated with or endorsed by ROCKNIX; please report problems here, not to them. See [Credits](#credits).
 
 ## Where the hardware support comes from
 
@@ -15,7 +15,7 @@ A small Linux distribution for the Anbernic RG34XX SP: Linux 7.4, U-Boot 2026.01
 On Debian or Ubuntu:
 
     ./build.sh deps    # once, uses sudo
-    ./build.sh         # -> ~/rg34xxsp-work/out/rg34xxsp.img
+    ./build.sh         # -> ~/rg34xxsp-work/out/rg34xxsp.img, the one image for every RG34XX SP
     ./tests/test-qemu.py ~/rg34xxsp-work/out   # needs qemu-system-aarch64
 
 To log in over SSH, put your public key in `local/authorized_keys` before building.
@@ -24,27 +24,29 @@ GitHub Actions (`.github/workflows/build.yml`) does the same in an Ubuntu 26.04 
 
 The test boots the kernel and userland in a virtual machine and presses its power button. It also makes the games drive and hands it over with a simulated cable. It cannot test the handheld's own hardware.
 
+**Not tried yet:** the boot loader exactly as `build.sh` makes it. The handhelds here run an earlier build with the memory voltage changed by hand, and its first stage, which sets up the memory, differs. If a new build stays black, start from another card.
+
 ## Layout
 
 | Folder | What it holds |
 |---|---|
 | `kernel/` | Linux config, patches and the panel data built into it |
 | `bootloader/` | U-Boot and TF-A configs and patches, and the boot menu (`extlinux/`) |
-| `userland/` | Build settings for BusyBox, wpa_supplicant and Dropbear; `frontend/` (game menus and emulators) and `mupen64plus/` are built apart |
-| `tools/` | Our own compiled programs, one folder each |
+| `userland/` | Build settings for BusyBox, wpa_supplicant and Dropbear. Built apart: `frontend/` (game menus and emulators), `mupen64plus/` and `bluetooth/`. `gopher64/` is set aside |
+| `tools/` | Our own compiled programs, one folder each, and scripts for a computer, such as `update-handheld.sh` |
 | `rootfs/overlay/` | Files copied as they are onto the root filesystem, including our `rg-*` scripts |
-| `tests/` | QEMU checks |
-| `debug/startup-log/` | Optional boot logger |
+| `tests/` | The image in QEMU, the game checker and the box art cache |
+| `debug/` | Optional recorders: `startup-log/` for starts, `hang-log/` for hangs |
 | `local/`, `image/` | Your SSH key and built images; git ignores both |
 
 `build.sh` builds everything; `sources.txt` pins each download by checksum.
 
 ## Use
 
-Write the image to a spare SD card and put it in the first slot. The original card is not touched.
+Write the image to a spare SD card and put it in the first slot. The original card is not touched. There is one image, `rg34xxsp.img`, for every RG34XX SP: at the start, the handheld finds out which memory and LCD it has.
 
-- **Two kinds of memory:** the first units have 2 GB of LPDDR4, those made since 2026 have LPDDR3, 1 GB or less. The image is for both. The very first start on a handheld can take some seconds longer with a black screen, as it may try the wrong kind first and restart; the handheld then remembers. Should it switch off instead, unplug USB and press power again.
-- **Two kinds of LCD:** the boot loader asks the LCD which one it is. If the picture is blank or garbled all the same, edit `extlinux/extlinux.conf` on the card's first partition and change `default panel-auto` to `panel-v1` or `panel-v2`.
+- **Memory:** the first units have 2 GB of LPDDR4, those made since 2026 have LPDDR3, 1 GB or less. The very first start on a handheld can take some seconds longer with a black screen, as it may try the wrong kind first and restart; the handheld then remembers. Should it switch off instead, unplug USB and press power again.
+- **LCD:** there are two revisions, and the boot loader asks the LCD which one it is. If the picture is blank or garbled all the same, edit `extlinux/extlinux.conf` on the card's first partition and change `default panel-auto` to `panel-v1` or `panel-v2`.
 - **Games and saves:** plug USB-C into a computer and the drive `RG34GAMES` appears, with `roms/`, `saves/` and `cache/`. **Eject it before unplugging**, as with any USB drive. Only one side can use it at a time:
   - The computer has it from plugging in until you eject it or unplug. Then it is back on the handheld, as `/games`. To hand it over again, unplug and plug in.
   - While a game runs, the handheld keeps it; it appears on the computer when the game ends.
@@ -66,11 +68,11 @@ Write the image to a spare SD card and put it in the first slot. The original ca
     tools/update-handheld.sh           # over the USB cable
     tools/update-handheld.sh --undo    # back to before the last update
 
-This installs the files in `rootfs/overlay/` and the game menus without writing the card again. Games, saves, settings and the Wi-Fi password stay. The kernel, BusyBox and the emulators take a full build and a new image. On the handheld itself, `rg-update undo` goes back too. The menus must be there already: `/opt/frontend` from an earlier image.
+This installs the files in `rootfs/overlay/`, the game menus and the Bluetooth settings without writing the card again. Games, saves, settings, paired devices and the Wi-Fi password stay. The Bluetooth service goes along when `BLUETOOTH` names the folder that [its build](#bluetooth) made: do that when `userland/bluetooth/*.c` changed, as the menus and the service have to match. The kernel, BusyBox and the emulators take a full build and a new image. On the handheld itself, `rg-update undo` goes back too. The menus must be there already: `/opt/frontend` from an earlier image.
 
 ## Game menus
 
-**New, written again in Rust.** Games on the handheld have hardly been tried with it yet, and settings for the clock are still missing. The earlier version in C is in the git history, up to commit e413575.
+**New, written again in Rust.** The earlier version in C is in the git history, up to commit e413575.
 
 It is the program for the built-in screen: pick a console, pick a game, play. It has 15 [libretro](https://www.libretro.com) emulators and runs Nintendo 64 games with the Mupen64Plus described below, if that is installed. It is not in an image unless you build it first.
 
@@ -157,9 +159,10 @@ From [ROCKNIX](https://github.com/ROCKNIX/distribution) at commit [6e1b1bf4](htt
 |---|---|
 | `kernel/patches/` 0001 to 0035 | ROCKNIX's patches, carried to Linux 7.4. Only 0127 and 0161 needed rebasing |
 | `kernel/patches/` 0036 | Two ROCKNIX device trees, plus our Makefile entries, video decoder and USB changes |
+| `kernel/patches/` from 0037 | Ours, not from ROCKNIX |
 | `kernel/configs/linux-rocknix-h700.config` | Unmodified; our changes are in `linux.fragment` |
 | `kernel/firmware/panels/` | Unmodified panel data. We have not found a stated licence for these two files |
-| `bootloader/uboot/`, `bootloader/atf/patches/` | Unmodified patches and U-Boot configs |
+| `bootloader/uboot/`, `bootloader/atf/patches/` | Unmodified, except for what is ours: U-Boot patches from 0003 and `anbernic_rg35xx_h700_defconfig`, which adds finding out the memory and the LCD |
 | [`rocknix-joypad`](https://github.com/ROCKNIX/rocknix-joypad) | Gamepad driver, downloaded during the build |
 
 The kernel patches are the work of Philippe Simons, Jernej Skrabec, Ryan Walklin, Chris Morgan, Richard Genoud, James Hilliard, Hironori KIKUCHI, Jacob Cook, Kailash (kailashrs), Ilya Titov, Arun Iyengar, tiopex, brooksytech, spycat88 and the ROCKNIX team. Some were written for the mainline kernel and collected by ROCKNIX. Each patch file names its author, links to the original and says what changed here. Keep those headers when regenerating patches.

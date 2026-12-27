@@ -1,5 +1,5 @@
 #!/bin/bash
-# EXPERIMENT, not part of the image yet: Mupen64Plus for the RG34XX SP.
+# Mupen64Plus for the RG34XX SP. An image has it when its folder is there at build.sh image: see the README.
 # Runs inside an ubuntu:26.04 arm64 container as root; writes a self-contained folder to /out/n64.
 set -euo pipefail
 OPT="-O3 -mcpu=cortex-a53 -fno-plt -mno-outline-atomics"; J=$(nproc); P=/out/n64

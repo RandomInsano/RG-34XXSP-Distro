@@ -2,16 +2,21 @@
 # Update the system on the handheld over the USB cable, from this folder as it is now, on a Mac or Linux:
 #   tools/update-handheld.sh [root@ADDRESS]           build the menus, then install what changed
 #   tools/update-handheld.sh --undo [root@ADDRESS]    go back to before the last update
-# It installs the files in rootfs/overlay/ and the game menus. The rest stays as it is: games and saves, settings, the
-# Wi-Fi password, and what takes a full build (kernel, BusyBox, emulators); for that, write a new image to the card.
+# It installs the files in rootfs/overlay/, the game menus and the settings of Bluetooth. The Bluetooth service is only
+# built in a container (userland/bluetooth/build.sh). Name the folder that makes to install the service too:
+#   BLUETOOTH=/out/bluetooth tools/update-handheld.sh
+# The rest stays as it is: games and saves, settings, paired devices, the Wi-Fi password, and what takes a full build
+# (kernel, BusyBox, emulators); for that, write a new image to the card.
 # Files deleted from rootfs/overlay/ are not removed from the handheld.
 # Needs what userland/frontend/BUILD.md lists for ci/build-here.sh.
 set -euo pipefail
 undo=; [ "${1:-}" != --undo ] || { undo=1; shift; }
 host=${1:-root@10.34.34.1}
-[[ $# -le 1 && $host != -* ]] || { sed -n '2,8s/^# \{0,1\}//p' "$0"; exit 64; }
+[[ $# -le 1 && $host != -* ]] || { sed -n '2,11s/^# \{0,1\}//p' "$0"; exit 64; }
 cd "$(dirname "$0")/.."
 handheld() { ssh -o ConnectTimeout=8 "$host" "$@"; }
+service=${BLUETOOTH:-}
+[ -z "$service" ] || [ -x "$service/bin/rg-bt" ] || { echo "update: no Bluetooth service in $service" >&2; exit 1; }
 
 handheld 'grep -qx ID=rg34xxsp /etc/os-release && [ -d /opt/frontend/cores ]' ||
 	{ echo "update: $host does not answer, or is not a handheld with the game menus" >&2; exit 1; }
@@ -39,6 +44,15 @@ install -m644 "$menus/alsa.conf" "$new/opt/frontend/data/"
 install -m755 "$menus/frontend" "$new/opt/frontend/"
 # Only the launcher: the emulator itself takes a full build
 if handheld '[ -d /opt/n64 ]'; then install -d "$new/opt/n64"; install -m755 userland/mupen64plus/n64 "$new/opt/n64/"; fi
+if handheld '[ -d /opt/bluetooth ]'; then
+	install -d "$new/opt/bluetooth/data"
+	install -m644 userland/bluetooth/{alsa,bus,main}.conf "$new/opt/bluetooth/data/"
+	if [ -n "$service" ]; then
+		install -d "$new/opt/bluetooth/bin" "$new/opt/bluetooth/lib"
+		install -m755 "$service/bin/rg-bt" "$new/opt/bluetooth/bin/"
+		install -m755 "$service/lib/libasound_module_pcm_rg.so" "$new/opt/bluetooth/lib/"
+	else echo "update: the Bluetooth service stays as it is; see BLUETOOTH in $0 if userland/bluetooth/*.c changed"; fi
+fi
 touch "$new/.complete"
 
 # Its own rg-update installs it, as the handheld may have none yet. ".complete" goes last.
