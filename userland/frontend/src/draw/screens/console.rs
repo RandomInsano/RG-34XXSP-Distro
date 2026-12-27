@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use super::super::area::Area;
 use super::super::colour::{BACKGROUND, CHOSEN, DIM, SOLID, TEXT, WHITE, colour};
-use super::super::motion::{GLIDE, Highlight, Part, Topic, Track, seen};
+use super::super::motion::{GLIDE, Highlight, Lit, Part, Topic, Track, seen};
 use super::super::pixel::Pixel;
 use super::super::text::{Block, Style};
 use super::super::widgets::{Follow, MARGIN, RADIUS};
@@ -148,16 +148,20 @@ impl Tools<'_> {
     }
 
     fn games(&mut self, view: &ConsoleView, top: i32) {
+        let focus = match view.focus {
+            ConsoleFocus::Game(place) => Some(place),
+            ConsoleFocus::Nothing | ConsoleFocus::Letter(_) | ConsoleFocus::Recent(_) => None,
+        };
         for (tile, place) in view.games.iter().zip(view.first..) {
             let (x, y) = tile_place(place);
             let area = Area::new(x, top + y, SIDE, SIDE);
             if area.grown(RING).overlap(MAIN).h > 0 {
-                self.tile(tile, (x, top + y));
+                let lit = Lit::at(place, focus);
+                let name = self.motion.name(Part::Games, &tile.game, lit);
+                self.tile(tile, (x, top + y), name);
             }
         }
-        let ConsoleFocus::Game(focus) = view.focus else {
-            return;
-        };
+        let Some(focus) = focus else { return };
         let tile = focus
             .checked_sub(view.first)
             .and_then(|place| view.games.get(place));

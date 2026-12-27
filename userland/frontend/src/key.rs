@@ -3,6 +3,8 @@
 use std::fmt;
 use std::str::FromStr;
 
+use crate::levels::Turn;
+
 /// A button of the handheld.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[expect(
@@ -46,6 +48,10 @@ pub enum Key {
     R3,
     /// The power button. Games never see it.
     Power,
+    /// The button that makes it louder, or brighter with Menu. Games never see it, nor the other one.
+    VolumeUp,
+    /// The button that makes it quieter, or darker with Menu.
+    VolumeDown,
 }
 
 /// What happened to a button.
@@ -57,8 +63,17 @@ pub enum Action {
     Released,
 }
 
+/// Something that happened to the buttons and sticks.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Change {
+    /// To a button.
+    Button(Key, Action),
+    /// To a stick: which direction, in the order left across and down, then right, and how far it is now.
+    Stick(usize, i16),
+}
+
 /// The names test scripts use.
-const NAMES: [(Key, &str); 18] = [
+const NAMES: [(Key, &str); 20] = [
     (Key::Up, "UP"),
     (Key::Down, "DOWN"),
     (Key::Left, "LEFT"),
@@ -77,6 +92,8 @@ const NAMES: [(Key, &str); 18] = [
     (Key::L3, "L3"),
     (Key::R3, "R3"),
     (Key::Power, "POWER"),
+    (Key::VolumeUp, "VOLUP"),
+    (Key::VolumeDown, "VOLDOWN"),
 ];
 
 /// The text is not the name of a button.
@@ -112,6 +129,19 @@ impl Key {
             Self::A | Self::B | Self::X | Self::Y => true,
             Self::Select | Self::Start | Self::Menu => true,
             Self::L1 | Self::R1 | Self::L2 | Self::R2 | Self::L3 | Self::R3 | Self::Power => false,
+            Self::VolumeUp | Self::VolumeDown => false,
+        }
+    }
+
+    /// Which way it turns the volume, or with Menu the brightness, if it is one of the buttons for that.
+    #[must_use]
+    pub fn turn(self) -> Option<Turn> {
+        if self == Self::VolumeUp {
+            Some(Turn::Up)
+        } else if self == Self::VolumeDown {
+            Some(Turn::Down)
+        } else {
+            None
         }
     }
 }

@@ -1,5 +1,7 @@
 //! Plays one game in an emulator, in a program of its own.
 
+#[cfg(any(target_os = "linux", test))]
+mod controller64;
 mod face;
 mod game;
 #[cfg(target_os = "linux")]
@@ -18,7 +20,10 @@ pub mod states;
 use std::io;
 use std::sync::mpsc::{Receiver, channel};
 
+use crate::bluetooth::Status;
 use crate::key::{Action, Key};
+use crate::levels::Level;
+use crate::seats::Player;
 use crate::setup::Setup;
 use game::Game;
 use keeper::Kept;
@@ -27,13 +32,19 @@ use session::{Failure, Left, Session};
 /// Something for the game's loop.
 #[derive(Debug)]
 enum Message {
-    Button(Key, Action),
-    /// Where the left and right stick are, across and down.
+    Button(Player, Key, Action),
+    /// Where their left and right stick are, across and down.
     #[cfg(target_os = "linux")]
-    Sticks([i16; 4]),
+    Sticks(Player, [i16; 4]),
+    /// What is connected over Bluetooth.
+    Bluetooth(Status),
     /// The menus want to know whether the game still works.
     #[cfg(target_os = "linux")]
     AreYouThere,
+    /// The volume or the brightness was changed.
+    Level(Level),
+    /// How strong the Wi-Fi network in use is, from 1 to 4.
+    Signal(Option<u8>),
     /// The battery's level in percent.
     Battery(u8),
     Kept(Kept),

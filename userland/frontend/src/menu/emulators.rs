@@ -65,7 +65,7 @@ impl EmulatorsPage {
                 focus: self.cursor.within(rows.len()),
                 rows,
                 note: "Save states only load in the emulator that made them.".to_owned(),
-                bar: None,
+                ..RowsView::default()
             }),
             hints: hints("Select"),
         }

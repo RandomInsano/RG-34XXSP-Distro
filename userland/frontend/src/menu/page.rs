@@ -22,6 +22,8 @@ pub(crate) enum Step {
     ToSettings,
     /// The Wi-Fi networks, at this one.
     ToWifi(Name),
+    /// The Bluetooth devices, at the same one as before.
+    ToBluetooth,
 }
 
 impl Step {
@@ -117,32 +119,17 @@ pub(crate) fn time_in_words(seconds: u64) -> String {
     minutes(seconds, "a few seconds").replace("About", "about")
 }
 
-/// The names of games in a sentence: `Contra and Kirby`.
-pub(crate) fn and(names: &[String]) -> String {
-    let Some((last, others)) = names.split_last() else {
-        return String::new();
-    };
-    if others.is_empty() {
-        last.clone()
-    } else {
-        format!("{} and {last}", others.join(", "))
-    }
-}
-
-/// The same text, starting with a capital letter.
-pub(crate) fn capital(text: &str) -> String {
-    let mut letters = text.chars();
-    let first = letters.next().map(|first| first.to_uppercase().to_string());
-    first.unwrap_or_default() + letters.as_str()
+/// What unpacked games take.
+pub(crate) fn bytes_used(world: &World) -> u64 {
+    let unpacked = world.storage.unpacked.values();
+    unpacked.fold(0, |sum, game| sum.saturating_add(game.size()))
 }
 
 /// How much of the room for unpacked games is taken.
 pub(crate) fn space_used(world: &World) -> String {
-    let unpacked = world.storage.unpacked.values();
-    let used = unpacked.fold(0_u64, |sum, game| sum.saturating_add(game.size()));
     format!(
         "{} of {} used",
-        text::size(used),
+        text::size(bytes_used(world)),
         text::size(world.storage.space.limit)
     )
 }
@@ -166,12 +153,8 @@ mod tests {
     }
 
     #[test]
-    fn times_and_names_read_well() {
+    fn times_read_well() {
         assert_eq!(minutes(29, "Soon"), "Soon");
         assert_eq!(minutes(61, "Soon"), "About 2 min");
-        let names = ["A", "B", "C"].map(str::to_owned);
-        assert_eq!(and(&names), "A, B and C");
-        assert_eq!(and(&[]), "");
-        assert_eq!(capital("über"), "Über");
     }
 }

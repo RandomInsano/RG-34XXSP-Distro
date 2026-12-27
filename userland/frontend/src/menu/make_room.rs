@@ -1,14 +1,12 @@
-//! Asking before anything goes: other games to make room, or the version that is there now.
+//! What happens before something is unpacked, or unpacked games get less space: nothing goes without a yes.
 
 use super::Screen;
-use super::page::{
-    Cursor, Page, Pressed, Step, and, ask, capital, hint, hints, minutes, plain, time_in_words,
-};
+use super::page::{Cursor, Page, Pressed, Step, ask, minutes, plain, time_in_words};
 use super::room::Plan;
-use super::storage::StoragePage;
+use super::room_list::{RoomPage, units};
 use super::unpacking::Want;
 use super::versions::VersionsPage;
-use super::view::{AskView, Body, ListRow, Row, RowsView};
+use super::view::{AskView, Row};
 use super::world::{World, count_discs};
 use crate::key::Key;
 use crate::library::Game;
@@ -22,17 +20,16 @@ pub(crate) const SHARES: [u64; 4] = [16, 8, 4, 2];
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) enum Purpose {
     Unpack(Want),
-    /// Giving unpacked games less space: this share of the card.
-    Shrink(u64),
+    /// Giving unpacked games another space: this share of the card.
+    Share(u64),
 }
 
 /// Unpacks a disc, or asks first if anything has to go.
 pub(crate) fn start(world: &mut World, want: Want) -> Step {
-    if world.plan(&want).is_free() && world.replaced_by(&want).is_none() {
-        Purpose::Unpack(want).fulfil(world)
-    } else {
-        Step::open(Screen::Room(RoomPage::new(Purpose::Unpack(want))))
+    if world.replaced_by(&want).is_some() {
+        return Step::open(Screen::Swap(SwapPage::new(want)));
     }
+    Purpose::Unpack(want).go_on(world)
 }
 
 /// Whether to offer the other versions while the best one is being unpacked: only the first time.
@@ -53,12 +50,24 @@ impl Purpose {
     pub(crate) fn plan(&self, world: &World) -> Plan {
         match self {
             Self::Unpack(want) => world.plan(want),
-            Self::Shrink(share) => world.plan_to_shrink(limit_for(world, *share)),
+            Self::Share(share) => world.plan_to_shrink(limit_for(world, *share)),
         }
     }
 
-    /// Does what the room was wanted for. Whatever has to go for it goes now.
-    pub(crate) fn fulfil(self, world: &mut World) -> Step {
+    /// Does what the room is wanted for if there is enough, and leads to where that is made if not.
+    pub(crate) fn go_on(self, world: &mut World) -> Step {
+        let plan = self.plan(world);
+        if plan.is_free() {
+            return self.fulfil(world);
+        }
+        Step::open(match self {
+            Self::Unpack(want) if !plan.fits => Screen::Short(ShortPage::new(want)),
+            purpose @ (Self::Unpack(_) | Self::Share(_)) => Screen::Room(RoomPage::new(purpose)),
+        })
+    }
+
+    /// Nothing has to go for it any more.
+    fn fulfil(self, world: &mut World) -> Step {
         match self {
             Self::Unpack(want) => {
                 let game = want.game.clone();
@@ -67,37 +76,29 @@ impl Purpose {
                 world.unpack(want);
                 Step::ToGame(screen.map(Box::new))
             }
-            Self::Shrink(share) => {
-                for game in self.plan(world).games {
-                    world.remove(&game, None);
-                }
+            Self::Share(share) => {
                 set_share(world, share);
                 Step::ToSettings
             }
         }
     }
+}
 
-    /// `this game` or `disc 2`, for the middle of a sentence.
-    pub(crate) fn what(&self, world: &World) -> String {
-        match self {
-            Self::Unpack(want) if count_of(world, want) > 1 => format!("disc {}", want.disc),
-            Self::Unpack(_) => "this game".to_owned(),
-            Self::Shrink(share) => space_text(world, *share),
-        }
-    }
-
-    fn title(&self, world: &World) -> String {
-        match self {
-            Self::Unpack(want) => {
-                let game = world.game(&want.game);
-                game.map_or_else(String::new, |game| game.title.clone())
-            }
-            Self::Shrink(_) => "Settings".to_owned(),
-        }
+/// `this game` or `disc 2`, for the middle of a sentence.
+fn what(world: &World, want: &Want) -> String {
+    if count_of(world, want) > 1 {
+        format!("disc {}", want.disc)
+    } else {
+        "this game".to_owned()
     }
 }
 
-fn count_of(world: &World, want: &Want) -> u8 {
+pub(crate) fn title_of(world: &World, want: &Want) -> String {
+    let game = world.game(&want.game);
+    game.map_or_else(String::new, |game| game.title.clone())
+}
+
+pub(crate) fn count_of(world: &World, want: &Want) -> u8 {
     let game = world.game(&want.game);
     let version = game.and_then(|game| game.versions.get(game.version_named(&want.version)?));
     version.map_or(1, count_discs)
@@ -111,7 +112,7 @@ pub(crate) fn limit_for(world: &World, share: u64) -> u64 {
 }
 
 pub(crate) fn space_text(world: &World, share: u64) -> String {
-    text::size(limit_for(world, share))
+    text::size(limit_for(world, share)).replace(".0 ", " ")
 }
 
 pub(crate) fn set_share(world: &mut World, share: u64) {
@@ -127,7 +128,7 @@ pub(crate) fn why_no_room(world: &World, want: &Want) -> String {
     let limit = world.storage.space.limit;
     let size = world.size_for(want);
     if size <= limit
-        && let Some(busy) = busy_games(world, Some(want))
+        && let Some(busy) = busy_games(world, want)
     {
         return busy;
     }
@@ -135,186 +136,64 @@ pub(crate) fn why_no_room(world: &World, want: &Want) -> String {
     format!("It takes {size}, but unpacked games may only use {limit}.")
 }
 
-/// Says which games are being unpacked, apart from the one that needs room.
-fn busy_games(world: &World, want: Option<&Want>) -> Option<String> {
+/// The other games that are being unpacked.
+fn others<'a>(world: &'a World, want: &Want) -> Vec<&'a Game> {
     let jobs = world.jobs.iter().map(|job| &job.want.game);
-    let others: Vec<_> = jobs
-        .filter(|game| Some(*game) != want.map(|want| &want.game))
+    jobs.filter(|game| **game != want.game)
         .filter_map(|id| world.game(id))
-        .collect();
-    match &*others {
+        .collect()
+}
+
+fn busy_games(world: &World, want: &Want) -> Option<String> {
+    match &*others(world, want) {
         [] => None,
         [game] => Some(format!("{} is unpacking and needs the space.", game.title)),
         _ => Some("Other games are unpacking and need the space.".to_owned()),
     }
 }
 
-/// The names of what goes. More than fit in a sentence are only counted.
-fn leaving(world: &World, plan: &Plan) -> String {
-    let mut parts = Vec::new();
-    if is_long(world, plan) {
-        parts.push(text::games(plan.games.len()));
-    } else {
-        parts.extend(names(world, plan));
-    }
-    let discs: Vec<_> = plan.discs.iter().map(u8::to_string).collect();
-    match &*discs {
-        [] => {}
-        [disc] => parts.push(format!("disc {disc}")),
-        discs => parts.push(format!("discs {}", and(discs))),
-    }
-    and(&parts)
-}
-
-fn names(world: &World, plan: &Plan) -> Vec<String> {
-    let games = plan.games.iter().filter_map(|id| world.game(id));
-    games.map(|game| game.title.clone()).collect()
-}
-
-/// Whether there are too many names for a sentence. A list has them then.
-fn is_long(world: &World, plan: &Plan) -> bool {
-    plan.games.len() > 2 || and(&names(world, plan)).chars().count() > 45
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Answer {
-    No,
-    Yes,
-    StopOthers,
-    /// Give unpacked games this share of the card.
-    GiveMore(u64),
-    Choose,
-}
-
-/// The question itself.
+/// Asks whether another version may take the place of the one that is there.
 #[derive(Clone, Debug)]
-pub(crate) struct RoomPage {
-    purpose: Purpose,
+pub(crate) struct SwapPage {
+    want: Want,
     cursor: Cursor,
 }
 
-impl RoomPage {
-    pub(crate) fn new(purpose: Purpose) -> Self {
+impl SwapPage {
+    fn new(want: Want) -> Self {
         let cursor = Cursor::default();
-        Self { purpose, cursor }
+        Self { want, cursor }
     }
 
     pub(crate) fn press(&mut self, key: Key, world: &mut World) -> Step {
-        let answers = self.answers(world);
-        match self.cursor.press(key, answers.len()) {
-            Pressed::Back => Step::Back,
-            Pressed::Moved => Step::Stay,
-            Pressed::Other(key) => {
-                let plan = self.purpose.plan(world);
-                if key == Key::Y && plan.fits && is_long(world, &plan) {
-                    let list = LeavingPage::new(&self.purpose);
-                    return Step::open(Screen::Leaving(list));
-                }
-                Step::Stay
-            }
-            Pressed::Chosen(place) => match answers.get(place) {
-                Some((answer, _)) => self.answered(*answer, world),
-                None => Step::Stay,
-            },
+        match self.cursor.press(key, 2) {
+            Pressed::Chosen(0) | Pressed::Back => Step::Back,
+            Pressed::Chosen(_) => Purpose::Unpack(self.want.clone()).go_on(world),
+            Pressed::Moved | Pressed::Other(_) => Step::Stay,
         }
-    }
-
-    fn answered(&self, answer: Answer, world: &mut World) -> Step {
-        match answer {
-            Answer::No => return Step::Back,
-            Answer::Yes => {}
-            Answer::Choose => {
-                let page = StoragePage::to_make_room(self.purpose.clone(), world);
-                return Step::open(Screen::Storage(page));
-            }
-            Answer::StopOthers => {
-                let Purpose::Unpack(want) = &self.purpose else {
-                    return Step::Stay;
-                };
-                let jobs = world.jobs.iter().map(|job| job.want.game.clone());
-                let others: Vec<_> = jobs.filter(|game| *game != want.game).collect();
-                others.iter().for_each(|game| world.stop(game));
-            }
-            Answer::GiveMore(share) => set_share(world, share),
-        }
-        self.purpose.clone().fulfil(world)
-    }
-
-    fn answers(&self, world: &World) -> Vec<(Answer, Row)> {
-        let plan = self.purpose.plan(world);
-        let mut answers = match &self.purpose {
-            Purpose::Unpack(want) => for_game(world, want, &plan),
-            Purpose::Shrink(share) => for_space(world, *share, &plan),
-        };
-        if StoragePage::has_choice(&self.purpose, world) {
-            answers.push((Answer::Choose, plain("Choose what to remove")));
-        }
-        answers
     }
 
     pub(crate) fn page(&self, world: &World) -> Page {
-        let plan = self.purpose.plan(world);
-        let (title, text) = match &self.purpose {
-            Purpose::Unpack(want) => self.about_game(world, want, &plan),
-            Purpose::Shrink(share) => about_space(world, *share, &plan),
+        let want = &self.want;
+        let (now, wanted) = labels(world, want).unwrap_or_default();
+        let discs = match world.unpacked_discs(&want.game).len() {
+            0 | 1 => String::new(),
+            count => format!(" and its {count} unpacked discs"),
         };
-        let rows: Vec<_> = self
-            .answers(world)
-            .into_iter()
-            .map(|(_, row)| row)
-            .collect();
+        let time = time_in_words(world.seconds_for(want));
         let question = AskView {
-            title,
-            text,
-            focus: self.cursor.within(rows.len()),
-            rows,
+            title: "Replace the version you have?".to_owned(),
+            text: format!(
+                "{now}{discs} will be removed from storage. {wanted} then takes {time} to unpack. Your saves are kept."
+            ),
+            rows: vec![
+                plain(format!("Keep {now}")),
+                plain(format!("Replace with {wanted}")),
+            ],
+            focus: self.cursor.within(2),
         };
-        let mut page = ask(&self.purpose.title(world), question);
-        if plan.fits && is_long(world, &plan) {
-            page.hints.push(hint("Y", "See games"));
-        }
-        page
+        ask(&title_of(world, want), question)
     }
-
-    fn about_game(&self, world: &World, want: &Want, plan: &Plan) -> (String, String) {
-        let what = self.purpose.what(world);
-        if !plan.fits {
-            let mut text = why_no_room(world, want);
-            if self.answers(world).len() < 2 {
-                text += " This card is too small for it.";
-            }
-            return (format!("Not enough room for {what}"), text);
-        }
-        let leaving = capital(&leaving(world, plan));
-        if world.replaced_by(want).is_some() {
-            let text = about_replacing(world, want, &leaving);
-            return ("Replace the version you have?".to_owned(), text);
-        }
-        let text = if leaving.is_empty() {
-            "There is room for it now.".to_owned()
-        } else {
-            format!("{leaving} will go back to the archive. Your saves are kept.")
-        };
-        (format!("Make room for {what}?"), text)
-    }
-}
-
-fn about_space(world: &World, share: u64, plan: &Plan) -> (String, String) {
-    let space = space_text(world, share);
-    if !plan.fits {
-        let text = busy_games(world, None).unwrap_or_default();
-        return (format!("{space} isn’t enough right now"), text);
-    }
-    let leaving = capital(&leaving(world, plan));
-    let text = if leaving.is_empty() {
-        "Everything fits.".to_owned()
-    } else {
-        format!("{leaving} will go back to the archive.")
-    };
-    (
-        format!("Use {space} for unpacked games?"),
-        text + " Your saves are kept.",
-    )
 }
 
 /// The labels of the version that is there and of the one that is wanted.
@@ -325,125 +204,93 @@ fn labels<'a>(world: &'a World, want: &Want) -> Option<(&'a str, &'a str)> {
     Some((now, label(game.version_named(&want.version)?)?))
 }
 
-fn about_replacing(world: &World, want: &Want, leaving: &str) -> String {
-    let (now, wanted) = labels(world, want).unwrap_or_default();
-    let discs = match world.unpacked_discs(&want.game).len() {
-        0 | 1 => String::new(),
-        count => format!(" and its {count} unpacked discs"),
-    };
-    let time = time_in_words(world.seconds_for(want));
-    let others = if leaving.is_empty() {
-        String::new()
-    } else {
-        format!(" {leaving} will go back to the archive to make room.")
-    };
-    format!(
-        "{now}{discs} will be removed from storage. {wanted} then takes {time} to unpack.{others} Your saves are kept."
-    )
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Way {
+    NotNow,
+    StopOthers,
+    /// Give unpacked games this share of the card.
+    GiveMore(u64),
+    Choose,
 }
 
-fn for_game(world: &World, want: &Want, plan: &Plan) -> Vec<(Answer, Row)> {
-    if let Some((now, wanted)) = labels(world, want).filter(|_| plan.fits) {
-        return vec![
-            (Answer::No, plain(format!("Keep {now}"))),
-            (Answer::Yes, plain(format!("Replace with {wanted}"))),
-        ];
-    }
-    let mut answers = vec![(Answer::No, plain("Not now"))];
-    if plan.fits {
-        answers.push((Answer::Yes, plain("Make room and unpack")));
-        return answers;
-    }
-    let jobs = world.jobs.iter().filter(|job| job.want.game != want.game);
-    let others: Vec<_> = jobs.collect();
-    if !others.is_empty() && world.plan_alone(want).fits {
-        let label = match (&*others, busy_name(world, want)) {
-            ([_], Some(name)) => format!("Stop unpacking {name}"),
-            _ => "Stop unpacking the other games".to_owned(),
-        };
-        answers.push((Answer::StopOthers, plain(label)));
-    }
-    let larger = SHARES
-        .iter()
-        .filter(|share| **share < world.storage.space.share);
-    let fits = |share: &&u64| world.plan_within(want, limit_for(world, **share)).fits;
-    if let Some(share) = larger.copied().collect::<Vec<_>>().iter().find(fits) {
-        let label = format!("Give unpacked games {}", space_text(world, *share));
-        let row = Row::new(label, format!("1/{share} of the card"));
-        answers.push((Answer::GiveMore(*share), row));
-    }
-    answers
-}
-
-fn busy_name(world: &World, want: &Want) -> Option<String> {
-    let mut jobs = world.jobs.iter().map(|job| &job.want.game);
-    let other = jobs.find(|game| **game != want.game)?;
-    Some(world.game(other)?.title.clone())
-}
-
-fn for_space(world: &World, share: u64, plan: &Plan) -> Vec<(Answer, Row)> {
-    if !plan.fits {
-        return vec![(Answer::No, plain("Not now"))];
-    }
-    let now = text::size(world.storage.space.limit);
-    vec![
-        (Answer::No, plain(format!("Keep {now}"))),
-        (
-            Answer::Yes,
-            plain(format!("Change to {}", space_text(world, share))),
-        ),
-    ]
-}
-
-/// The list of games that would go.
+/// Not even everything that may go by itself would be enough.
 #[derive(Clone, Debug)]
-pub(crate) struct LeavingPage {
-    purpose: Purpose,
+pub(crate) struct ShortPage {
+    want: Want,
     cursor: Cursor,
 }
 
-impl LeavingPage {
-    fn new(purpose: &Purpose) -> Self {
-        let (purpose, cursor) = (purpose.clone(), Cursor::default());
-        Self { purpose, cursor }
+impl ShortPage {
+    fn new(want: Want) -> Self {
+        let cursor = Cursor::default();
+        Self { want, cursor }
     }
 
-    pub(crate) fn press(&mut self, key: Key, world: &World) -> Step {
-        let count = self.rows(world).len();
-        match self.cursor.press(key, count) {
-            Pressed::Back => Step::Back,
-            Pressed::Chosen(_) | Pressed::Moved | Pressed::Other(_) => Step::Stay,
-        }
-    }
-
-    fn rows(&self, world: &World) -> Vec<ListRow> {
-        let plan = self.purpose.plan(world);
-        let size = |id| {
-            let unpacked = world.storage.unpacked.get(id);
-            text::size(unpacked.map_or(0, crate::library::unpacked::Unpacked::size))
+    pub(crate) fn press(&mut self, key: Key, world: &mut World) -> Step {
+        let ways = self.ways(world);
+        let way = match self.cursor.press(key, ways.len()) {
+            Pressed::Back => return Step::Back,
+            Pressed::Moved | Pressed::Other(_) => return Step::Stay,
+            Pressed::Chosen(place) => ways.get(place).map(|(way, _)| *way),
         };
-        let games = plan.games.iter().filter_map(|id| world.game(id));
-        let games = games.map(|game| ListRow::new(game.title.clone(), size(&game.id)));
-        let discs = plan.discs.iter();
-        games
-            .chain(discs.map(|disc| ListRow::new(format!("Disc {disc}"), "")))
-            .collect()
+        let purpose = Purpose::Unpack(self.want.clone());
+        match way {
+            None | Some(Way::NotNow) => return Step::Back,
+            Some(Way::Choose) => return Step::open(Screen::Room(RoomPage::new(purpose))),
+            Some(Way::StopOthers) => {
+                let others = others(world, &self.want).into_iter();
+                let others: Vec<_> = others.map(|game| game.id.clone()).collect();
+                others.iter().for_each(|game| world.stop(game));
+            }
+            Some(Way::GiveMore(share)) => set_share(world, share),
+        }
+        purpose.go_on(world)
+    }
+
+    fn ways(&self, world: &World) -> Vec<(Way, Row)> {
+        let want = &self.want;
+        let mut ways = vec![(Way::NotNow, plain("Not now"))];
+        let others = others(world, want);
+        if !others.is_empty() && world.plan_alone(want).fits {
+            let label = match &*others {
+                [game] => format!("Stop unpacking {}", game.title),
+                _ => "Stop unpacking the other games".to_owned(),
+            };
+            ways.push((Way::StopOthers, plain(label)));
+        }
+        let now = world.storage.space.share;
+        let mut larger = SHARES.into_iter().filter(|share| *share < now);
+        if let Some(share) =
+            larger.find(|share| world.plan_within(want, limit_for(world, *share)).fits)
+        {
+            let label = format!("Give unpacked games {}", space_text(world, share));
+            let row = Row::new(label, format!("1/{share} of the card"));
+            ways.push((Way::GiveMore(share), row));
+        }
+        let purpose = Purpose::Unpack(want.clone());
+        let all = units(world, &purpose);
+        let all = all
+            .iter()
+            .fold(0_u64, |sum, unit| sum.saturating_add(unit.size));
+        if all >= purpose.plan(world).over {
+            ways.push((Way::Choose, plain("Choose what to remove")));
+        }
+        ways
     }
 
     pub(crate) fn page(&self, world: &World) -> Page {
-        let rows = self.rows(world);
-        let hints = hints("").split_off(1);
-        Page {
-            title: "Making room".to_owned(),
-            aside: Some(self.purpose.title(world)),
-            body: Body::Rows(RowsView {
-                focus: self.cursor.within(rows.len()),
-                rows,
-                note: "Back to the archive. Your saves are kept.".to_owned(),
-                bar: None,
-            }),
-            hints,
+        let ways = self.ways(world);
+        let mut text = why_no_room(world, &self.want);
+        if ways.len() < 2 {
+            text += " This card is too small for it.";
         }
+        let question = AskView {
+            title: format!("Not enough room for {}", what(world, &self.want)),
+            text,
+            focus: self.cursor.within(ways.len()),
+            rows: ways.into_iter().map(|(_, row)| row).collect(),
+        };
+        ask(&title_of(world, &self.want), question)
     }
 }
 
@@ -454,9 +301,9 @@ pub(crate) fn choose_version(world: &mut World, game: &Game, version: &str) {
         .set(Topic::Version, game.id.as_str(), version);
 }
 
-/// What the row to unpack a disc says about the time.
+/// What the row to unpack a disc says about the time until it is there.
 pub(crate) fn unpacking_time(world: &World, want: &Want) -> String {
-    minutes(world.seconds_for(want), "Ready in seconds")
+    minutes(world.seconds_until_ready(want), "Ready in seconds")
 }
 
 #[cfg(test)]
@@ -465,46 +312,6 @@ mod tests {
 
     const TO_ALPHA: &str = "DOWN A A";
     const TO_TRIP: &str = "DOWN RIGHT A A";
-
-    #[test]
-    fn nothing_goes_without_a_yes() {
-        let mut menus = TryOut::new(100, &[("snes/Beta", 1, 90)]);
-        menus.press(TO_ALPHA).press("A").shows(&[
-            "Make room for this game?",
-            "Beta will go back to the archive. Your saves are kept.",
-            "> Not now",
-        ]);
-        assert!(menus.asked().is_empty());
-        menus.press("A").shows(&["> Unpack"]);
-        menus.press("A DOWN A").shows(&["Unpacking, 0%"]);
-        assert_eq!(
-            menus.asked(),
-            ["remove snes/Beta", "unpack snes/Alpha Alpha (U) [!] disc 1"]
-        );
-        assert!(menus.task.as_ref().unwrap().keep.is_empty());
-    }
-
-    #[test]
-    fn what_goes_can_be_chosen() {
-        let unpacked = [("snes/Beta", 1, 40), ("gb/Card", 1, 50)];
-        let mut menus = TryOut::new(100, &unpacked);
-        menus.press(TO_ALPHA).press("A DOWN DOWN A").shows(&[
-            "Make room for this game | 24 MB to clear",
-            "> Card | 50 MB",
-            "  Beta | 40 MB",
-        ]);
-        menus.press("DOWN A").shows(&[
-            "Remove this game from storage?",
-            "This frees 40 MB, enough for this game.",
-            "Remove it and unpack",
-        ]);
-        menus.press("DOWN A").shows(&["Alpha", "Unpacking, 0%"]);
-        assert_eq!(
-            menus.asked(),
-            ["remove snes/Beta", "unpack snes/Alpha Alpha (U) [!] disc 1"]
-        );
-        assert_eq!(menus.task.as_ref().unwrap().keep.len(), 1);
-    }
 
     #[test]
     fn more_space_helps_when_nothing_else_does() {
@@ -530,44 +337,9 @@ mod tests {
         menus.shows(&[
             "Alpha is unpacking and needs the space.",
             "Stop unpacking Alpha",
+            "Choose what to remove",
         ]);
         menus.press("DOWN A");
         assert_eq!(menus.asked(), ["stop", "unpack psx/Trip Trip (USA) disc 1"]);
-    }
-
-    #[test]
-    fn the_games_own_discs_go_last() {
-        let mut menus = TryOut::new(210, &[("psx/Trip", 2, 100)]);
-        menus.press(TO_TRIP).press("DOWN A DOWN DOWN A");
-        menus.shows(&[
-            "Make room for disc 3?",
-            "Disc 1 will go back to the archive.",
-        ]);
-        menus.press("DOWN A");
-        assert_eq!(
-            menus.asked(),
-            [
-                "remove psx/Trip disc 1",
-                "unpack psx/Trip Trip (USA) disc 3"
-            ]
-        );
-    }
-
-    #[test]
-    fn less_space_is_asked_if_games_have_to_go() {
-        let mut menus = TryOut::new(100, &[("snes/Beta", 1, 80)]);
-        menus
-            .press("Y DOWN DOWN DOWN DOWN")
-            .shows(&["> Space for unpacked games | 100 MB, 1/8 of the card"]);
-        menus.press("LEFT").shows(&[
-            "Use 50 MB for unpacked games?",
-            "Beta will go back to the archive.",
-        ]);
-        menus
-            .press("DOWN A")
-            .shows(&["> Space for unpacked games | 50 MB, 1/16 of the card"]);
-        assert_eq!(menus.asked(), ["remove snes/Beta", "share 16"]);
-        menus.press("A").shows(&["100 MB, 1/8"]);
-        assert_eq!(menus.asked(), ["share 8"]);
     }
 }

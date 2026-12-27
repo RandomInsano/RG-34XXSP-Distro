@@ -42,7 +42,7 @@ impl DiscsPage {
             Pressed::Other(key) => {
                 let disc = self.disc(count);
                 if key == Key::X && world.unpacked_discs(&game.id).contains(&disc) {
-                    let page = RemovePage::new(&game.id, Some(disc), None);
+                    let page = RemovePage::new(&game.id, Some(disc));
                     return Step::open(Screen::Remove(page));
                 }
                 Step::Stay
@@ -69,7 +69,7 @@ impl DiscsPage {
                 rows: (1..=count).map(row).collect(),
                 focus: usize::from(disc).saturating_sub(1),
                 note: game.map_or_else(String::new, |game| note(world, game, disc)),
-                bar: None,
+                ..RowsView::default()
             }),
             hints,
         }
@@ -102,7 +102,7 @@ fn state(world: &World, game: &Game, disc: u8) -> String {
         return String::new();
     }
     if let Some(job) = world.job(&game.id).filter(|job| job.want.disc == disc) {
-        return format!("Unpacking, {}%", job.percent());
+        return world.stage_text(job, "");
     }
     let want = world.want(game, disc);
     let time = want.map_or_else(String::new, |want| unpacking_time(world, &want));

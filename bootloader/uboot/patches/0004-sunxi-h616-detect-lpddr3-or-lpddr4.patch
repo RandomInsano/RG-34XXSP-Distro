@@ -1,0 +1,191 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+Subject: [PATCH] sunxi: H616: find out whether the board has LPDDR4 or LPDDR3
+
+The first RG34XX SP have LPDDR4, those made since 2026 LPDDR3. The boot loader has
+to know which, and with the wrong one the handheld looks dead. Try one type, and
+restart to try the other when it fails; the RTC remembers which one worked.
+
+The DRAM driver itself is not changed, but compiled once for each type: the
+suspend stub is built from the same file.
+---
+diff --git a/arch/arm/mach-sunxi/Kconfig b/arch/arm/mach-sunxi/Kconfig
+--- a/arch/arm/mach-sunxi/Kconfig
++++ b/arch/arm/mach-sunxi/Kconfig
+@@ -51,6 +51,13 @@
+ 	  Select this dram controller driver for some sun50i platforms,
+ 	  like H616.
+ 
++config DRAM_SUN50I_H616_DETECT
++	bool "Find out by itself whether the board has LPDDR4 or LPDDR3"
++	depends on DRAM_SUN50I_H616 && SUNXI_DRAM_H616_LPDDR4 && AXP717_POWER
++	help
++	  For boards that come with either type. The other DRAM options are
++	  for LPDDR4; the settings for LPDDR3 are in dram_h616_lpddr3.c.
++
+ config DRAM_SUN50I_A133
+ 	bool
+ 	help
+diff --git a/arch/arm/mach-sunxi/Makefile b/arch/arm/mach-sunxi/Makefile
+--- a/arch/arm/mach-sunxi/Makefile
++++ b/arch/arm/mach-sunxi/Makefile
+@@ -43,7 +43,11 @@
+ obj-$(CONFIG_SUNXI_DRAM_DW)	+= dram_timings/
+ obj-$(CONFIG_DRAM_SUN50I_H6)	+= dram_sun50i_h6.o dram_dw_helpers.o
+ obj-$(CONFIG_DRAM_SUN50I_H6)	+= dram_timings/
++ifdef CONFIG_DRAM_SUN50I_H616_DETECT
++obj-y	+= dram_h616_detect.o dram_h616_lpddr4.o dram_h616_lpddr3.o
++else
+ obj-$(CONFIG_DRAM_SUN50I_H616)	+= dram_sun50i_h616.o dram_dw_helpers.o
++endif
+ obj-$(CONFIG_DRAM_SUN50I_H616)	+= dram_timings/
+ obj-$(CONFIG_DRAM_SUN50I_A133)	+= dram_sun50i_a133.o
+ obj-$(CONFIG_DRAM_SUN50I_A133)	+= dram_timings/
+diff --git a/arch/arm/mach-sunxi/dram_h616_detect.c b/arch/arm/mach-sunxi/dram_h616_detect.c
+--- a/arch/arm/mach-sunxi/dram_h616_detect.c
++++ b/arch/arm/mach-sunxi/dram_h616_detect.c
+@@ -0,0 +1,87 @@
++// SPDX-License-Identifier: GPL-2.0+
++/*
++ * One boot loader for H616/H700 boards that come with either LPDDR4 or LPDDR3.
++ *
++ * The two need other settings and another voltage, and nothing on the board tells which one it is. So try one. With the
++ * wrong type the setup fails, or hangs until the watchdog ends it; both restart the board, and the next start tries
++ * the other type, with the memory controller in its reset state. Which one to try is kept in the RTC, which stays
++ * powered from the battery: a board goes through this once, and starts without delay from then on.
++ */
++
++#include <config.h>
++#include <init.h>
++#include <vsprintf.h>
++#include <axp_pmic.h>
++#include <asm/io.h>
++#include <asm/arch/cpu.h>
++#include <asm/arch/timer.h>
++#include <asm/arch/watchdog.h>
++#include <linux/bitops.h>
++#include <linux/delay.h>
++
++/* General purpose register 6. The suspend stub uses 3 to 5 and those from 0x120. */
++#define NEXT_TYPE_REG		(SUNXI_RTC_BASE + 0x118)
++#define NEXT_LPDDR4		0x4c504434	/* "LPD4"; anything unknown counts as this */
++#define NEXT_LPDDR3		0x4c504433	/* "LPD3" */
++
++#define LPDDR3_MVOLT		1200		/* LPDDR4: CONFIG_AXP_DCDC3_VOLT, set before we get here */
++#define WDT_5_SECONDS		(5 << 4)
++
++#define TEST_PLACES		64
++
++unsigned long lpddr4_dram_init(void);
++unsigned long lpddr3_dram_init(void);
++
++/* The setup can seem to succeed with the wrong type: check that memory keeps what is written, all over it */
++static bool memory_works(unsigned long size)
++{
++	const unsigned long step = size / TEST_PLACES;
++	unsigned long i;
++	u32 flip;
++
++	if (!step)
++		return false;
++
++	for (flip = 0; ; flip = ~flip) {
++		for (i = 0; i < TEST_PLACES; i++) {
++			writel((0x5a000000 | i) ^ flip, CFG_SYS_SDRAM_BASE + i * step);
++			writel((0xa5000000 | i) ^ flip, CFG_SYS_SDRAM_BASE + i * step + 4);
++		}
++		for (i = 0; i < TEST_PLACES; i++) {
++			if (readl(CFG_SYS_SDRAM_BASE + i * step) != ((0x5a000000 | i) ^ flip) ||
++			    readl(CFG_SYS_SDRAM_BASE + i * step + 4) != ((0xa5000000 | i) ^ flip))
++				return false;
++		}
++		if (flip)
++			return true;
++	}
++}
++
++unsigned long sunxi_dram_init(void)
++{
++	struct sunxi_wdog *const wdog = ((struct sunxi_timer_reg *)SUNXI_TIMER_BASE)->wdog;
++	const bool lpddr3 = readl(NEXT_TYPE_REG) == NEXT_LPDDR3;
++	unsigned long size;
++
++	/* Whatever goes wrong from here on, the next start tries the other type */
++	writel(lpddr3 ? NEXT_LPDDR4 : NEXT_LPDDR3, NEXT_TYPE_REG);
++	writel(WDT_CFG_RESET, &wdog->cfg);
++	writel(WDT_5_SECONDS | WDT_MODE_EN, &wdog->mode);
++	writel(WDT_CTRL_KEY | WDT_CTRL_RESTART, &wdog->ctl);
++
++	printf(lpddr3 ? " LPDDR3" : " LPDDR4");
++	if (lpddr3) {
++		if (axp_set_dcdc3(LPDDR3_MVOLT))
++			panic("Cannot set the memory voltage\n");
++		udelay(1000);
++	}
++
++	size = lpddr3 ? lpddr3_dram_init() : lpddr4_dram_init();
++	if (!memory_works(size))
++		panic("Memory does not keep its contents\n");
++
++	writel(lpddr3 ? NEXT_LPDDR3 : NEXT_LPDDR4, NEXT_TYPE_REG);
++	writel(0, &wdog->mode);
++
++	return size;
++}
+diff --git a/arch/arm/mach-sunxi/dram_h616_lpddr3.c b/arch/arm/mach-sunxi/dram_h616_lpddr3.c
+--- a/arch/arm/mach-sunxi/dram_h616_lpddr3.c
++++ b/arch/arm/mach-sunxi/dram_h616_lpddr3.c
+@@ -0,0 +1,35 @@
++// SPDX-License-Identifier: GPL-2.0+
++/* The H616 DRAM driver for LPDDR3, for dram_h616_detect.c */
++
++#include <config.h>
++
++#define mctl_core_init			lpddr3_core_init
++#define mctl_auto_detect_rank_width	lpddr3_auto_detect_rank_width
++#define mctl_auto_detect_dram_size	lpddr3_auto_detect_dram_size
++#define mctl_calc_size			lpddr3_calc_size
++#define mctl_set_timing_params		lpddr3_set_timing_params
++#define sunxi_dram_init			lpddr3_dram_init
++
++/* The defconfig has the settings for LPDDR4. These are the ones of anbernic_rg35xx_h700_lpddr3_defconfig. */
++#undef CONFIG_SUNXI_DRAM_H616_LPDDR4
++#define CONFIG_SUNXI_DRAM_H616_LPDDR3	1
++#undef CONFIG_DRAM_SUNXI_DX_ODT
++#define CONFIG_DRAM_SUNXI_DX_ODT	0x06060606
++#undef CONFIG_DRAM_SUNXI_DX_DRI
++#define CONFIG_DRAM_SUNXI_DX_DRI	0x0d0d0d0d
++#undef CONFIG_DRAM_SUNXI_CA_DRI
++#define CONFIG_DRAM_SUNXI_CA_DRI	0x1919
++#undef CONFIG_DRAM_SUNXI_ODT_EN
++#define CONFIG_DRAM_SUNXI_ODT_EN	0x9988eeee
++#undef CONFIG_DRAM_SUNXI_TPR6
++#define CONFIG_DRAM_SUNXI_TPR6		0x2fb08080
++#undef CONFIG_DRAM_SUNXI_TPR10
++#define CONFIG_DRAM_SUNXI_TPR10		0x402f4489
++#undef CONFIG_DRAM_SUNXI_TPR11
++#define CONFIG_DRAM_SUNXI_TPR11		0x10121013
++#undef CONFIG_DRAM_SUNXI_TPR12
++#define CONFIG_DRAM_SUNXI_TPR12		0x0d0e0d0e
++
++#include "dram_sun50i_h616.c"
++#include "dram_dw_helpers.c"
++#include "dram_timings/h616_lpddr3.c"
+diff --git a/arch/arm/mach-sunxi/dram_h616_lpddr4.c b/arch/arm/mach-sunxi/dram_h616_lpddr4.c
+--- a/arch/arm/mach-sunxi/dram_h616_lpddr4.c
++++ b/arch/arm/mach-sunxi/dram_h616_lpddr4.c
+@@ -0,0 +1,15 @@
++// SPDX-License-Identifier: GPL-2.0+
++/* The H616 DRAM driver for LPDDR4, for dram_h616_detect.c */
++
++#include <config.h>
++
++#define mctl_core_init			lpddr4_core_init
++#define mctl_auto_detect_rank_width	lpddr4_auto_detect_rank_width
++#define mctl_auto_detect_dram_size	lpddr4_auto_detect_dram_size
++#define mctl_calc_size			lpddr4_calc_size
++#define mctl_set_timing_params		lpddr4_set_timing_params
++#define sunxi_dram_init			lpddr4_dram_init
++
++#include "dram_sun50i_h616.c"
++#include "dram_dw_helpers.c"
++#include "dram_timings/h616_lpddr4_2133.c"

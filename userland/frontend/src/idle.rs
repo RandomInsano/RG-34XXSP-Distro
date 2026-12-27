@@ -7,8 +7,14 @@ use crate::date;
 use crate::key::Key;
 use crate::timer::Timer;
 
-/// How long nobody has to press a button until the handheld goes to sleep.
-pub const SLEEP_AFTER: Duration = Duration::from_secs(10 * 60);
+/// How long nobody has to press a button until something happens. No time at all means never.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Patience {
+    /// Until the screen rests.
+    pub rest: Duration,
+    /// Until the handheld goes to sleep.
+    pub sleep: Duration,
+}
 
 /// What is due because nobody has pressed a button.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -23,37 +29,39 @@ pub enum Due {
 #[derive(Clone, Debug)]
 pub struct Idle {
     untouched: Timer<Due>,
-    /// How long until the screen rests, or no time at all if it never does.
-    rest_after: Duration,
+    patience: Patience,
     is_resting: bool,
 }
 
 impl Default for Idle {
     fn default() -> Self {
-        Self::new(Duration::ZERO)
+        Self::new(Patience::default())
     }
 }
 
 impl Idle {
-    /// Left alone since the start. The screen rests after this long; no time at all means never.
+    /// Left alone since the start.
     #[must_use]
-    pub fn new(rest_after: Duration) -> Self {
+    pub fn new(patience: Patience) -> Self {
         let mut untouched = Timer::new();
-        untouched.every(SLEEP_AFTER, Due::Sleep, Duration::ZERO);
-        untouched.every(rest_after, Due::Rest, Duration::ZERO);
+        untouched.every(patience.sleep, Due::Sleep, Duration::ZERO);
+        untouched.every(patience.rest, Due::Rest, Duration::ZERO);
         untouched.run(Duration::ZERO);
         Self {
             untouched,
-            rest_after,
+            patience,
             is_resting: false,
         }
     }
 
-    /// Changes how long until the screen rests.
-    pub fn rest_after(&mut self, after: Duration, now: Duration) {
-        if self.rest_after != after {
-            self.rest_after = after;
-            self.untouched.every(after, Due::Rest, now);
+    /// Changes how long all of that takes.
+    pub fn be_patient(&mut self, patience: Patience, now: Duration) {
+        let before = std::mem::replace(&mut self.patience, patience);
+        if before.sleep != patience.sleep {
+            self.untouched.every(patience.sleep, Due::Sleep, now);
+        }
+        if before.rest != patience.rest {
+            self.untouched.every(patience.rest, Due::Rest, now);
         }
     }
 
@@ -117,7 +125,7 @@ pub struct RestFace {
 }
 
 impl RestFace {
-    /// Looks at the time, in seconds since 1970. Says whether there is something else to show.
+    /// Looks at the time where the user is, in seconds since 1970. Says whether there is something else to show.
     pub fn look(&mut self, now: u64, battery: Option<u8>) -> bool {
         let minute = now / 60;
         if self.shown.as_ref().is_some_and(|(of, _)| *of == minute) {
@@ -155,8 +163,13 @@ mod tests {
         Duration::from_secs(seconds)
     }
 
+    const USUAL: Patience = Patience {
+        rest: at(120),
+        sleep: at(600),
+    };
+
     fn idle() -> Idle {
-        let mut idle = Idle::new(at(120));
+        let mut idle = Idle::new(USUAL);
         assert_eq!(idle.take_due(at(0)), None);
         idle
     }
@@ -201,10 +214,21 @@ mod tests {
     #[test]
     fn a_screen_that_never_rests_still_sleeps() {
         let mut idle = idle();
-        idle.rest_after(at(0), at(60));
+        idle.be_patient(
+            Patience {
+                rest: at(0),
+                ..USUAL
+            },
+            at(60),
+        );
         assert_eq!(idle.take_due(at(599)), None);
         assert_eq!(idle.take_due(at(600)), Some(Due::Sleep));
         assert!(!idle.is_resting());
+        idle.be_patient(Patience::default(), at(601));
+        assert_eq!(
+            (idle.take_due(at(99_999)), idle.wait(at(601))),
+            (None, None)
+        );
     }
 
     #[test]

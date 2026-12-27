@@ -4,6 +4,7 @@
 use std::fmt;
 
 use crate::limits::{NETWORK_NAME_MAX_LENGTH, NETWORKS_MAX};
+use crate::text::{bytes_from_hex, printable};
 
 /// The name of a network: any bytes at all.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
@@ -19,13 +20,7 @@ impl Name {
     /// Reads it from hexadecimal numbers.
     #[must_use]
     pub fn from_hex(text: &str) -> Option<Self> {
-        let (pairs, rest) = text.as_bytes().as_chunks::<2>();
-        let digit = |digit: u8| char::from(digit).to_digit(16);
-        let bytes = pairs.iter().map(|[high, low]| {
-            let value = digit(*high)?.checked_mul(16)?.checked_add(digit(*low)?)?;
-            u8::try_from(value).ok()
-        });
-        Self::checked(bytes.collect::<Option<_>>()?).filter(|_| rest.is_empty())
+        bytes_from_hex(text).and_then(Self::checked)
     }
 
     /// Reads it the way `wpa_cli` writes it, with signs such as `\"` and `\xc3`.
@@ -75,9 +70,7 @@ impl Name {
 /// What can be shown of it.
 impl fmt::Display for Name {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let text = String::from_utf8_lossy(&self.0);
-        let text = text.replace(char::is_control, "\u{fffd}");
-        formatter.write_str(&text)
+        formatter.write_str(&printable(&self.0))
     }
 }
 
@@ -246,6 +239,18 @@ pub fn read_status(text: &str) -> Status {
     status
 }
 
+/// Reads how strong the network in use is, from 1 to 4, in the kernel's list of radios (`/proc/net/wireless`). None: there
+/// is no such network.
+#[must_use]
+pub fn read_strength(text: &str) -> Option<u8> {
+    let mut lines = text.lines().skip(2).filter_map(|line| {
+        // Name, state, quality, level, and more.
+        let level = line.split_whitespace().nth(3)?;
+        level.trim_end_matches('.').parse().ok()
+    });
+    lines.find(|level| (-200..0).contains(level)).map(bars)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -294,6 +299,22 @@ mod tests {
         assert_eq!(read_status("").radio, Radio::Missing);
         assert_eq!(read_status("radio off\n").radio, Radio::Off);
         assert!(status("refused\nwpa_state SCANNING\n").is_refused);
+    }
+
+    #[test]
+    fn the_kernel_says_how_strong_the_network_in_use_is() {
+        let head = "Inter-| sta-|   Quality        |   Discarded packets\n face | tus | link level noise |\n";
+        let strength = |line: &str| read_strength(&format!("{head}{line}"));
+        assert_eq!(
+            strength(" wlan0: 0000   48.  -62.  -256        0\n"),
+            Some(3)
+        );
+        assert_eq!(
+            strength(" wlan0: 0000   70   -40   -256        0\n"),
+            Some(4)
+        );
+        assert_eq!(strength(" wlan0: 0000    0     0     0        0\n"), None);
+        assert_eq!(strength(""), None);
     }
 
     #[test]

@@ -3,7 +3,7 @@
 
 use libfuzzer_sys::fuzz_target;
 use rg_front::limits::{NETWORK_NAME_MAX_LENGTH, NETWORKS_MAX};
-use rg_front::wifi::{Name, read_heard, read_status};
+use rg_front::wifi::{Name, read_heard, read_status, read_strength};
 
 fn check(name: &Name) {
     let hex = name.to_hex();
@@ -19,6 +19,7 @@ fuzz_target!(|text: &str| {
         check(&network.name);
         assert!((1..=4).contains(&network.bars));
     }
+    assert!(read_strength(text).is_none_or(|bars| (1..=4).contains(&bars)));
     let status = read_status(text);
     assert!(status.saved.len() <= NETWORKS_MAX);
     let names = status.saved.iter().chain(&status.now).chain(&status.next);

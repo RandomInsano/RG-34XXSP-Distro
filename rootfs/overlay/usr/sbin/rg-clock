@@ -1,0 +1,24 @@
+#!/bin/sh
+# Who sets the clock: the internet, or the user.
+#   rg-clock auto      from now on, the time comes over Wi-Fi: now if it is connected, and each time it connects
+#   rg-clock hand      from now on, only the user sets the clock
+#   rg-clock connected call when there is a network: gets the time, unless the user sets the clock
+#   rg-clock keep      call after the clock was set: keeps the time while the handheld is off
+# Everything has the time of Greenwich. Only the menus know the user's time zone.
+BY_HAND=${RG_CLOCK_BY_HAND:-/etc/rg-clock-by-hand}
+SERVERS=pool.ntp.org
+
+keep() { [ ! -e /dev/rtc0 ] || hwclock -w -u -f /dev/rtc0; }
+connected() {
+	[ -e "$BY_HAND" ] && return
+	# Someone else may be getting the time right now. The lock goes with this program, whatever ends it.
+	(flock -n 9 && timeout 60 ntpd -n -q -p "$SERVERS" 9>&- && keep) 9> /run/rg-clock.lock </dev/null >/dev/null 2>&1 &
+}
+
+case "$1" in
+auto) rm -f "$BY_HAND"; [ -z "$(ip route show default)" ] || connected ;;
+hand) : > "$BY_HAND" ;;
+connected) connected ;;
+keep) keep ;;
+*) echo "usage: rg-clock auto|hand|connected|keep" >&2; exit 64 ;;
+esac

@@ -16,6 +16,24 @@ pub fn games(number: usize) -> String {
     format!("{} {word}", count(number))
 }
 
+/// Bytes from hexadecimal numbers of two digits each.
+#[must_use]
+pub fn bytes_from_hex(text: &str) -> Option<Vec<u8>> {
+    let (pairs, rest) = text.as_bytes().as_chunks::<2>();
+    let digit = |digit: u8| char::from(digit).to_digit(16);
+    let bytes = pairs.iter().map(|[high, low]| {
+        let value = digit(*high)?.checked_mul(16)?.checked_add(digit(*low)?)?;
+        u8::try_from(value).ok()
+    });
+    bytes.collect::<Option<_>>().filter(|_| rest.is_empty())
+}
+
+/// What can be shown of a text from outside.
+#[must_use]
+pub fn printable(bytes: &[u8]) -> String {
+    String::from_utf8_lossy(bytes).replace(char::is_control, "\u{fffd}")
+}
+
 const KILOBYTE: u64 = 1000;
 const MEGABYTE: u64 = 1000 * KILOBYTE;
 const GIGABYTE: u64 = 1000 * MEGABYTE;

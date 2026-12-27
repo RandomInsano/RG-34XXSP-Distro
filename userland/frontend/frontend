@@ -18,4 +18,6 @@ if [ "$1" = play-n64 ]; then
 	export SDL_AUDIODRIVER=alsa SDL_NO_SIGNAL_HANDLERS=1 SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS=1
 	exec >&2
 fi
+# With Bluetooth in the image, headphones can take the sound over.
+[ ! -r /opt/bluetooth/data/alsa.conf ] || export ALSA_CONFIG_PATH=/opt/bluetooth/data/alsa.conf
 exec "$L/ld-linux-aarch64.so.1" --library-path "$L" "$D/bin/rg-front" "$@"

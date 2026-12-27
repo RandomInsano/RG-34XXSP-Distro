@@ -2,7 +2,7 @@
 //! `m64p_config.h`.
 #![expect(unsafe_code, reason = "Mupen64Plus is a C library")]
 
-use std::ffi::{CStr, CString, c_char, c_int, c_void};
+use std::ffi::{CStr, CString, c_char, c_int, c_uint, c_void};
 use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
 use std::sync::{Condvar, Mutex, MutexGuard, PoisonError};
@@ -13,7 +13,7 @@ use libloading::Library;
 use super::settings::{Setting, Value};
 use super::video::{self, Functions};
 use crate::sys::emulator::Error;
-use crate::sys::library::{function, open_with_handle};
+use crate::sys::library::{function, open, open_with_handle};
 
 /// Version 2.1.5 of the interface for front ends. The core only compares the first number and the second.
 const FRONT_END_VERSION: c_int = 0x02_01_05;
@@ -146,6 +146,14 @@ type StartCore = extern "C" fn(
 ) -> c_int;
 type StartPart = extern "C" fn(*mut c_void, *mut c_void, Message) -> c_int;
 type SetParameter = extern "C" fn(*mut c_void, *const c_char, c_int, *const c_void) -> c_int;
+
+/// `HoldButtons` of our own `buttons.c`: the number of a player, from 0, and what they hold.
+pub(super) type HoldButtons = extern "C" fn(c_int, c_uint);
+
+/// Finds that function in the part for the buttons.
+pub(super) fn hold_in(path: &Path) -> Result<HoldButtons, Error> {
+    Ok(function(open(path)?, c"HoldButtons")?)
+}
 
 /// The core, started.
 #[derive(Clone, Debug)]

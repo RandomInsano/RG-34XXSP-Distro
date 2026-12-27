@@ -7,9 +7,10 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use crate::date::{CLOCK_WAS_SET, DAY, HOUR, MINUTE, clock, date};
+use crate::date::{CLOCK_WAS_SET, DAY, HOUR, MINUTE, clock_text, date};
 use crate::drive::Drive;
 use crate::library::GameId;
+use crate::zone::Zone;
 
 const ENDING: &str = ".state";
 const AUTOMATIC: &str = ".auto";
@@ -93,9 +94,9 @@ impl SaveName {
         format!("{number:04}-d{disc}-{time}-{emulator}{automatic}{ENDING}")
     }
 
-    /// When it was made, as people say it. `now` is in seconds since 1970.
+    /// When it was made, as people there say it. `now` is in seconds since 1970, by the handheld's clock.
     #[must_use]
-    pub fn when(&self, now: u64) -> String {
+    pub fn when(&self, now: u64, zone: Zone) -> String {
         if self.time < CLOCK_WAS_SET {
             return format!("Save {}", self.number);
         }
@@ -104,13 +105,13 @@ impl SaveName {
             Some(ago @ MINUTE..HOUR) => return format!("{} min ago", ago / MINUTE),
             _ => {}
         }
-        let (clock, half) = clock(self.time);
-        let clock = format!("{clock} {half}");
-        let days = (now / DAY).checked_sub(self.time / DAY);
+        let (time, now) = (zone.local(self.time), zone.local(now));
+        let clock = clock_text(time);
+        let days = (now / DAY).checked_sub(time / DAY);
         match days {
             Some(0) => format!("Today, {clock}"),
             Some(1) => format!("Yesterday, {clock}"),
-            _ => format!("{}, {clock}", date(self.time, now)),
+            _ => format!("{}, {clock}", date(time, now)),
         }
     }
 }
@@ -214,19 +215,35 @@ mod tests {
 
     #[test]
     fn times_are_told_as_people_do() {
-        let when = |time: u64| {
-            let name = format!("7-d1-{time}-a.state");
-            read_name(&name).unwrap().when(NOW)
-        };
-        assert_eq!(when(NOW - 59), "Just now");
-        assert_eq!(when(NOW - 150), "2 min ago");
-        assert_eq!(when(NOW - 5 * HOUR), "Today, 9:30 AM");
-        assert_eq!(when(NOW - 24 * HOUR), "Yesterday, 2:30 PM");
-        assert_eq!(when(NOW - 48 * HOUR), "December 22, 2:30 PM");
-        assert_eq!(when(NOW + 24 * HOUR), "December 25, 2:30 PM");
-        assert_eq!(when(1_835_395_200), "February 29 2028, 12:00 AM");
-        assert_eq!(when(5), "Save 7");
-        assert!(when(u64::MAX).contains("2100"));
+        for (time, text) in [
+            (NOW - 59, "Just now"),
+            (NOW - 150, "2 min ago"),
+            (NOW - 5 * HOUR, "Today, 9:30 AM"),
+            (NOW - 24 * HOUR, "Yesterday, 2:30 PM"),
+            (NOW - 48 * HOUR, "December 22, 2:30 PM"),
+            (NOW + 24 * HOUR, "December 25, 2:30 PM"),
+            (1_835_395_200, "February 29 2028, 12:00 AM"),
+            (5, "Save 7"),
+        ] {
+            // The same time all year as in Greenwich.
+            assert_eq!(when_in("Atlantic/Reykjavik", time), text);
+        }
+        assert!(when_in("Atlantic/Reykjavik", u64::MAX).contains("2100"));
+    }
+
+    #[test]
+    fn a_day_begins_when_it_does_where_the_user_is() {
+        assert_eq!(when_in("Asia/Tokyo", NOW - 2 * HOUR), "Today, 9:30 PM");
+        assert_eq!(
+            when_in("Asia/Tokyo", NOW - 24 * HOUR),
+            "Yesterday, 11:30 PM"
+        );
+    }
+
+    fn when_in(zone: &str, time: u64) -> String {
+        let name = format!("7-d1-{time}-a.state");
+        let save = read_name(&name).unwrap();
+        save.when(NOW, Zone::named(zone).unwrap())
     }
 
     #[test]

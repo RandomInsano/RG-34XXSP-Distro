@@ -15,6 +15,7 @@ for wait in 8 12 25 45 60; do
 		show ls -l /sys/bus/spi/devices /sys/bus/spi/drivers
 		for d in /sys/kernel/debug/dri/*/state; do show cat "$d"; done
 		show cat /sys/kernel/debug/devices_deferred
+		for d in $(find /sys/kernel/debug -name "*display-id" 2>/dev/null); do show cat "$d"; done
 		show cat /sys/kernel/debug/pwm
 		echo; echo "== usb"
 		files /sys/class/udc/*/state /sys/class/udc/*/current_speed /sys/kernel/config/usb_gadget/*/UDC /sys/class/extcon/*/state

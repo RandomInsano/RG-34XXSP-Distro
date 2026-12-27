@@ -4,23 +4,28 @@ use std::convert::Infallible;
 use std::io;
 use std::process::{Command, Stdio};
 use std::sync::mpsc::{RecvTimeoutError, Sender, channel};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
 use super::company::{self, News};
-use super::{App, Display, Ending, Light, Message, pictures};
+use super::{App, Display, Ending, Light, Message, SharedSeats, lock, pictures};
+use crate::bluetooth::Address;
 use crate::draw::canvas::Canvas;
 use crate::draw::shelf::Art;
 use crate::drive::Drive;
 use crate::key::{Action, Key};
+use crate::levels::{Dial, Turn};
 use crate::menu::request::{DriveState, Event};
 use crate::player::link::Signal;
+use crate::seats::Player;
 use crate::setup::Setup;
 use crate::sys::awake::Awake;
 use crate::sys::buttons::{Buttons, Change};
+use crate::sys::pads::{Happening, Pads};
 use crate::sys::screen::Screen;
-use crate::sys::{backlight, battery};
+use crate::sys::wireless::Strength;
+use crate::sys::{backlight, battery, clock, levels, links};
 
 /// How often the battery and the drive are looked at, and the time on the screen.
 const GLANCE: Duration = Duration::from_secs(2);
@@ -44,10 +49,6 @@ enum Listener {
 
 type SharedListener = Arc<Mutex<Listener>>;
 type SharedAwake = Arc<Mutex<Awake>>;
-
-fn lock<T>(shared: &Mutex<T>) -> MutexGuard<'_, T> {
-    shared.lock().unwrap_or_else(PoisonError::into_inner)
-}
 
 /// The screen, unless a game has it.
 struct OwnScreen {
@@ -106,6 +107,18 @@ impl Display for OwnScreen {
 
     fn light(&mut self, light: Light) {
         set_light(light);
+    }
+
+    fn set_light(&mut self, step: u8) {
+        if let Err(error) = backlight::set_step(step) {
+            eprintln!("rg-front: the light: {error}");
+        }
+    }
+
+    fn set_clock(&mut self, time: u64) {
+        if let Err(error) = clock::set(time) {
+            eprintln!("rg-front: the clock: {error}");
+        }
     }
 
     fn may_sleep(&self) -> bool {
@@ -185,23 +198,11 @@ pub(super) fn run(setup: Setup) -> io::Result<()> {
     };
     set_light(Light::Full);
     let mut app = App::new(setup);
-    let (sender, messages) = (app.sender.clone(), app.sender.clone());
-    let (drive, art_drive) = (app.setup.drive.clone(), app.setup.drive.clone());
-    let listener = screen.listener.clone();
-    let awake = SharedAwake::default();
-    let looked_at = awake.clone();
-    thread::spawn(move || {
-        loop {
-            // They may be gone for a moment, and come back.
-            let Err(error) = pass_on_buttons(&messages, &listener, &awake);
-            eprintln!("rg-front: buttons: {error}");
-            thread::sleep(GLANCE);
-        }
-    });
-    let watcher = sender.clone();
-    let battery = app.setup.battery;
-    thread::spawn(move || watch((&drive, battery), &looked_at, &watcher));
-    let wanted = pictures::start(art_drive, sender);
+    let art_drive = app.setup.drive.clone();
+    let light = Event::Light(backlight::step().ok());
+    let _ = app.sender.send(Message::Event(light));
+    start_threads(&app, &screen.listener);
+    let wanted = pictures::start(art_drive, app.sender.clone());
     let start = Instant::now();
     let mut held = Held::default();
     loop {
@@ -210,6 +211,58 @@ pub(super) fn run(setup: Setup) -> io::Result<()> {
         app.show(&mut screen, &wanted)?;
         app.wait(&mut screen, start, &mut held)?;
     }
+}
+
+/// Those that tell what happens to the handheld.
+fn start_threads(app: &App, listener: &SharedListener) {
+    let (sender, awake) = (app.sender.clone(), SharedAwake::default());
+    let nudge = app.bluetooth.nudge();
+    links::watch(&app.setup.bluetooth_state, move || nudge.send());
+    let dials = start_dials(&app.setup, &sender, listener);
+    let post = ButtonsPost {
+        messages: sender.clone(),
+        listener: listener.clone(),
+        dials,
+        is_menu_held: false,
+        seats: app.seats.clone(),
+        sticks: Vec::new(),
+    };
+    start_buttons(post, awake.clone());
+    let (drive, battery) = (app.setup.drive.clone(), app.setup.battery);
+    thread::spawn(move || watch((&drive, battery), &awake, &sender));
+}
+
+/// Changes the volume and the brightness on a thread of its own, and tells whoever has the screen.
+fn start_dials(
+    setup: &Setup,
+    messages: &Sender<Message>,
+    listener: &SharedListener,
+) -> Sender<(Dial, Turn)> {
+    let (levels, seen_by) = (messages.clone(), listener.clone());
+    let bluetooth = (setup.bluetooth_tool.clone(), setup.bluetooth_state.clone());
+    levels::start(bluetooth, move |level| {
+        let message = if pass_to_game(&seen_by, Signal::Level(level)) {
+            Message::Level(level)
+        } else if level.dial == Dial::Light {
+            Message::Event(Event::Light(Some(level.step)))
+        } else {
+            return;
+        };
+        // The menus end with this program, and so does this thread.
+        let _ = levels.send(message);
+    })
+}
+
+/// Passes on the buttons and sticks on a thread of its own, for as long as the program runs.
+fn start_buttons(mut post: ButtonsPost, awake: SharedAwake) {
+    thread::spawn(move || {
+        loop {
+            // They may be gone for a moment, and come back.
+            let Err(error) = post.pass_on(&awake);
+            eprintln!("rg-front: buttons: {error}");
+            thread::sleep(GLANCE);
+        }
+    });
 }
 
 impl App {
@@ -282,44 +335,125 @@ impl App {
             Message::Picture(art, picture) => self.put_picture(art, picture),
             Message::Cover(art, picture) => self.deliver_cover(&art, picture),
             Message::Event(event) => self.event(event, screen)?,
+            Message::Level(level) => self.note_level(level),
         }
         Ok(())
     }
 }
 
-/// Passes on what happens to the buttons and sticks, until they are gone.
-fn pass_on_buttons(
-    messages: &Sender<Message>,
-    listener: &SharedListener,
-    awake: &SharedAwake,
-) -> io::Result<Infallible> {
-    let mut buttons = Buttons::open()?;
-    let mut sticks = [0; 4];
-    loop {
-        buttons.wait()?;
-        let before = sticks;
-        for change in buttons.changes()? {
-            match change {
+/// A controller, or none for the handheld's own buttons.
+type Source = Option<Address>;
+
+/// Where the buttons and sticks go.
+struct ButtonsPost {
+    messages: Sender<Message>,
+    listener: SharedListener,
+    dials: Sender<(Dial, Turn)>,
+    is_menu_held: bool,
+    seats: SharedSeats,
+    /// Where the sticks of each are.
+    sticks: Vec<(Source, [i16; 4])>,
+}
+
+impl ButtonsPost {
+    /// Passes on what happens to them, until they are gone.
+    fn pass_on(&mut self, awake: &SharedAwake) -> io::Result<Infallible> {
+        let mut buttons = Buttons::open()?;
+        let mut pads = Pads::new()?;
+        loop {
+            for change in buttons.changes()? {
                 // This one woke the handheld up and does not ask for the menu.
-                Change::Button(Key::Power, _) if lock(awake).has_just_woken() => {}
-                Change::Button(key, action) => {
-                    let is_for_menus = pass_to_game(listener, Signal::Button(key, action));
-                    // The menus have to know when a button that was pressed there is let go in a game.
-                    if is_for_menus || action == Action::Released {
-                        let message = Message::Button(key, action);
-                        messages.send(message).map_err(io::Error::other)?;
-                    }
+                let woke = matches!(change, Change::Button(Key::Power, _));
+                if !woke || !lock(awake).has_just_woken() {
+                    self.change(None, change)?;
                 }
-                Change::Stick(place, far) => {
-                    if let Some(stick) = sticks.get_mut(place) {
-                        *stick = far;
+            }
+            for (address, what) in pads.changes() {
+                match what {
+                    Happening::Came => {
+                        lock(&self.seats).sit(address);
+                        self.tell_seats()?;
+                    }
+                    Happening::Changed(change) => self.change(Some(address), change)?,
+                    Happening::Gone => {
+                        self.sticks.retain(|(source, _)| *source != Some(address));
+                        lock(&self.seats).leave(address);
+                        self.tell_seats()?;
                     }
                 }
             }
+            buttons.wait(&pads)?;
         }
-        if sticks != before {
-            pass_to_game(listener, Signal::Sticks(sticks));
+    }
+
+    fn tell_seats(&self) -> io::Result<()> {
+        let seats = lock(&self.seats).clone();
+        let message = Message::Event(Event::Seats(seats));
+        self.messages.send(message).map_err(io::Error::other)
+    }
+
+    fn player(&self, source: Source) -> Player {
+        let of = |address| lock(&self.seats).of(address);
+        source.and_then(of).unwrap_or_default()
+    }
+
+    fn change(&mut self, source: Source, change: Change) -> io::Result<()> {
+        match change {
+            Change::Button(key, action) => self.button(source, key, action),
+            Change::Stick(place, far) => {
+                self.stick(source, place, far);
+                Ok(())
+            }
         }
+    }
+
+    fn stick(&mut self, source: Source, place: usize, far: i16) {
+        if self.sticks.iter().all(|(known, _)| *known != source) {
+            self.sticks.push((source, [0; 4]));
+        }
+        let mut all = self.sticks.iter_mut();
+        let sticks = all.find(|(known, _)| *known == source);
+        if let Some(stick) = sticks.and_then(|(_, sticks)| sticks.get_mut(place)) {
+            *stick = far;
+        }
+        let player = self.player(source);
+        let theirs = self.sticks.iter();
+        let theirs = theirs.filter(|(source, _)| self.player(*source) == player);
+        // The first player may use a controller while the handheld's own sticks rest.
+        let sticks = theirs.fold([0_i16; 4], |far, (_, sticks)| {
+            std::array::from_fn(|place| {
+                let both = [far, *sticks].map(|sticks| sticks.get(place).copied());
+                let farther = both
+                    .into_iter()
+                    .flatten()
+                    .max_by_key(|far| far.unsigned_abs());
+                farther.unwrap_or_default()
+            })
+        });
+        pass_to_game(&self.listener, Signal::Sticks(player, sticks));
+    }
+
+    fn button(&mut self, source: Source, key: Key, action: Action) -> io::Result<()> {
+        // A controller has no volume to press with it.
+        if key == Key::Menu && source.is_none() {
+            self.is_menu_held = action == Action::Pressed;
+        }
+        if let (Some(turn), Action::Pressed) = (key.turn(), action) {
+            let dial = if self.is_menu_held {
+                Dial::Light
+            } else {
+                Dial::Sound
+            };
+            self.dials.send((dial, turn)).map_err(io::Error::other)?;
+        }
+        let signal = Signal::Button(self.player(source), key, action);
+        let is_for_menus = pass_to_game(&self.listener, signal);
+        // The menus have to know when a button that was pressed there is let go in a game.
+        if is_for_menus || action == Action::Released {
+            let message = Message::Button(key, action);
+            self.messages.send(message).map_err(io::Error::other)?;
+        }
+        Ok(())
     }
 }
 
@@ -339,12 +473,14 @@ fn pass_to_game(listener: &SharedListener, signal: Signal) -> bool {
 /// Tells when the battery's level or the place of the games drive changes.
 fn watch((drive, battery): (&Drive, Option<u8>), awake: &SharedAwake, messages: &Sender<Message>) {
     let mut last = (None, None);
+    let mut strength = Strength::default();
     loop {
         lock(awake).look();
         let now = (Some(state_of(drive)), battery.or_else(battery::level));
         let told = [
             now.0.filter(|_| now.0 != last.0).map(Event::Drive),
             (now.1 != last.1).then_some(Event::Battery(now.1)),
+            strength.look().map(Event::Signal),
         ];
         for event in told.into_iter().flatten() {
             if messages.send(Message::Event(event)).is_err() {

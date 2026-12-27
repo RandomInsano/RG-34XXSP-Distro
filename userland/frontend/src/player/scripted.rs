@@ -10,9 +10,10 @@ use super::game::Game;
 use super::session::Left;
 use crate::idle::Due;
 use crate::key::Action;
-use crate::script::{Command, Commands, save_screenshot};
+use crate::script::{Command, Commands, save_screenshot, turned};
+use crate::seats::Player;
 use crate::setup::Setup;
-use crate::sys::stopping;
+use crate::sys::{links, stopping};
 
 /// How long a button is down when a command does not say.
 const PRESS: Duration = Duration::from_millis(50);
@@ -30,6 +31,7 @@ pub(super) fn run(setup: &Setup, game: Game, messages: &Receiver<Message>) -> io
     if let Some(level) = setup.battery {
         script.game.take(Message::Battery(level));
     }
+    script.game.take(Message::Signal(setup.signal));
     script.pass(STEP);
     for command in Commands::from_standard_input()? {
         let command = command?;
@@ -58,12 +60,20 @@ impl Script<'_> {
         match command {
             Command::Press(key) => return self.obey(setup, Command::Hold(key, PRESS)),
             Command::Hold(key, duration) => {
-                self.game.take(Message::Button(key, Action::Pressed));
+                self.game
+                    .take(Message::Button(Player::One, key, Action::Pressed));
+                if let Some(level) = turned(key) {
+                    self.game.take(Message::Level(level));
+                }
                 self.pass(duration);
-                self.game.take(Message::Button(key, Action::Released));
+                self.game
+                    .take(Message::Button(Player::One, key, Action::Released));
             }
             Command::Wait(duration) => self.pass(duration),
-            Command::Settle => {}
+            Command::Settle => {
+                let status = links::look(&setup.bluetooth_state);
+                self.game.take(Message::Bluetooth(status));
+            }
             Command::TakeScreenshot(name) => save_screenshot(setup, &name, self.game.paint())?,
         }
         self.settle()

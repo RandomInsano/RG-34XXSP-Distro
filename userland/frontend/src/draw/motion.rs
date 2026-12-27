@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use super::area::Area;
 use super::canvas::Canvas;
-use super::colour::{BACKGROUND, DIM, INK, LIT, Opacity, TEXT, WHITE, colour, mix, tint};
+use super::colour::{BACKGROUND, DIM, INK, LIT, Opacity, SOLID, TEXT, WHITE, colour, mix, tint};
 use super::pixel::Pixel;
 use super::widgets::{Colours, RADIUS};
 use crate::library::GameId;
@@ -26,6 +26,8 @@ const ARRIVAL: Duration = ms(240);
 pub(super) const FILL: (Duration, Curve) = (ms(500), Curve::Linear);
 /// A text or picture that has changed.
 pub(super) const CHANGE: Duration = ms(200);
+/// The name over a game's box art comes and goes.
+const NAMING: (Duration, Curve) = (ms(160), Curve::Out);
 /// The colour of text the highlight comes to.
 const INKING: Duration = ms(90);
 /// The highlight does not travel further than this, but appears where it belongs.
@@ -121,12 +123,16 @@ pub(super) enum Track {
     /// How full a bar is.
     Bar,
     Unpacked(GameId),
+    /// How much of a game's name lies over its box art.
+    Name(Part, GameId),
 }
 
 /// Something that changes at once, and shows that.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(super) enum Topic {
     Aside,
+    /// The signal in the bar at the bottom.
+    Signal,
     Label(usize),
     Value(usize),
     Letter,
@@ -146,7 +152,7 @@ pub(super) enum Topic {
 }
 
 /// The part of a screen with the highlight. It only travels within one.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(super) enum Part {
     Rows,
     Recent,
@@ -155,6 +161,23 @@ pub(super) enum Part {
     Games,
     Keys,
     Found,
+}
+
+/// Whether a game has the highlight.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Lit {
+    Here,
+    Elsewhere,
+}
+
+impl Lit {
+    pub(super) fn at(place: usize, focus: Option<usize>) -> Self {
+        if focus == Some(place) {
+            Self::Here
+        } else {
+            Self::Elsewhere
+        }
+    }
 }
 
 type Spot = [i32; 4];
@@ -345,6 +368,33 @@ impl Motion {
     pub(super) fn slide(&mut self, track: Track, to: i32, pace: (Duration, Curve)) -> i32 {
         let [at, ..] = self.glide(track, [to, 0, 0, 0], pace);
         at
+    }
+
+    /// How much of a game's name lies over its box art: nothing once the game has the highlight.
+    pub(super) fn name(&mut self, part: Part, game: &GameId, highlight: Lit) -> Opacity {
+        let goal = match highlight {
+            Lit::Here => 0,
+            Lit::Elsewhere => SOLID,
+        };
+        if !self.moves() {
+            return goal;
+        }
+        let track = Track::Name(part, game.clone());
+        if !self.runs.contains_key(&track) {
+            if goal == SOLID {
+                return SOLID;
+            }
+            // On a screen that has just opened, it is gone from the start.
+            if self.chosen.is_some() {
+                self.slide(track.clone(), SOLID.into(), NAMING);
+            }
+        }
+        let seen = self.slide(track.clone(), goal.into(), NAMING) as Opacity;
+        if (goal, seen) == (SOLID, SOLID) {
+            // Lists are long: only what moves is remembered.
+            self.runs.remove(&track);
+        }
+        seen
     }
 
     /// How long ago something changed, as a part of `length`: 1 if it did not. A new context is no change.
@@ -608,6 +658,32 @@ pub(super) fn pressed(to: Pixel, far: f32) -> Pixel {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_name_goes_and_comes_back_with_the_highlight() {
+        let mut motion = Motion::new(Pace::Moving);
+        let (one, other) = (GameId::new("nes/One"), GameId::new("nes/Other"));
+        let mut paint = |at: u64, lit: &GameId| {
+            motion.begin(ms(at));
+            let mut name = |game: &GameId| {
+                let place = usize::from(game != lit);
+                motion.name(Part::Games, game, Lit::at(place, Some(0)))
+            };
+            let names = (name(&one), name(&other));
+            motion.highlight((Part::Games, 0), Area::new(0, 0, 9, 9));
+            (names, motion.due(), motion.runs.len())
+        };
+        // Gone at once on a new screen.
+        assert_eq!(paint(0, &one).0, (0, SOLID));
+        assert_eq!(paint(1000, &other).0, (0, SOLID));
+        let ((first, second), due, _) = paint(1080, &other);
+        assert!((1..SOLID).contains(&first) && (1..SOLID).contains(&second));
+        assert!(due.is_some());
+        let (names, _, kept) = paint(2000, &other);
+        assert_eq!(names, (SOLID, 0));
+        // The highlight and the one name that is gone.
+        assert_eq!(kept, 2);
+    }
 
     fn moving() -> Motion {
         let mut motion = Motion::new(Pace::Moving);

@@ -7,8 +7,10 @@ use std::io;
 use std::path::Path;
 use std::process::{Command, ExitStatus};
 use std::sync::mpsc::{Receiver, Sender};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
+mod bluetooth;
 #[cfg(any(target_os = "linux", test))]
 mod company;
 mod copies;
@@ -28,19 +30,23 @@ mod watch;
 mod wifi;
 
 use crate::draw::canvas::Canvas;
+use crate::draw::level::LevelBar;
 use crate::draw::picture::Picture;
 use crate::draw::resting::Curtain;
 use crate::draw::screens::Painter;
 use crate::draw::shelf::{Art, Shelf};
 use crate::idle::{Due, Idle, RestFace};
 use crate::key::Key;
+use crate::levels::{Dial, Level};
 use crate::library::GameId;
 use crate::menu::Menus;
 use crate::menu::request::{Check, DriveState, Event, Order, Request};
 use crate::menu::view::View;
 use crate::player::session::{Left, Saved};
 use crate::power::Off;
+use crate::seats::Seats;
 use crate::setup::Setup;
+use bluetooth::BluetoothThread;
 use errands::{Errand, Errands};
 use wifi::{Audience, WifiThread};
 
@@ -50,6 +56,9 @@ enum Message {
     #[cfg(target_os = "linux")]
     Button(Key, crate::key::Action),
     Event(Event),
+    /// The volume or the brightness was changed while the menus had the screen.
+    #[cfg(target_os = "linux")]
+    Level(Level),
     #[cfg(target_os = "linux")]
     Picture(Art, Option<Picture>),
     /// Box art that was just downloaded.
@@ -87,12 +96,23 @@ trait Display {
     fn show(&mut self, canvas: &Canvas) -> io::Result<()>;
     /// Sets the light behind the screen.
     fn light(&mut self, light: Light);
+    /// Sets how bright the screen is, from 1 to 10.
+    fn set_light(&mut self, step: u8);
+    /// Sets the handheld's clock, in seconds since 1970.
+    fn set_clock(&mut self, time: u64);
     /// Whether going to sleep would save anyone's battery.
     fn may_sleep(&self) -> bool;
     /// Comes back when the handheld is awake again.
     fn sleep(&mut self);
     /// Tells the handheld to switch off, and shows nothing any more after a while.
     fn switch_off(&mut self) -> io::Result<()>;
+}
+
+/// Known to the menus, which change them, and to whoever reads the buttons.
+type SharedSeats = Arc<Mutex<Seats>>;
+
+fn lock<T>(shared: &Mutex<T>) -> MutexGuard<'_, T> {
+    shared.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 struct App {
@@ -104,6 +124,10 @@ struct App {
     messages: Receiver<Message>,
     errands: Errands,
     wifi: WifiThread,
+    bluetooth: BluetoothThread,
+    /// Someone is looking at the screens about the radios.
+    is_watched: bool,
+    seats: SharedSeats,
     canvas: Canvas,
     painter: Painter,
     /// Since the start of the program.
@@ -111,6 +135,8 @@ struct App {
     idle: Idle,
     rest: RestFace,
     curtain: Curtain,
+    /// The volume or the brightness, for a moment after it was changed.
+    level: LevelBar,
     /// Looks games up in the lists of known copies.
     checks: Sender<Option<Check>>,
     /// The game it was told to look up last, and whether it still is at it.
@@ -163,21 +189,29 @@ fn names(folder: &Path, ending: &str) -> HashSet<String> {
         .collect()
 }
 
+fn menus(setup: &Setup) -> Menus {
+    let mut menus = Menus::new(installed(&setup.emulators()));
+    menus.set_time(setup.now());
+    menus.set_lists(listed(&setup.lists));
+    menus
+}
+
 impl App {
     fn new(setup: Setup) -> Self {
         let (sender, messages) = std::sync::mpsc::channel();
-        let mut menus = Menus::new(installed(&setup.emulators()));
-        menus.set_time(setup.now());
-        menus.set_lists(listed(&setup.lists));
+        let menus = menus(&setup);
         Self {
             checks: copies::start(&setup, sender.clone()),
             checked: None,
             is_checking: false,
             errands: Errands::start(&setup, sender.clone()),
             wifi: WifiThread::start(&setup, sender.clone()),
+            bluetooth: BluetoothThread::start(&setup, sender.clone()),
+            is_watched: false,
+            seats: SharedSeats::default(),
             #[cfg(target_os = "linux")]
             sender,
-            idle: Idle::new(menus.rest_after()),
+            idle: Idle::new(menus.patience()),
             menus,
             messages,
             canvas: Canvas::default(),
@@ -185,6 +219,7 @@ impl App {
             now: Duration::ZERO,
             rest: RestFace::default(),
             curtain: Curtain::new(setup.pace),
+            level: LevelBar::new(setup.pace),
             lacking: Vec::new(),
             shelf: Shelf::default(),
             shown: None,
@@ -203,7 +238,8 @@ impl App {
         if self.idle.ignores(key) {
             return Ok(());
         }
-        if !self.wake(display) {
+        // Another thread changes the volume.
+        if !self.wake(display) && key.turn().is_none() {
             self.menus.press(key);
         }
         self.carry_out(display)
@@ -223,7 +259,7 @@ impl App {
 
     /// Does what is due because nobody has pressed a button.
     fn look_after_itself(&mut self, display: &mut dyn Display) -> io::Result<()> {
-        self.idle.rest_after(self.menus.rest_after(), self.now);
+        self.idle.be_patient(self.menus.patience(), self.now);
         match self.idle.take_due(self.now) {
             Some(Due::Rest) => {
                 self.menus.rest();
@@ -257,21 +293,65 @@ impl App {
                 Request::Play(order) => return self.play(&order, display),
                 Request::Off(off) => return self.put_away(off, "", display),
                 Request::Wifi(number, wish) => self.wifi.send(number, wish),
+                Request::Bluetooth(wish) => self.bluetooth.send(wish),
+                Request::SetSeats(seats) => self.set_seats(&seats),
+                Request::SetLight(step) => display.set_light(step),
+                Request::SetClock(time) => self.set_clock(time, display),
                 request @ (Request::Unpack(_)
                 | Request::Stop(_)
                 | Request::Remove { .. }
                 | Request::SetShare(_)
                 | Request::LookAtStorage(_)
                 | Request::SaveSettings(_)
+                | Request::KeepClock
+                | Request::LookAtHandheld
                 | Request::DeleteSave(_)) => self.errands.send(Errand::Do(request)),
             }
         }
-        self.wifi.watch(if self.menus.watches_wifi() {
+        self.watch_radios();
+        Ok(())
+    }
+
+    fn watch_radios(&mut self) {
+        let is_watched = self.menus.watches_radios();
+        self.wifi.watch(if is_watched {
             Audience::There
         } else {
             Audience::Gone
         });
-        Ok(())
+        if is_watched && !self.is_watched {
+            self.bluetooth.look();
+        }
+        self.is_watched = is_watched;
+    }
+
+    /// The user gave the controllers to other players.
+    fn set_seats(&mut self, seats: &Seats) {
+        let mut shared = lock(&self.seats);
+        shared.remember(seats.kept().iter().copied());
+        let seats = shared.clone();
+        drop(shared);
+        self.menus.handle(Event::Seats(seats));
+    }
+
+    /// At once, as what is on the screen follows from the clock.
+    fn set_clock(&mut self, time: u64, display: &mut dyn Display) {
+        if let Some(fixed) = &mut self.setup.fixed_time {
+            *fixed = time;
+        } else {
+            display.set_clock(time);
+        }
+    }
+
+    /// The volume or the brightness was changed with the buttons at the side.
+    fn note_level(&mut self, level: Level) {
+        if level.dial == Dial::Light {
+            self.menus.handle(Event::Light(Some(level.step)));
+        }
+        if !self.idle.is_resting() {
+            self.level.show(level, self.now);
+            self.paint_at = Some(self.now);
+        }
     }
 
     fn play(&mut self, order: &Order, display: &mut dyn Display) -> io::Result<()> {
@@ -281,8 +361,10 @@ impl App {
         self.look_up(None);
         self.errands.send(Errand::NotePlayed(order.game.clone()));
         display.let_go();
-        let result = launch::play(&self.setup, order, self.menus.rest_after(), display);
+        let result = launch::play(&self.setup, order, &self.menus, display);
         display.take_back()?;
+        // `now` is still from before the game. Someone was here all that time.
+        self.idle.is_busy(self.now);
         self.come_back();
         self.errands.send(Errand::LookAtSaves);
         self.menus.set_time(self.setup.now());
@@ -360,7 +442,9 @@ impl App {
             .painter
             .paint(&mut self.canvas, &view, &self.shelf, now);
         let curtain = self.curtain.finish(&mut self.canvas);
-        self.paint_at = [next, curtain].into_iter().flatten().min();
+        self.level.draw(&mut self.canvas, now);
+        let level = self.level.due(now);
+        self.paint_at = [next, curtain, level].into_iter().flatten().min();
         self.shown = Some(view);
         if self.painter.lacking() != self.lacking {
             self.lacking = self.painter.lacking().to_vec();
@@ -372,7 +456,8 @@ impl App {
     /// Paints the resting screen when the minute has changed, or while it still comes.
     fn paint_rest(&mut self) -> bool {
         self.shown = None;
-        let is_new = self.rest.look(self.setup.now(), self.menus.battery());
+        let now = self.menus.zone().local(self.setup.now());
+        let is_new = self.rest.look(now, self.menus.battery());
         if !is_new && self.paint_at.is_none_or(|at| self.now < at) {
             return false;
         }

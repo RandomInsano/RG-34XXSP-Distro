@@ -2,6 +2,7 @@
 
 mod ask;
 mod console;
+mod facts;
 mod game;
 mod home;
 mod list;
@@ -23,7 +24,7 @@ use super::motion::{Motion, Pace, Topic};
 use super::panel::PowerPanel;
 use super::shelf::Shelf;
 use super::text::{Block, Style};
-use super::widgets::{BAR_HEIGHT, Hint, MARGIN};
+use super::widgets::{BAR_HEIGHT, Gauges, Hint, MARGIN};
 use crate::library::GameId;
 use crate::menu::view::{Body, Header, Tone, View};
 use turn::{Name, Placed, Turn};
@@ -134,12 +135,28 @@ impl Painter {
         let next = self.paint_body(canvas, &view.body, shelf, now);
         self.mix_with_old(canvas, shelf);
         canvas.unclip();
-        let hints = view.hints.iter();
-        let hints: Vec<Hint<'_>> = hints.map(|hint| (hint.button, &*hint.effect)).collect();
-        canvas.bottom_bar(&hints, view.battery);
+        self.bar(canvas, view);
         self.power.draw(canvas, view.power.clone(), now);
         let next = [next, self.motion.due(), self.power.due()];
         next.into_iter().flatten().min()
+    }
+
+    fn bar(&mut self, canvas: &mut Canvas, view: &View) {
+        let hints = view.hints.iter();
+        let hints: Vec<Hint<'_>> = hints.map(|hint| (hint.button, &*hint.effect)).collect();
+        let gauges = Gauges {
+            battery: view.battery,
+            signal: view.signal,
+            is_linked: view.is_linked,
+        };
+        let is_there = match (view.signal, view.is_linked) {
+            (None, false) => "",
+            (Some(_), false) => "Wi-Fi",
+            (None, true) => "Bluetooth",
+            (Some(_), true) => "both",
+        };
+        let fresh = self.motion.words(Topic::Signal, ("", is_there));
+        canvas.bar_with(&hints, gauges, fresh);
     }
 
     /// If this is another screen than the last, that one starts to leave.
@@ -177,7 +194,7 @@ impl Painter {
                 motion: &mut self.motion,
                 traces: &mut self.traces,
             };
-            tools.tile(&tile, place);
+            tools.tile(&tile, place, 0);
         }
     }
 
@@ -213,6 +230,7 @@ impl Painter {
             Body::Search(view) => tools.search(view),
             Body::Networks(view) => tools.networks(view),
             Body::Typing(view) => tools.typing(view),
+            Body::Facts(groups) => tools.facts(groups),
             Body::Text(text) => tools.words(text),
         }
         None
@@ -281,6 +299,8 @@ mod tests {
             body,
             hints: Vec::new(),
             battery: None,
+            signal: None,
+            is_linked: false,
             depth: 1,
             side: Side::default(),
             power: None,
@@ -361,7 +381,12 @@ mod tests {
             progress: None,
         };
         let home = Body::Home(HomeView {
-            recent: vec![tile.clone(); 3],
+            recent: ["nes/B", "nes/A", "nes/C"]
+                .map(|game| Tile {
+                    game: GameId::new(game),
+                    ..tile.clone()
+                })
+                .to_vec(),
             consoles: vec![("Nintendo".to_owned(), "3 games".to_owned()); 9],
             focus: HomeFocus::Recent(1),
         });

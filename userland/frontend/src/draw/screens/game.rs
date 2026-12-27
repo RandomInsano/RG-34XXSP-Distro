@@ -38,7 +38,8 @@ const TITLE: Block = Block {
 impl Tools<'_> {
     pub(super) fn game(&mut self, view: &GameView) {
         let top = MAIN.y + 4;
-        self.tile(&view.tile, (MARGIN, top));
+        // Its name is beside it.
+        self.tile(&view.tile, (MARGIN, top), 0);
         self.traces.chosen = Some((view.tile.clone(), (MARGIN, top)));
         let (small, dim) = (Style::regular(18, TEXT), Style::regular(18, DIM));
         let canvas = &mut *self.canvas;

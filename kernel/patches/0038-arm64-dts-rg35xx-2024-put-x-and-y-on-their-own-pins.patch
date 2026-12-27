@@ -1,0 +1,29 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+Subject: [PATCH] arm64: dts: allwinner: rg35xx-2024: put X and Y on their own pins
+
+X, the upper button, is on PA2 and Y, the left one, on PA3, as the comments
+here say. The numbers of the pins were the other way round, so each button
+reported the other's code in every program.
+---
+ arch/arm64/boot/dts/allwinner/sun50i-h700-anbernic-rg35xx-2024.dts | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/arch/arm64/boot/dts/allwinner/sun50i-h700-anbernic-rg35xx-2024.dts b/arch/arm64/boot/dts/allwinner/sun50i-h700-anbernic-rg35xx-2024.dts
+--- a/arch/arm64/boot/dts/allwinner/sun50i-h700-anbernic-rg35xx-2024.dts
++++ b/arch/arm64/boot/dts/allwinner/sun50i-h700-anbernic-rg35xx-2024.dts
+@@ -156,12 +156,12 @@
+ 			linux,code = <BTN_SOUTH>;
+ 		};
+ 		sw7 {
+-			gpios = <&pio 0 3 GPIO_ACTIVE_LOW>; /* PA2 */
++			gpios = <&pio 0 2 GPIO_ACTIVE_LOW>; /* PA2 */
+ 			label = "GPIO BTN-X";
+ 			linux,code = <BTN_NORTH>;
+ 		};
+ 		sw8 {
+-			gpios = <&pio 0 2 GPIO_ACTIVE_LOW>; /* PA3 */
++			gpios = <&pio 0 3 GPIO_ACTIVE_LOW>; /* PA3 */
+ 			label = "GPIO BTN-Y";
+ 			linux,code = <BTN_WEST>;
+ 		};
+

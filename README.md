@@ -43,19 +43,22 @@ The test boots the kernel and userland in a virtual machine and presses its powe
 
 Write the image to a spare SD card and put it in the first slot. The original card is not touched.
 
-- **Blank or garbled screen:** there are two LCD revisions. Edit `extlinux/extlinux.conf` on the card's first partition and change `default panel-v1` to `panel-v2`.
+- **Two kinds of memory:** the first units have 2 GB of LPDDR4, those made since 2026 have LPDDR3, 1 GB or less. The image is for both. The very first start on a handheld can take some seconds longer with a black screen, as it may try the wrong kind first and restart; the handheld then remembers. Should it switch off instead, unplug USB and press power again.
+- **Two kinds of LCD:** the boot loader asks the LCD which one it is. If the picture is blank or garbled all the same, edit `extlinux/extlinux.conf` on the card's first partition and change `default panel-auto` to `panel-v1` or `panel-v2`.
 - **Games and saves:** plug USB-C into a computer and the drive `RG34GAMES` appears, with `roms/`, `saves/` and `cache/`. **Eject it before unplugging**, as with any USB drive. Only one side can use it at a time:
   - The computer has it from plugging in until you eject it or unplug. Then it is back on the handheld, as `/games`. To hand it over again, unplug and plug in.
   - While a game runs, the handheld keeps it; it appears on the computer when the game ends.
   - While the computer has it, closing the lid does not sleep.
-- **The games partition** is made at the first start, which restarts once. It is FAT32 (files up to 4 GB) and takes everything after the card's first 2 GiB. Writing a new image to the card keeps it, but not anything else, such as `/root`. Keep a copy of your saves anyway.
+- **The games partition** is made at the first start, which restarts once and says so on the screen. If it is switched off halfway, the next start goes on with it. It is FAT32 (files up to 4 GB) and takes everything after the card's first 2 GiB. Writing a new image to the card keeps it, but not anything else, such as `/root`. Keep a copy of your saves anyway.
 - **Unpacked games** go in `/games/cache`, which may use 1/8 of the whole card. `rg-cache share 4` makes that 1/4 (2, 4, 8 or 16). FAT32 has no quotas, so whatever unpacks a game has to call `rg-cache room BYTES` first. That removes games when space runs out, chosen as in ZFS's ARC, so favourites outlast games played once. The [game menus](#game-menus) do that, and have a setting for the share.
 - **Shell:** plug USB-C into a computer and run `ssh root@10.34.34.1`. It is a USB network link (CDC-NCM); the computer gets its address from the handheld. Keys only, from `local/authorized_keys` when the image was built (git ignores it), and SSH listens only on the USB link. Copy files with `scp -O` (there is no SFTP server). A new card makes a new host key, so clear the old one with `ssh-keygen -R 10.34.34.1`.
 - **Serial port:** an image built without an SSH key has a serial port on the cable in place of the network, root without a password. The USB controller has 4 IN endpoints, too few for drive, network and serial port together. **Development setup: lock this down before giving a card to anyone.** USB keyboards do not work for now: the port is fixed to device mode (`dr_mode`, patch 0036).
 - **Startup log:** `debug/startup-log/` holds a small initramfs that saves the kernel log and display state to `rg-log.txt` on the card's first partition. Copy it there as `rg-log.cpio.gz` and add `initrd /rg-log.cpio.gz` to each entry in `extlinux.conf`.
 - **Video decoder:** kept off the IOMMU, because on 7.4 that blacks out the display (patch 0036).
 - **Keys:** closing the lid sleeps, the volume keys change volume. Power opens a menu to sleep, hibernate or shut down; without the game menus it shuts down. Hibernating switches off too, but the next start goes back to where you were.
+- **Clock:** set over Wi-Fi from `pool.ntp.org` each time it connects, or by hand: in the menus under Y, then Date and time, which also has the time zone. `rg-clock hand` and `rg-clock auto` switch between the two.
 - **Wi-Fi:** in the menus: Y, then Wi-Fi. Or over SSH: `rg-wifi scan`, then `rg-wifi join "Network name"`; it asks for the password (WPA2 or WPA3) and reconnects at every start. Every network that was joined is saved, in plain text, in `/etc/wifi`, readable by root only. `rg-wifi forget "Network name"` removes one, `rg-wifi forget` all of them. Power saving is switched off: with it on, the RTL8821CS stops passing data on 2.4 GHz after some seconds.
+- **Bluetooth:** in the menus: Y, then Bluetooth, for headphones, speakers and up to four controllers. Or over SSH: `rg-bluetooth look`, `rg-bluetooth state` for what it found, then `rg-bluetooth pair ADDRESS`. What is paired connects again when it is turned on. The radio only runs while something is paired or you look for devices. Tried on the handheld with a JBL Flip 6 speaker and an 8BitDo SN30 Pro controller; the rest was only tested between two emulated handhelds. See [Bluetooth](#bluetooth).
 - `rgctl input` prints button events, `rgctl rumble 500` tests the motor, `rgctl tone` plays left, right, then both speakers, `rgctl mixer` lists audio controls. The volume is remembered at shutdown.
 
 ## Update the handheld
@@ -97,7 +100,7 @@ It is the program for the built-in screen: pick a console, pick a game, play. It
 - **Dates** of save states are missing while the handheld's clock is wrong: they are numbered instead.
 - There is no arcade or Nintendo DS yet.
 
-**Build and test:** see [`userland/frontend/BUILD.md`](userland/frontend/BUILD.md). Put the resulting `frontend/` in `~/rg34xxsp-work/out/` before `./build.sh image`, or in `/opt` on the handheld; the same goes for `n64/`. GitHub Actions checks the code of the menus, but builds neither.
+**Build and test:** see [`userland/frontend/BUILD.md`](userland/frontend/BUILD.md). Put the resulting `frontend/` in `~/rg34xxsp-work/out/` before `./build.sh image`, or in `/opt` on the handheld; the same goes for `n64/` and `bluetooth/`. GitHub Actions checks the code of the menus, but builds neither.
 
 **Licences:** the menus themselves are MIT or Apache-2.0. Snes9x, Snes9x 2010, Genesis Plus GX and PicoDrive may not be sold or used commercially, so neither may an image that contains them. The others are free software, mostly GPL-2.0. Their repositories are listed in `build.sh`.
 
@@ -137,6 +140,15 @@ When comparing speeds, add `--set Core[RandomizeInterrupt]=False`. Otherwise eve
 
 `userland/gopher64/` holds patches for Gopher64 and Mesa's Vulkan driver. It runs and draws correctly, but at roughly a sixth to a half of real speed in most of what was tested, so it is set aside. The launcher and `vulkan.sh` there were not finished.
 
+## Bluetooth
+
+`userland/bluetooth/` builds a self-contained `bluetooth/` folder with [BlueZ](https://www.bluez.org), [BlueALSA](https://github.com/arkq/bluez-alsa) and a private D-Bus, all from Ubuntu, and `rg-bt`, which runs them. In an Ubuntu 26.04 arm64 container, with this folder at `/s` and an output folder at `/out`: `build.sh deps`, `build`, `bundle`. It is not in an image unless you build it first.
+
+- Pairing asks for no number: most headphones and controllers cannot show one. The handheld only accepts the device that you chose, and only while you pair it.
+- The keys of paired devices are in `/var/lib/bluetooth`, readable by root only.
+- Headphones play what the games play, with the SBC codec, and have a volume of their own. The volume buttons change it while they are connected. Their microphone is not used.
+- SNES and PlayStation games for three or four players need a multitap, which is not set up yet.
+
 ## Credits
 
 From [ROCKNIX](https://github.com/ROCKNIX/distribution) at commit [6e1b1bf4](https://github.com/ROCKNIX/distribution/tree/6e1b1bf4d3a413e18fae91e67d3636fca4590d3c):
@@ -156,8 +168,7 @@ The suspend code that TF-A loads is [`h700-suspend-stub`](https://github.com/Mag
 
 ## Not included yet
 
-- BlueZ: the Bluetooth driver loads, but there is no tool to pair a device yet.
 - Business (802.1X) Wi-Fi networks.
-- The game menus and emulators: they are built apart, see [Game menus](#game-menus).
+- The game menus, emulators and Bluetooth: they are built apart, see [Game menus](#game-menus) and [Bluetooth](#bluetooth).
 
-Licences: GPL for the kernel, U-Boot and BusyBox parts (the GPL-2.0 text is in `LICENSES/GPL-2.0.txt`); BSD for wpa_supplicant; LGPL-2.1 for libnl; Apache-2.0 for OpenSSL; BSD-3-Clause for TF-A; Realtek firmware under its linux-firmware licence.
+Licences: GPL for the kernel, U-Boot and BusyBox parts (the GPL-2.0 text is in `LICENSES/GPL-2.0.txt`); BSD for wpa_supplicant; LGPL-2.1 for libnl; Apache-2.0 for OpenSSL; GPL and LGPL for BlueZ, MIT for BlueALSA, GPL or AFL for D-Bus and LGPL for GLib (their texts are in `/opt/bluetooth/licences`); BSD-3-Clause for TF-A; Realtek firmware under its linux-firmware licence.

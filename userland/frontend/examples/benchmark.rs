@@ -10,9 +10,12 @@ use rg_front::draw::enlarge::Enlarger;
 use rg_front::draw::motion::Pace;
 use rg_front::draw::picture::Picture;
 use rg_front::draw::screens::Painter;
-use rg_front::draw::shelf::Shelf;
-use rg_front::draw::widgets::Focus;
-use rg_front::menu::view::{Body, Header, ListRow, Row, RowsView, Side, VersionsView, View};
+use rg_front::draw::shelf::{Art, Shelf};
+use rg_front::draw::widgets::{Focus, Gauges};
+use rg_front::library::GameId;
+use rg_front::menu::view::{
+    Body, ConsoleFocus, ConsoleView, Header, ListRow, Row, RowsView, Side, Tile, VersionsView, View,
+};
 
 fn main() {
     let mut canvas = Canvas::default();
@@ -32,11 +35,99 @@ fn main() {
     }
     let tile = pattern(128, 128);
     time("a screen of box art", || tiles(&mut canvas, &tile));
+    let mut names = names(&tile);
+    time("a screen of box art with names", || names(&mut canvas));
     time("a screen of rows", || rows(&mut canvas));
     let mut versions = versions();
     time("a game with 7,000 versions", || versions(&mut canvas));
     let mut change = change();
     time("one screen changing to another", || change(&mut canvas));
+}
+
+/// A console's games, with the highlight on another one every 100 ms, painted every 10 ms.
+fn names(cover: &Picture) -> impl FnMut(&mut Canvas) {
+    let (mut painter, mut shelf) = (Painter::new(Pace::Moving), Shelf::default());
+    let views = [11, 12, 13, 12].map(games);
+    if let Body::Console(view) = &views[0].body {
+        for tile in &view.games {
+            shelf.put(Art::Cover(tile.game.clone()), Some(cover.clone()));
+        }
+    }
+    let mut views = views.into_iter().cycle();
+    let mut frames = 0_u32;
+    let mut view = views.next();
+    move |canvas| {
+        frames += 1;
+        if frames.is_multiple_of(10) {
+            view = views.next();
+        }
+        if let Some(view) = &view {
+            painter.paint(canvas, view, &shelf, Duration::from_millis(10) * frames);
+        }
+    }
+}
+
+fn games(focus: usize) -> View {
+    let tile = |place: usize| Tile {
+        game: GameId::new(&format!("snes/{place}")),
+        title: format!("The Legend of the Long Name {place} - A Link to Two More Lines"),
+        progress: None,
+    };
+    View {
+        depth: 2,
+        place: "Super Nintendo".to_owned(),
+        header: Header::default(),
+        body: Body::Console(ConsoleView {
+            recent: None,
+            letters: vec!["All".to_owned()],
+            letter: 0,
+            count: "20 games".to_owned(),
+            total: 20,
+            first: 0,
+            games: (0..20).map(tile).collect(),
+            note: String::new(),
+            focus: ConsoleFocus::Game(focus),
+        }),
+        hints: Vec::new(),
+        battery: Some(72),
+        signal: Some(3),
+        is_linked: true,
+        side: Side::default(),
+        power: None,
+    }
+}
+
+fn view(depth: usize, body: Body) -> View {
+    View {
+        depth,
+        place: depth.to_string(),
+        header: Header {
+            title: format!("Screen {depth}"),
+            ..Header::default()
+        },
+        body,
+        hints: Vec::new(),
+        battery: Some(72),
+        signal: Some(3),
+        is_linked: true,
+        side: Side::default(),
+        power: None,
+    }
+}
+
+fn many_versions(first: usize, focus: usize) -> Body {
+    let row = |place: usize| Row::new(format!("USA, hack {place}"), "Verified");
+    Body::Versions(VersionsView {
+        percent: 0,
+        tabs: vec!["Releases 40".to_owned(), "Modified 7000".to_owned()],
+        tab: 1,
+        total: 7000,
+        first,
+        rows: (first..first + 30).map(row).collect(),
+        focus,
+        hidden: String::new(),
+        notes: vec![("[!]".to_owned(), "Verified good dump".to_owned())],
+    })
 }
 
 /// The focus goes down by one at every picture.
@@ -46,27 +137,7 @@ fn versions() -> impl FnMut(&mut Canvas) {
     move |canvas| {
         focus += 1;
         let first = focus - 10;
-        let row = |place: usize| Row::new(format!("USA, hack {place}"), "Verified");
-        let view = View {
-            depth: 4,
-            place: "Super Mario World".to_owned(),
-            header: Header::default(),
-            body: Body::Versions(VersionsView {
-                percent: 0,
-                tabs: vec!["Releases 40".to_owned(), "Modified 7000".to_owned()],
-                tab: 1,
-                total: 7000,
-                first,
-                rows: (first..first + 30).map(row).collect(),
-                focus,
-                hidden: String::new(),
-                notes: vec![("[!]".to_owned(), "Verified good dump".to_owned())],
-            }),
-            hints: Vec::new(),
-            battery: Some(72),
-            side: Side::default(),
-            power: None,
-        };
+        let view = view(4, many_versions(first, focus));
         painter.paint(canvas, &view, &shelf, Duration::from_millis(10) * frames);
         frames += 1;
     }
@@ -75,22 +146,13 @@ fn versions() -> impl FnMut(&mut Canvas) {
 /// Two screens that take turns every 200 ms, painted every 10 ms, so that something always moves.
 fn change() -> impl FnMut(&mut Canvas) {
     let row = |place: usize| ListRow::new(format!("Setting {place}"), "4 GB, 1/8 of the card");
-    let screen = |depth| View {
-        depth,
-        place: depth.to_string(),
-        header: Header {
-            title: format!("Screen {depth}"),
-            ..Header::default()
-        },
-        body: Body::Rows(RowsView {
+    let screen = |depth| {
+        let rows = RowsView {
             rows: (0..9).map(row).collect(),
             focus: depth,
             ..RowsView::default()
-        }),
-        hints: Vec::new(),
-        battery: Some(72),
-        side: Side::default(),
-        power: None,
+        };
+        view(depth, Body::Rows(rows))
     };
     let screens = [screen(1), screen(2)];
     let (mut painter, shelf) = (Painter::new(Pace::Moving), Shelf::default());
@@ -146,5 +208,12 @@ fn rows(canvas: &mut Canvas) {
             Focus::Here,
         );
     }
-    canvas.bottom_bar(&[("A", "Select"), ("B", "Back")], Some(72));
+    canvas.bottom_bar(
+        &[("A", "Select"), ("B", "Back")],
+        Gauges {
+            battery: Some(72),
+            signal: Some(3),
+            is_linked: true,
+        },
+    );
 }

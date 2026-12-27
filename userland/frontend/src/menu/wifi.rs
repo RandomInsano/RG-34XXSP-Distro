@@ -86,6 +86,11 @@ impl Wifi {
         self.bad.as_ref() == Some(name) && self.draft(name) == text
     }
 
+    /// Whether there is a network in use.
+    pub(crate) fn is_connected(&self) -> bool {
+        self.now().is_some()
+    }
+
     /// Said in the settings.
     pub(crate) fn summary(&self) -> String {
         if self.status.is_none() {

@@ -7,10 +7,12 @@ use std::thread;
 use std::time::Duration;
 
 use super::pictures::load;
-use super::{App, Display, Ending, Light, Message};
+use super::{App, Display, Ending, Light, Message, lock};
+use crate::bluetooth::{Address, Kind, News, Status};
 use crate::draw::canvas::Canvas;
+use crate::key::Key;
 use crate::menu::request::{DriveState, Event};
-use crate::script::{Command, Commands, save_screenshot};
+use crate::script::{Command, Commands, save_screenshot, turned};
 use crate::setup::Setup;
 
 /// Shows nothing: screenshots are made of the canvas.
@@ -34,6 +36,10 @@ impl Display for NoScreen {
 
     fn light(&mut self, _: Light) {}
 
+    fn set_light(&mut self, _: u8) {}
+
+    fn set_clock(&mut self, _: u64) {}
+
     fn may_sleep(&self) -> bool {
         true
     }
@@ -45,24 +51,22 @@ impl Display for NoScreen {
     }
 }
 
+/// How bright the screen is that is not there.
+const LIGHT: u8 = 7;
 /// Between two looks at whether the background work is done.
 const GLANCE: Duration = Duration::from_millis(1);
 
 pub(super) fn run(setup: Setup) -> io::Result<()> {
-    let mut app = App::new(setup);
-    let battery = Event::Battery(app.setup.battery);
-    app.event(battery, &mut NoScreen)?;
-    app.event(Event::Drive(DriveState::Here), &mut NoScreen)?;
-    app.settle()?;
+    let mut app = begin(setup)?;
     for command in Commands::from_standard_input()? {
         match command? {
             Command::TakeScreenshot(name) if app.is_off => {
                 save_screenshot(&app.setup, &name, &app.canvas)?;
             }
             _ if app.is_off => break,
-            Command::Press(key) => app.press(key, &mut NoScreen)?,
+            Command::Press(key) => app.press_in_script(key)?,
             Command::Hold(key, duration) => {
-                app.press(key, &mut NoScreen)?;
+                app.press_in_script(key)?;
                 app.pass(duration)?;
             }
             Command::Wait(duration) => app.pass(duration)?,
@@ -80,7 +84,37 @@ pub(super) fn run(setup: Setup) -> io::Result<()> {
     app.settle()
 }
 
+/// What is known at the start on the handheld too.
+fn begin(setup: Setup) -> io::Result<App> {
+    let mut app = App::new(setup);
+    for event in [
+        Event::Battery(app.setup.battery),
+        Event::Signal(app.setup.signal),
+        Event::Light(Some(LIGHT)),
+        Event::Drive(DriveState::Here),
+    ] {
+        app.event(event, &mut NoScreen)?;
+    }
+    app.bluetooth.look();
+    app.settle()?;
+    Ok(app)
+}
+
+fn controllers(status: &Status) -> impl Iterator<Item = Address> {
+    let devices = status.connected();
+    let devices = devices.filter(|device| device.kind == Kind::Controller);
+    devices.map(|device| device.address)
+}
+
 impl App {
+    fn press_in_script(&mut self, key: Key) -> io::Result<()> {
+        self.press(key, &mut NoScreen)?;
+        if let Some(level) = turned(key) {
+            self.note_level(level);
+        }
+        Ok(())
+    }
+
     /// Lets time pass.
     fn pass(&mut self, duration: Duration) -> io::Result<()> {
         self.set_time(self.now.saturating_add(duration));
@@ -94,10 +128,13 @@ impl App {
             let is_done = self.are_all_done();
             while let Ok(message) = self.messages.try_recv() {
                 match message {
-                    Message::Event(event) => self.event(event, &mut NoScreen)?,
+                    Message::Event(event) => {
+                        self.seat(&event);
+                        self.event(event, &mut NoScreen)?;
+                    }
                     Message::Cover(art, picture) => self.deliver_cover(&art, picture),
                     #[cfg(target_os = "linux")]
-                    Message::Button(..) | Message::Picture(..) => {}
+                    Message::Button(..) | Message::Picture(..) | Message::Level(..) => {}
                 }
             }
             if is_done && self.are_all_done() {
@@ -108,7 +145,26 @@ impl App {
     }
 
     fn are_all_done(&self) -> bool {
-        self.errands.are_done() && self.wifi.is_done() && !self.is_checking
+        self.errands.are_done()
+            && self.wifi.is_done()
+            && self.bluetooth.is_done()
+            && !self.is_checking
+    }
+
+    /// There are no controllers here to say that they came, so this goes by what Bluetooth says.
+    fn seat(&mut self, event: &Event) {
+        let Event::Bluetooth(News::Status(status) | News::Ended(_, _, status)) = event else {
+            return;
+        };
+        let mut seats = lock(&self.seats);
+        for device in &status.devices {
+            seats.leave(device.address);
+        }
+        for device in controllers(status) {
+            seats.sit(device);
+        }
+        let seats = seats.clone();
+        self.menus.handle(Event::Seats(seats));
     }
 
     fn load_pictures(&mut self) {

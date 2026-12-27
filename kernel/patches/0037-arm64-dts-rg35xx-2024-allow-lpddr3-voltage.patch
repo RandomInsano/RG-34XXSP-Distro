@@ -1,0 +1,23 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+Subject: [PATCH] arm64: dts: allwinner: rg35xx-2024: allow 1.2 V for LPDDR3
+
+Handhelds made since 2026 can have LPDDR3 in place of LPDDR4. It needs 1.2 V,
+LPDDR4 1.1 V. The bootloader sets the right one (CONFIG_AXP_DCDC3_VOLT), but
+with 1.1 V as the only voltage allowed here, Linux would lower it at startup.
+Allow both: Linux leaves a voltage inside the range as it is.
+---
+ arch/arm64/boot/dts/allwinner/sun50i-h700-anbernic-rg35xx-2024.dts | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/arch/arm64/boot/dts/allwinner/sun50i-h700-anbernic-rg35xx-2024.dts b/arch/arm64/boot/dts/allwinner/sun50i-h700-anbernic-rg35xx-2024.dts
+--- a/arch/arm64/boot/dts/allwinner/sun50i-h700-anbernic-rg35xx-2024.dts
++++ b/arch/arm64/boot/dts/allwinner/sun50i-h700-anbernic-rg35xx-2024.dts
+@@ -272,7 +272,7 @@
+ 			reg_dcdc3: dcdc3 {
+ 				regulator-always-on;
+ 				regulator-min-microvolt = <1100000>;
+-				regulator-max-microvolt = <1100000>;
++				regulator-max-microvolt = <1200000>;
+ 				regulator-name = "vdd-dram";
+ 			};
+ 

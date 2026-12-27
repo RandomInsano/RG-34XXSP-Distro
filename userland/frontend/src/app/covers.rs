@@ -1,5 +1,6 @@
 //! Fetches missing box art over Wi-Fi, on a thread of its own, from github.com/libretro-thumbnails, or from a cache of
-//! it (`tools/art-cache.py`). What is on the screen comes at once, and the rest slowly after that. The distribution's
+//! it (`tools/art-cache.py`). What is on the screen comes at once, and the rest slowly after that. Nothing is fetched
+//! while a game is unpacked. The distribution's
 //! `wget` does the talking. It does not check who answers, so pictures are only decoded in another program, without
 //! root's rights.
 
@@ -42,14 +43,35 @@ const NOBODY: u32 = 65534;
 #[derive(Debug)]
 pub(super) struct Search {
     /// The thread stops when it is gone.
-    on_screen: Sender<Vec<GameId>>,
+    news: Sender<News>,
+}
+
+/// What a search is told while it goes on.
+#[derive(Debug)]
+enum News {
+    /// These games on the screen lack their box art now.
+    OnScreen(Vec<GameId>),
+    Turn(Turn),
+}
+
+/// Whether the search may use the card, the network and the processor.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Turn {
+    Goes,
+    /// Something that the user waits for needs them.
+    Waits,
 }
 
 impl Search {
     /// Says which games on the screen lack their box art now.
     pub(super) fn show(&self, games: Vec<GameId>) {
         // An error means that everything has been looked for.
-        let _ = self.on_screen.send(games);
+        let _ = self.news.send(News::OnScreen(games));
+    }
+
+    /// Lets it go on, or makes it wait once the picture it is at has come.
+    pub(super) fn take_turns(&self, turn: Turn) {
+        let _ = self.news.send(News::Turn(turn));
     }
 }
 
@@ -58,10 +80,10 @@ pub(super) fn start(
     setup: &Setup,
     (library, preferences): (Arc<Library>, Preferences),
     messages: Sender<Message>,
-    seen: Vec<GameId>,
+    (seen, turn): (Vec<GameId>, Turn),
     ticket: impl Send + 'static,
 ) -> Search {
-    let (on_screen, news) = channel();
+    let (sender, news) = channel();
     let mut fetcher = Fetcher {
         setup: setup.clone(),
         library,
@@ -69,6 +91,7 @@ pub(super) fn start(
         messages,
         news,
         on_screen: seen,
+        turn,
         tried: HashSet::new(),
         names: HashMap::new(),
     };
@@ -80,7 +103,7 @@ pub(super) fn start(
         }
         drop(ticket);
     });
-    Search { on_screen }
+    Search { news: sender }
 }
 
 struct Fetcher {
@@ -88,9 +111,10 @@ struct Fetcher {
     library: Arc<Library>,
     preferences: Preferences,
     messages: Sender<Message>,
-    /// The games on the screen that lack their box art, whenever that changes.
-    news: Receiver<Vec<GameId>>,
+    news: Receiver<News>,
+    /// The games on the screen that lack their box art.
     on_screen: Vec<GameId>,
+    turn: Turn,
     /// Looked for already, found or not.
     tried: HashSet<GameId>,
     /// By console.
@@ -108,14 +132,26 @@ enum Outcome {
 }
 
 impl Fetcher {
-    /// Waits for news about the screen, for this long at most. False when the search is stopped.
+    /// Waits for news, for this long at most. False when the search is stopped.
     fn hear(&mut self, wait: Duration) -> bool {
         let mut news = self.news.recv_timeout(wait);
-        while let Ok(games) = news {
-            self.on_screen = games;
+        loop {
+            match news {
+                Ok(News::OnScreen(games)) => self.on_screen = games,
+                Ok(News::Turn(turn)) => self.turn = turn,
+                Err(error) => return error != RecvTimeoutError::Disconnected,
+            }
             news = self.news.recv_timeout(Duration::ZERO);
         }
-        news != Err(RecvTimeoutError::Disconnected)
+    }
+
+    /// Waits until it is this search's turn. False when it is stopped.
+    fn wait_for_turn(&mut self) -> bool {
+        let mut goes_on = self.hear(Duration::ZERO);
+        while goes_on && self.turn == Turn::Waits {
+            goes_on = self.hear(LOOK_AGAIN);
+        }
+        goes_on
     }
 
     /// Whether there is a way to the internet. The cable to a computer is none, but a cache may be on that computer.
@@ -156,7 +192,7 @@ impl Fetcher {
         let mut wait = Duration::ZERO;
         let mut since = Instant::now();
         let mut is_refused = false;
-        while self.hear(Duration::ZERO) {
+        while self.wait_for_turn() {
             let left = wait.saturating_sub(since.elapsed());
             let seen = self.on_screen.iter().find(|id| !self.tried.contains(*id));
             let seen = seen.filter(|_| !is_refused || left.is_zero());
@@ -382,11 +418,9 @@ mod tests {
         tool
     }
 
-    #[test]
-    fn what_is_on_the_screen_comes_first_and_all_from_the_cache() {
-        let folder = test_folder("covers");
-        let asked = folder.join("asked");
-        let tool = fetch_tool(&folder, &asked);
+    /// What it takes to look for the box art of three games with that tool.
+    fn three_games(folder: &Path, asked: &Path) -> (Setup, (Arc<Library>, Preferences)) {
+        let tool = fetch_tool(folder, asked);
         let game = |name| format!("F\tnes\t1\t1\troms/nes/{name} (USA).nes\n");
         let games = format!("library 1\n{}", ["A", "B", "C"].map(game).concat());
         let preferences = Preferences {
@@ -394,11 +428,35 @@ mod tests {
             ..Preferences::default()
         };
         let mut setup = Setup::from_environment();
-        setup.drive = crate::drive::Drive::in_folder(folder.clone());
+        setup.drive = crate::drive::Drive::in_folder(folder.to_owned());
         (setup.fetch_tool, setup.fetching) = (tool, Fetching::Always);
-        let wanted = (Arc::new(build(index::parse(&games))), preferences);
+        (setup, (Arc::new(build(index::parse(&games))), preferences))
+    }
+
+    #[test]
+    fn nothing_is_fetched_while_something_else_has_its_turn() {
+        let folder = test_folder("covers-wait");
+        let asked = folder.join("asked");
+        let (setup, wanted) = three_games(&folder, &asked);
         let (ticket, done) = channel::<()>();
-        let seen = vec![GameId::new("nes/C")];
+        let seen = (vec![GameId::new("nes/C")], Turn::Waits);
+        let search = start(&setup, wanted, channel().0, seen, ticket);
+        search.show(vec![GameId::new("nes/B")]);
+        let waited = done.recv_timeout(Duration::from_millis(300));
+        assert_eq!(waited, Err(RecvTimeoutError::Timeout));
+        assert!(!asked.exists());
+        search.take_turns(Turn::Goes);
+        assert!(done.recv().is_err());
+        assert_eq!(fs::read_to_string(asked).unwrap().lines().count(), 4);
+    }
+
+    #[test]
+    fn what_is_on_the_screen_comes_first_and_all_from_the_cache() {
+        let folder = test_folder("covers");
+        let asked = folder.join("asked");
+        let (setup, wanted) = three_games(&folder, &asked);
+        let (ticket, done) = channel::<()>();
+        let seen = (vec![GameId::new("nes/C")], Turn::Goes);
         let _search = start(&setup, wanted, channel().0, seen, ticket);
         assert!(done.recv().is_err());
         let asked = fs::read_to_string(asked).unwrap();

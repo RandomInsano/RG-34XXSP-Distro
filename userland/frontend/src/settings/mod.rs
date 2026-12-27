@@ -23,6 +23,8 @@ pub enum Topic {
     Setting,
     /// Whether a game is a known copy, and the version that was looked at.
     Copy,
+    /// The player of a controller, by its address.
+    Player,
     /// Where to go on after the handheld was switched off.
     Resume,
     /// A disc to go on unpacking then.
@@ -47,6 +49,7 @@ impl Topic {
             Self::ConsoleEmulator => "console-emulator",
             Self::Setting => "setting",
             Self::Copy => "copy",
+            Self::Player => "player",
             Self::Resume => "resume",
             Self::Unpacking => "unpacking",
         }

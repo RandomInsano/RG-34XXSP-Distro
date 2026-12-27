@@ -1,0 +1,90 @@
+#!/bin/sh
+# For finding hangs: keeps what the handheld did in /root/hang, a folder for each start, so that it is still there after
+# the restart. Installed by debug/hang-log/install.sh. A folder without the file "clean" ended in a hang, or with a flat
+# battery or the power button held.
+#   S05hanglog start | stop | list
+D=/root/hang
+KEEP=20		# starts. Those that ended badly are kept twice as long
+MAX=3000000	# bytes in one log, of which there are two
+PID=/run/hanglog.pid
+save() { dd of="$1" oflag=append conv=notrunc,fsync 2>/dev/null; }	# only this file: a full sync would slow games down
+number() { ls $D 2>/dev/null | sed -n 's/^start-0*\([0-9][0-9]*\)$/\1/p' | sort -n; }
+
+# What the suspend stub noted about the last sleep. The next sleep writes over it, so this has to be early.
+stub() {
+	for r in 10c 110 114 120 124 128 12c 130 134 138 13c; do echo "rtc+$r $(devmem 0x07000$r 32)"; done
+	echo "result 0x70: the firmware's part of waking was done. Otherwise see stub.h of h700-suspend-stub"
+}
+
+old() {	# removes the oldest: first those that ended well
+	n=0; for i in $(number | sort -rn); do
+		f=$(printf '%s/start-%05d' $D "$i"); n=$((n + 1))
+		[ $n -le $KEEP ] && continue
+		[ $n -le $((KEEP * 2)) ] && [ ! -e "$f/clean" ] && continue
+		rm -f "$f"/* && rmdir "$f"
+	done
+}
+
+game() { pgrep -f '^/opt/frontend/.*bin/rg-front play ' | head -n 1; }
+irqs() { awk -v w="$1" '$0 ~ w { for (i = 2; i <= 5; i++) n += $i } END { print n + 0 }' /proc/interrupts; }
+
+threads() {	# what each thread of the menus and the game waits for
+	for p in $(pgrep -f '^/opt/frontend/.*bin/rg-front'); do
+		echo "== $(cut -d' ' -f1 /proc/uptime) process $p $(tr '\0' ' ' < /proc/$p/cmdline | cut -c1-200)"
+		for t in /proc/$p/task/*; do
+			echo "$(cat $t/comm) $(sed -n 's/^State:[[:space:]]*//p' $t/status) in $(cat $t/wchan) ticks $(sed 's/.*) //' $t/stat | cut -d' ' -f12,13)"
+			sed 's/^/    /' $t/stack
+		done
+	done 2>/dev/null
+}
+
+record() {
+	F=$1 still=0 seen= shots=0 log=0
+	stub > $F/last-wake.txt
+	{ cat /proc/cmdline; uname -a; date; echo "dram $(i2cget -f -y 0 0x34 0x85) (0x46 is 1.2 V, 0x3c 1.1 V)"; } > $F/system.txt 2>&1
+	sync
+	cat /dev/kmsg >> $F/kernel.log & K=$!
+	trap 'kill $K 2>/dev/null; exit 0' TERM INT
+	while :; do
+		g=$(game) lcd=$(irqs 'lcd-controller') gpu=$(irqs 'panfrost')
+		{
+			echo "$(cut -d' ' -f1 /proc/uptime) $(date +%T) sleeps $(cat /sys/power/suspend_stats/success)/$(cat /sys/power/suspend_stats/fail) cable $(cat /sys/class/power_supply/axp20x-usb/online) battery $(cat /sys/class/power_supply/battery/capacity) load $(cut -d' ' -f1-4 /proc/loadavg) free $(sed -n 's/MemAvailable: *//p' /proc/meminfo) temps $(cat /sys/class/thermal/thermal_zone*/temp | tr '\n' ' ')cpu $(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq) lcd $lcd gpu $gpu wifi $(cat /sys/class/net/wlan0/operstate) bluetooth $(cat /run/rg-bluetooth/pid) game ${g:-none} $([ -n "$g" ] && tr '\0' ' ' < /proc/$g/cmdline | sed 's/.*rg-front play//' | cut -c1-120)"
+		} 2>/dev/null | save $F/state.log
+		# The game's picture stands still: a pause, or frozen
+		if [ -n "$g" ] && [ "$lcd" = "$seen" ]; then still=$((still + 1)); else still=0; fi
+		seen=$lcd
+		if [ $still = 2 ] && [ $shots -lt 20 ]; then shots=$((shots + 1)); threads | save $F/standstill.log; fi
+		for l in bluetooth frontend; do
+			[ -e /run/log/$l.log ] && ! cmp -s /run/log/$l.log $F/$l.log && tail -c 200000 /run/log/$l.log > $F/$l.log && save $F/$l.log < /dev/null
+		done
+		save $F/kernel.log < /dev/null
+		log=$((log + 1))
+		if [ $((log % 60)) = 0 ]; then
+			[ "$(wc -c < $F/kernel.log)" -lt $MAX ] || kill $K 2>/dev/null
+			[ "$(wc -c < $F/state.log)" -lt $MAX ] || mv $F/state.log $F/state-earlier.log
+		fi
+		sleep 5
+	done
+}
+
+case "$1" in
+start)
+	mkdir -p $D && old
+	F=$(printf '%s/start-%05d' $D $(($(number | tail -n 1) + 1)))
+	mkdir "$F" || exit 0
+	(record "$F") </dev/null >/dev/null 2>&1 &
+	echo $! > $PID; echo "$F" > /run/hanglog.folder ;;
+stop)
+	[ -e $PID ] || exit 0
+	kill "$(cat $PID)" 2>/dev/null; rm -f $PID
+	touch "$(cat /run/hanglog.folder)/clean"; sync ;;
+list)
+	for i in $(number); do
+		f=$(printf '%s/start-%05d' $D "$i"); how="ENDED BADLY"
+		[ -e "$f/clean" ] && how="switched off normally"
+		[ "$f" = "$(cat /run/hanglog.folder 2>/dev/null)" ] && how="now"
+		echo "$f: $how; last: $(tail -n 1 "$f/state.log" 2>/dev/null | cut -c1-70)"
+	done ;;
+*) sed -n '2,5s/^# \{0,1\}//p' "$0"; exit 64 ;;
+esac
+exit 0

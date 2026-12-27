@@ -58,7 +58,7 @@ impl LanguagesPage {
                 text::games(*count),
             ),
             look: look(*language, chosen),
-            group: "",
+            ..ListRow::default()
         };
         let focus = self.cursor.within(self.rows.len());
         let effect = match self.rows.get(focus) {

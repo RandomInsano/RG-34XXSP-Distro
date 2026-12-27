@@ -4,8 +4,9 @@ use super::area::{Area, SCREEN};
 use super::canvas::Canvas;
 use super::colour::{
     BACKGROUND, BAR, BAR_TEXT, BUTTON, CARD, DIM, INK, LIT, Opacity, SOLID, TEXT, WARNING, WHITE,
-    mix, share,
+    mix, share, tint,
 };
+use super::marks::{Fan, Mark};
 use super::pixel::Pixel;
 use super::text::Style;
 
@@ -95,6 +96,26 @@ impl<'a> Value<'a> {
 /// What a button does here: its name, and the effect.
 pub type Hint<'a> = (&'a str, &'a str);
 
+/// What stands at the right of the bar at the bottom.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Gauges {
+    /// The battery's level in percent, if there is one.
+    pub battery: Option<u8>,
+    /// How strong the Wi-Fi network in use is, from 1 to 4. Nothing shows without one.
+    pub signal: Option<u8>,
+    /// Whether anything is connected over Bluetooth.
+    pub is_linked: bool,
+}
+
+/// The size of the signal in the bar, and the space after it.
+const FAN: i32 = 24;
+/// The same with the sign for Bluetooth below it, and how wide that is by itself.
+const LINKED_FAN: i32 = 28;
+const LINK: i32 = 12;
+const FAN_GAP: i32 = 14;
+/// How well the parts can be seen that a weak signal lacks.
+pub(super) const WEAK: f32 = 0.25;
+
 impl Canvas {
     /// Draws a row with a label and a value, such as a setting.
     pub fn labelled_row(&mut self, area: Area, label: &str, value: &str, focus: Focus) {
@@ -148,8 +169,13 @@ impl Canvas {
         }
     }
 
-    /// Draws the bar at the bottom, with what the buttons do and the battery's level in percent.
-    pub fn bottom_bar(&mut self, hints: &[Hint<'_>], battery: Option<u8>) {
+    /// Draws the bar at the bottom, with what the buttons do.
+    pub fn bottom_bar(&mut self, hints: &[Hint<'_>], gauges: Gauges) {
+        self.bar_with(hints, gauges, 1.0);
+    }
+
+    /// The same, while the signal comes: `fresh` goes from 0 to 1.
+    pub(super) fn bar_with(&mut self, hints: &[Hint<'_>], gauges: Gauges, fresh: f32) {
         self.unclip();
         let top = SCREEN.h - BAR_HEIGHT;
         self.fill(Area::new(0, top, SCREEN.w, BAR_HEIGHT), BAR, SOLID);
@@ -164,16 +190,42 @@ impl Canvas {
             x += width + 8;
             x += self.text((x, middle), Style::regular(18, BAR_TEXT), effect) + 18;
         }
-        if let Some(level) = battery {
-            self.battery(level);
+        let left = match gauges.battery {
+            Some(level) => self.battery(level) - FAN_GAP,
+            None => SCREEN.w - MARGIN,
+        };
+        self.radios(gauges, (left, middle), tint(BAR, BAR_TEXT, fresh));
+    }
+
+    /// Draws Wi-Fi and Bluetooth, as far as they are in use, to the left of a point.
+    fn radios(&mut self, gauges: Gauges, (left, middle): (i32, i32), colour: Pixel) {
+        let Some(bars) = gauges.signal else {
+            if gauges.is_linked {
+                // The sign is in the middle of its square.
+                let corner = (left - (FAN + LINK) / 2, middle - FAN / 2);
+                self.mark_of(Mark::Link, FAN, corner, (colour, SOLID));
+            }
+            return;
+        };
+        let size = if gauges.is_linked { LINKED_FAN } else { FAN };
+        let part = |part| if part < bars { 1.0 } else { WEAK };
+        let fan = Fan {
+            at: (left - size, middle - size / 2),
+            size,
+            parts: [0, 1, 2, 3].map(part),
+        };
+        if gauges.is_linked {
+            self.linked_fan(&fan, colour);
+        } else {
+            self.fan(&fan, colour);
         }
     }
 
     /// Draws the bar over a game's picture, partly see-through.
-    pub fn faded_bottom_bar(&mut self, hints: &[Hint<'_>], battery: Option<u8>, opacity: Opacity) {
+    pub fn faded_bottom_bar(&mut self, hints: &[Hint<'_>], gauges: Gauges, opacity: Opacity) {
         let start = self.pixels().len() - (SCREEN.w * BAR_HEIGHT) as usize;
         let under = self.pixels().get(start..).unwrap_or_default().to_vec();
-        self.bottom_bar(hints, battery);
+        self.bottom_bar(hints, gauges);
         let over = self.pixels_mut().get_mut(start..).unwrap_or_default();
         for (over, under) in over.iter_mut().zip(under) {
             *over = mix(under, *over, share(opacity));
@@ -189,17 +241,18 @@ impl Canvas {
         self.battery(level);
     }
 
-    fn battery(&mut self, level: u8) {
+    /// Gives where it begins.
+    fn battery(&mut self, level: u8) -> i32 {
         let colour = if level > BATTERY_LOW {
             BAR_TEXT
         } else {
             WARNING
         };
-        self.battery_in(level, (colour, BAR));
+        self.battery_in(level, (colour, BAR))
     }
 
-    /// Draws the battery in this colour, on what is below it.
-    pub(super) fn battery_in(&mut self, level: u8, (colour, under): (Pixel, Pixel)) {
+    /// Draws the battery in this colour, on what is below it. Gives where it begins.
+    pub(super) fn battery_in(&mut self, level: u8, (colour, under): (Pixel, Pixel)) -> i32 {
         let level = level.min(100);
         let style = Style::regular(18, colour);
         let text = format!("{level}%");
@@ -211,6 +264,7 @@ impl Canvas {
         let filled = (22 * i32::from(level) + 50) / 100;
         self.fill(Area::new(x + 4, y - 4, filled, 8), colour, SOLID);
         self.rounded(Area::new(x + 31, y - 4, 3, 8), 1, colour);
+        x - 8 - width
     }
 }
 

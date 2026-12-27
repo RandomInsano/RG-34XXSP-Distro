@@ -11,6 +11,7 @@ use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError};
 use crate::draw::pixel::{Pixel, PixelFormat};
 use crate::key::Key;
 use crate::limits::{EMULATOR_PICTURE_MAX_PIXELS, EMULATOR_SOUND_MAX_SAMPLES};
+use crate::seats::Player;
 use crate::sound::Sample;
 
 // Questions, as libretro.h numbers them.
@@ -131,10 +132,20 @@ static FOLDERS: OnceLock<Folders> = OnceLock::new();
 /// The emulator's settings, each at the value the emulator prefers. An emulator may keep pointers to them.
 static SETTINGS: Mutex<Vec<(&'static CStr, &'static CStr)>> = Mutex::new(Vec::new());
 
-/// A bit for each button of [`PAD`].
-static BUTTONS: AtomicU16 = AtomicU16::new(0);
-/// Left and right stick, across and down.
-static STICKS: [AtomicI16; 4] = [const { AtomicI16::new(0) }; 4];
+/// What someone who plays holds.
+struct Held {
+    /// A bit for each button of [`PAD`].
+    buttons: AtomicU16,
+    /// Left and right stick, across and down.
+    sticks: [AtomicI16; 4],
+}
+
+static HELD: [Held; Player::ALL.len()] = [const {
+    Held {
+        buttons: AtomicU16::new(0),
+        sticks: [const { AtomicI16::new(0) }; 4],
+    }
+}; Player::ALL.len()];
 
 impl Folders {
     /// The folder with files from the consoles, and the one for the game's saves.
@@ -169,13 +180,16 @@ fn settings() -> MutexGuard<'static, Vec<(&'static CStr, &'static CStr)>> {
     SETTINGS.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-/// Tells the game which buttons are down, and where the sticks are: left across and down, then right.
-pub fn hold_buttons(held: &[Key], sticks: [i16; 4]) {
+/// Tells the game which buttons someone has down, and where their sticks are: left across and down, then right.
+pub fn hold_buttons(player: Player, held: &[Key], sticks: [i16; 4]) {
+    let Some(theirs) = HELD.get(player.place()) else {
+        return;
+    };
     let bits = PAD.iter().zip(0..16_u16);
     let bits = bits.filter(|(key, _)| held.contains(key));
     let mask = bits.fold(0_u16, |mask, (_, bit)| mask | 1 << bit);
-    BUTTONS.store(mask, Ordering::Relaxed);
-    for (place, value) in STICKS.iter().zip(sticks) {
+    theirs.buttons.store(mask, Ordering::Relaxed);
+    for (place, value) in theirs.sticks.iter().zip(sticks) {
         place.store(value, Ordering::Relaxed);
     }
 }
@@ -348,13 +362,19 @@ pub(super) extern "C" fn input_state(
     index: c_uint,
     id: c_uint,
 ) -> i16 {
-    let buttons = BUTTONS.load(Ordering::Relaxed);
-    match (port, device & 0xff) {
-        (0, JOYPAD) if id == JOYPAD_MASK => buttons.cast_signed(),
-        (0, JOYPAD) => i16::from(buttons.checked_shr(id).unwrap_or_default() & 1 == 1),
-        (0, ANALOG) => {
+    let Some(held) = usize::try_from(port).ok().and_then(|port| HELD.get(port)) else {
+        return 0;
+    };
+    let buttons = held.buttons.load(Ordering::Relaxed);
+    match device & 0xff {
+        JOYPAD if id == JOYPAD_MASK => buttons.cast_signed(),
+        JOYPAD => i16::from(buttons.checked_shr(id).unwrap_or_default() & 1 == 1),
+        ANALOG => {
             let place = usize::try_from(index.saturating_mul(2).saturating_add(id));
-            let stick = place.ok().filter(|_| id < 2).and_then(|i| STICKS.get(i));
+            let stick = place
+                .ok()
+                .filter(|_| id < 2)
+                .and_then(|i| held.sticks.get(i));
             stick.map_or(0, |stick| stick.load(Ordering::Relaxed))
         }
         _ => 0,
@@ -415,16 +435,24 @@ mod tests {
     }
 
     #[test]
-    fn the_game_sees_the_buttons_and_the_first_gamepad_only() {
-        hold_buttons(&[Key::B, Key::A, Key::Menu], [1, 2, 3, 4]);
-        assert_eq!(input_state(0, JOYPAD, 0, 0), 1);
-        assert_eq!(input_state(0, JOYPAD, 0, 1), 0);
-        assert_eq!(input_state(0, JOYPAD, 0, 8), 1);
-        assert_eq!(input_state(0, JOYPAD, 0, JOYPAD_MASK), 0x101);
-        assert_eq!(input_state(1, JOYPAD, 0, 0), 0);
-        assert_eq!(input_state(0, JOYPAD, 0, 99), 0);
-        assert_eq!(input_state(0, ANALOG, 1, 1), 4);
-        assert_eq!(input_state(0, ANALOG, 2, 0), 0);
-        assert_eq!(input_state(0, ANALOG, 0, 2), 0);
+    fn the_game_sees_the_buttons_of_everyone() {
+        hold_buttons(Player::One, &[Key::B, Key::A, Key::Menu], [1, 2, 3, 4]);
+        hold_buttons(Player::Four, &[Key::Y], [0; 4]);
+        for (port, device, index, id, expected) in [
+            (0, JOYPAD, 0, 0, 1),
+            (0, JOYPAD, 0, 1, 0),
+            (0, JOYPAD, 0, 8, 1),
+            (0, JOYPAD, 0, JOYPAD_MASK, 0x101),
+            (1, JOYPAD, 0, 0, 0),
+            (3, JOYPAD, 0, JOYPAD_MASK, 2),
+            (4, JOYPAD, 0, JOYPAD_MASK, 0),
+            (0, JOYPAD, 0, 99, 0),
+            (0, ANALOG, 1, 1, 4),
+            (0, ANALOG, 2, 0, 0),
+            (0, ANALOG, 0, 2, 0),
+        ] {
+            let seen = input_state(port, device, index, id);
+            assert_eq!(seen, expected, "{port} {device} {index} {id}");
+        }
     }
 }

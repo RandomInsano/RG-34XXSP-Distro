@@ -15,8 +15,10 @@
     )
 )]
 
+pub mod about;
 pub mod app;
 pub mod archive;
+pub mod bluetooth;
 pub mod consoles;
 pub mod copies;
 pub mod covers;
@@ -26,14 +28,17 @@ pub mod drive;
 pub mod files;
 pub mod idle;
 pub mod key;
+pub mod levels;
 pub mod library;
 pub mod limits;
 pub mod menu;
 pub mod names;
+pub mod pad;
 pub mod player;
 pub mod power;
 pub mod saves;
 pub mod script;
+pub mod seats;
 pub mod settings;
 pub mod setup;
 pub mod sound;
@@ -42,3 +47,4 @@ mod test_folder;
 pub mod text;
 pub mod timer;
 pub mod wifi;
+pub mod zone;

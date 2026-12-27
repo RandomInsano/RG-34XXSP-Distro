@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use super::area::{Area, SCREEN};
 use super::canvas::Canvas;
-use super::colour::{BACKGROUND, CARD, DIM, Opacity, SOLID, TEXT, colour, tint};
+use super::colour::{BACKGROUND, CARD, DIM, Opacity, SOLID, TEXT, WARNING, colour, tint};
 use super::motion::{CHANGE, Curve, Motion, Pace, Part, Topic, Track};
 use super::pixel::Pixel;
 use super::text::{Block, Style};
@@ -104,6 +104,8 @@ fn rows(
 pub struct PauseView {
     /// The name of the game.
     pub game: String,
+    /// What suddenly is not connected any more, if the game was paused because of that.
+    pub lost: Option<String>,
     /// What can be chosen, with values.
     pub rows: Vec<(&'static str, String)>,
     /// The row the buttons act on.
@@ -157,7 +159,11 @@ impl PausePanel {
         let width = WIDTH - 2 * MARGIN;
         let x = x + MARGIN;
         canvas.text_within((x, 36), Style::bold(26, TEXT), "Paused", width);
-        canvas.text_within((x, 64), Style::regular(18, DIM), &view.game, width);
+        let below = view.lost.as_ref().map_or_else(
+            || (view.game.clone(), DIM),
+            |lost| (format!("{lost} disconnected"), WARNING),
+        );
+        canvas.text_within((x, 64), Style::regular(18, below.1), &below.0, width);
         let motion = &mut self.drawer.motion;
         rows(canvas, motion, (x, 90, width), &view.rows, view.focus);
     }

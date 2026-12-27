@@ -13,6 +13,7 @@ use crate::draw::canvas::Canvas;
 use crate::draw::picture::Picture;
 use crate::files;
 use crate::key::Key;
+use crate::levels::{Dial, Level};
 use crate::limits::{SCREENSHOT_NAME_MAX_LENGTH, SCRIPT_LINE_MAX_LENGTH, SCRIPT_MAX_DURATION};
 use crate::setup::Setup;
 
@@ -30,6 +31,16 @@ pub enum Command {
     /// Save a picture of the screen.
     TakeScreenshot(ScreenshotName),
 }
+
+/// What the buttons for the volume do in a script. It has no speakers, so the volume is always the same before.
+#[must_use]
+pub fn turned(key: Key) -> Option<Level> {
+    let dial = Dial::Sound;
+    let step = dial.turned(VOLUME, key.turn()?);
+    Some(Level { dial, step })
+}
+
+const VOLUME: u8 = 7;
 
 /// The name of a picture: letters, digits and dashes only, so that it always stays in its folder.
 #[derive(Clone, Debug, PartialEq, Eq)]

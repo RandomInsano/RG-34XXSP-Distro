@@ -4,7 +4,10 @@ use std::ffi::OsString;
 use std::path::PathBuf;
 use std::time::Duration;
 
+use crate::idle::Patience;
 use crate::power::Off;
+use crate::seats::Player;
+use crate::zone::Zone;
 
 /// A game to play, with everything about it.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -25,15 +28,26 @@ pub struct Session {
     pub disc: u8,
     /// Width of the picture divided by its height, in thousandths, if the emulator does not say.
     pub shape: u32,
-    /// How long until the screen rests while the game is paused. No time at all: never.
-    pub rest_after: Duration,
+    /// What happens after a while when the game is paused.
+    pub patience: Patience,
+    /// Where the user is.
+    pub zone: Zone,
+    /// Who has something to play with.
+    pub players: Vec<Player>,
+}
+
+/// The next argument, if it is text.
+fn text(arguments: &mut impl Iterator<Item = OsString>) -> Option<String> {
+    arguments.next()?.into_string().ok()
 }
 
 impl Session {
     /// The arguments for the program.
     #[must_use]
-    pub fn to_arguments(&self) -> [OsString; 9] {
+    pub fn to_arguments(&self) -> [OsString; 12] {
         let state = self.state.clone().unwrap_or_default();
+        let players = self.players.iter();
+        let players: Vec<_> = players.map(|player| player.number().to_string()).collect();
         [
             self.emulator.clone().into(),
             self.file.clone().into(),
@@ -43,36 +57,40 @@ impl Session {
             state.into(),
             self.disc.to_string().into(),
             self.shape.to_string().into(),
-            self.rest_after.as_secs().to_string().into(),
+            self.patience.rest.as_secs().to_string().into(),
+            self.patience.sleep.as_secs().to_string().into(),
+            self.zone.name().into(),
+            players.join(" ").into(),
         ]
     }
 
     /// From the arguments of the program. `None` if they are not [`Self::to_arguments`].
     #[must_use]
     pub fn from_arguments(arguments: Vec<OsString>) -> Option<Self> {
-        let arguments: [OsString; 9] = arguments.try_into().ok()?;
-        let [
+        let mut arguments = arguments.into_iter();
+        let next = &mut arguments;
+        // In the order they were given.
+        let emulator = text(next)?;
+        let (file, saves): (PathBuf, PathBuf) = (next.next()?.into(), next.next()?.into());
+        let (version, title) = (text(next)?, text(next)?);
+        let state: PathBuf = next.next()?.into();
+        let session = Self {
             emulator,
             file,
             saves,
             version,
             title,
-            state,
-            disc,
-            shape,
-            rest,
-        ] = arguments;
-        Some(Self {
-            emulator: emulator.into_string().ok()?,
-            file: file.into(),
-            saves: saves.into(),
-            version: version.into_string().ok()?,
-            title: title.into_string().ok()?,
-            state: Some(state.into()).filter(|state: &PathBuf| !state.as_os_str().is_empty()),
-            disc: disc.to_str()?.parse().ok()?,
-            shape: shape.to_str()?.parse().ok()?,
-            rest_after: Duration::from_secs(rest.to_str()?.parse().ok()?),
-        })
+            state: Some(state).filter(|state| !state.as_os_str().is_empty()),
+            disc: text(next)?.parse().ok()?,
+            shape: text(next)?.parse().ok()?,
+            patience: Patience {
+                rest: Duration::from_secs(text(next)?.parse().ok()?),
+                sleep: Duration::from_secs(text(next)?.parse().ok()?),
+            },
+            zone: Zone::named(&text(next)?)?,
+            players: text(next)?.split(' ').filter_map(Player::named).collect(),
+        };
+        arguments.next().is_none().then_some(session)
     }
 }
 
@@ -186,7 +204,12 @@ mod tests {
             state: None,
             disc: 2,
             shape: 1111,
-            rest_after: Duration::from_secs(120),
+            patience: Patience {
+                rest: Duration::from_secs(120),
+                sleep: Duration::from_secs(600),
+            },
+            zone: Zone::named("Asia/Tokyo").unwrap(),
+            players: vec![Player::One, Player::Three],
         };
         let there = |session: &Session| Session::from_arguments(session.to_arguments().to_vec());
         assert_eq!(there(&session).as_ref(), Some(&session));

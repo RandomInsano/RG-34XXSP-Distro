@@ -99,7 +99,7 @@ impl GamePage {
             Action::Emulator => {
                 return Step::open(Screen::Emulators(EmulatorsPage::new(game, world)));
             }
-            Action::Remove => return Step::open(Screen::Remove(RemovePage::new(id, None, None))),
+            Action::Remove => return Step::open(Screen::Remove(RemovePage::new(id, None))),
         }
         Step::Stay
     }
@@ -160,18 +160,17 @@ fn version_line(world: &World, game: &Game) -> String {
 }
 
 fn progress(world: &World, game: &Game, job: &Job) -> Progress {
-    let percent = job.percent();
     let disc = match world.disc_of(game) {
         (_, 1) => String::new(),
         _ => format!(" disc {}", job.want.disc),
     };
     Progress {
-        what: format!("Unpacking{disc}, {percent}%"),
+        what: world.stage_text(job, &disc),
         left: match world.seconds_left(job) {
             0..60 => "Under a minute".to_owned(),
             seconds => minutes(seconds, ""),
         },
-        percent,
+        percent: job.percent(),
     }
 }
 
@@ -244,7 +243,7 @@ fn to_unpack(world: &World, game: &Game) -> Actions {
 
 fn last_save(world: &World, game: &Game) -> Option<Row> {
     let save = world.saves_of(game).next()?;
-    let when = save.name.when(world.now);
+    let when = world.when(save);
     let value = match world.disc_of(game) {
         (_, 1) => when,
         _ => format!("Disc {}, {when}", save.name.disc),
@@ -407,7 +406,7 @@ mod tests {
         menus
             .end(Err(Trouble::NoRoom))
             .shows(&["There isn’t enough room to unpack this."]);
-        menus.press("B").shows(&["Super Nintendo | \n"]);
+        menus.press("B").shows(&["Super Nintendo |", "Alpha;"]);
     }
 
     #[test]

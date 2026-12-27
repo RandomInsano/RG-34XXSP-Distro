@@ -66,6 +66,7 @@ impl Name {
                 | Body::Saves(_)
                 | Body::Rows(_)
                 | Body::Networks(_)
+                | Body::Facts(_)
                 | Body::Text(_) => Keyboard::None,
             },
         }

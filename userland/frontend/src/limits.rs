@@ -38,6 +38,15 @@ pub const NETWORK_NAME_MAX_LENGTH: usize = 32;
 /// The most Wi-Fi networks that are listed.
 pub const NETWORKS_MAX: usize = 64;
 
+/// The longest name of a Bluetooth device that is kept, in bytes: the most there can be.
+pub const DEVICE_NAME_MAX_LENGTH: usize = 248;
+
+/// The most Bluetooth devices that are listed, and the most controllers whose players are remembered.
+pub const DEVICES_MAX: usize = 64;
+
+/// The longest text about the handheld, in letters.
+pub const FACT_MAX_LENGTH: usize = 64;
+
 /// The highest number a disc can have.
 pub const DISC_MAX_NUMBER: u8 = 30;
 

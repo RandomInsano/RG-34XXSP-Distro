@@ -21,6 +21,14 @@ pub struct Setup {
     pub fetch_tool: PathBuf,
     /// The program that joins Wi-Fi networks. `RG_WIFI`.
     pub wifi_tool: PathBuf,
+    /// The program that knows Bluetooth devices. `RG_BLUETOOTH`.
+    pub bluetooth_tool: PathBuf,
+    /// How things are with Bluetooth, while it runs. `RG_BLUETOOTH_STATE`.
+    pub bluetooth_state: PathBuf,
+    /// The program that keeps the clock right. `RG_CLOCK`.
+    pub clock_tool: PathBuf,
+    /// The program that knows about the handheld. `RG_ABOUT`.
+    pub about_tool: PathBuf,
     /// The lists of known copies of games. `RG_LISTS`.
     pub lists: PathBuf,
     /// When box art may be fetched.
@@ -30,6 +38,8 @@ pub struct Setup {
     pub shots: Option<PathBuf>,
     /// The battery's level in percent, in place of the real one. `RG_BATTERY`.
     pub battery: Option<u8>,
+    /// How strong the Wi-Fi network in use is, from 1 to 4, for a script. `RG_SIGNAL`.
+    pub signal: Option<u8>,
     /// The time in seconds since 1970, in place of the clock's. `RG_NOW`.
     pub fixed_time: Option<u64>,
     /// Whether things on the screen move. Not with a script, whose pictures are compared, unless there is `RG_MOTION`.
@@ -75,10 +85,15 @@ impl Setup {
             storage_tool: path("RG_CACHE", "rg-cache"),
             fetch_tool: path("RG_WGET", "wget"),
             wifi_tool: path("RG_WIFI", "rg-wifi"),
+            bluetooth_tool: path("RG_BLUETOOTH", "rg-bluetooth"),
+            bluetooth_state: path("RG_BLUETOOTH_STATE", "/run/rg-bluetooth/state"),
+            clock_tool: path("RG_CLOCK", "rg-clock"),
+            about_tool: path("RG_ABOUT", "rg-about"),
             lists: path("RG_LISTS", "/usr/share/good-games"),
             fetching,
             shots: env::var_os("RG_SHOTS").map(PathBuf::from),
             battery: number("RG_BATTERY"),
+            signal: number("RG_SIGNAL"),
             fixed_time: number("RG_NOW"),
         }
     }

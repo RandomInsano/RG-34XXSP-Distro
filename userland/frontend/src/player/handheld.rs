@@ -13,13 +13,18 @@ use super::link::{Answer, Signal};
 use super::session::{Left, Session};
 use super::{Error, Message};
 use crate::app::{open_screen, sleep};
+use crate::draw::level::PLACE;
+use crate::draw::pixel::Pixel;
 use crate::idle::Due;
 use crate::key::{Action, Key};
+use crate::levels::Level;
 use crate::setup::Setup;
 use crate::sound::{Sample, Stretcher};
 use crate::sys::nintendo64::{SharedScreen, lock, show_on};
+use crate::sys::screen::{Overlay, Screen};
 use crate::sys::sound::Sound;
-use crate::sys::{backlight, battery, emulator, stopping};
+use crate::sys::wireless::Strength;
+use crate::sys::{backlight, battery, emulator, links, stopping};
 
 const RATE: u32 = 48_000;
 /// Between two looks at the battery.
@@ -38,6 +43,10 @@ pub(super) fn run(
     let game = Game::start(setup, session, sender.clone())?;
     let link = UnixStream::from(io::stdin().as_fd().try_clone_to_owned()?);
     listen(link.try_clone()?, sender.clone());
+    let (state, linked) = (setup.bluetooth_state.clone(), sender.clone());
+    links::watch(&setup.bluetooth_state, move || {
+        linked.send(Message::Bluetooth(links::look(&state))).is_ok()
+    });
     start_watching(setup.battery, sender)?;
     let mut player = Player {
         screen,
@@ -51,6 +60,7 @@ pub(super) fn run(
         link,
         owed: Vec::new(),
         is_dark: false,
+        above: Above::default(),
     };
     player.play(messages)?;
     player.show()?;
@@ -81,6 +91,17 @@ struct Player {
     owed: Vec<Answer>,
     /// The screen rests, and its light is low.
     is_dark: bool,
+    /// For the volume and the brightness, over a game that paints its own pictures.
+    above: Above,
+}
+
+/// A layer above the game's pictures, and what it shows.
+#[derive(Default)]
+struct Above {
+    layer: Option<Overlay>,
+    shown: Option<Level>,
+    /// It could not be made or shown, so that is not tried again.
+    is_broken: bool,
 }
 
 impl Player {
@@ -97,6 +118,7 @@ impl Player {
             if self.game.look_after_itself() == Some(Due::Sleep) && !battery::is_on_cable() {
                 self.game.fall_asleep();
             }
+            self.show_above();
             self.go_on()?;
             if self.game.is_asleep() {
                 // Dark at once: the last picture may stay for a moment while everything is written.
@@ -134,12 +156,15 @@ impl Player {
     fn take(&mut self, message: Message) {
         match message {
             Message::AreYouThere => self.owed.push(Answer::Here),
-            Message::Button(Key::Menu | Key::Power, Action::Pressed) => {
+            Message::Button(_, Key::Menu | Key::Power, Action::Pressed) => {
                 self.owed.push(Answer::SawPress)
             }
             Message::Button(..)
-            | Message::Sticks(_)
+            | Message::Sticks(..)
+            | Message::Bluetooth(_)
             | Message::Battery(_)
+            | Message::Signal(_)
+            | Message::Level(_)
             | Message::Kept(_)
             | Message::SwitchOff => {}
         }
@@ -148,6 +173,20 @@ impl Player {
 
     fn show(&mut self) -> io::Result<()> {
         lock(&self.screen).show(self.game.paint().pixels())
+    }
+
+    /// Without it the game goes on all the same.
+    fn show_above(&mut self) {
+        let level = self.game.level_above();
+        if level == self.above.shown || self.above.is_broken {
+            return;
+        }
+        self.above.shown = level;
+        let picture = level.map(|level| self.game.level_picture(level));
+        if let Err(error) = self.above.put(&mut lock(&self.screen), picture.as_deref()) {
+            eprintln!("rg-front: the layer above the game: {error}");
+            self.above.is_broken = true;
+        }
     }
 
     /// The game stands still. The resting screen only changes with the minute.
@@ -184,6 +223,23 @@ impl Player {
         }
         self.pace.keep();
         Ok(())
+    }
+}
+
+impl Above {
+    fn put(&mut self, screen: &mut Screen, picture: Option<&[Pixel]>) -> io::Result<()> {
+        let number = |place: i32| u16::try_from(place).map_err(io::Error::other);
+        let layer = match &mut self.layer {
+            Some(layer) => layer,
+            None => {
+                let size = (number(PLACE.w)?, number(PLACE.h)?);
+                self.layer.insert(Overlay::new(screen, size)?)
+            }
+        };
+        match picture {
+            Some(picture) => layer.show(screen, picture, (number(PLACE.x)?, number(PLACE.y)?)),
+            None => layer.hide(screen),
+        }
     }
 }
 
@@ -230,7 +286,13 @@ fn start_watching(fixed_battery: Option<u8>, messages: Sender<Message>) -> io::R
     });
     thread::spawn(move || {
         let mut last = None;
+        let mut strength = Strength::default();
         loop {
+            if let Some(bars) = strength.look()
+                && messages.send(Message::Signal(bars)).is_err()
+            {
+                return;
+            }
             let now = fixed_battery.or_else(battery::level);
             if now != last
                 && let Some(now) = now
@@ -250,8 +312,9 @@ fn listen(link: UnixStream, messages: Sender<Message>) {
     thread::spawn(move || {
         loop {
             let message = match Signal::receive(&link) {
-                Ok(Signal::Button(key, action)) => Message::Button(key, action),
-                Ok(Signal::Sticks(sticks)) => Message::Sticks(sticks),
+                Ok(Signal::Button(player, key, action)) => Message::Button(player, key, action),
+                Ok(Signal::Sticks(player, sticks)) => Message::Sticks(player, sticks),
+                Ok(Signal::Level(level)) => Message::Level(level),
                 Ok(Signal::AreYouThere) => Message::AreYouThere,
                 // Without the menus there are no buttons any more, so save and leave.
                 Err(_) => Message::SwitchOff,

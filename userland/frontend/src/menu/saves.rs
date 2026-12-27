@@ -4,7 +4,7 @@ use super::Screen;
 use super::make_room::{start, why_no_room};
 use super::page::{Cursor, Page, Pressed, Step, ask, hint, hints, plain, time_in_words};
 use super::request::Request;
-use super::unpacking::Want;
+use super::unpacking::{Stage, Want};
 use super::view::{AskView, Body, Row, SavesView};
 use super::world::{Start, World};
 use crate::key::Key;
@@ -22,7 +22,7 @@ enum Way {
     /// Nothing.
     Ready,
     /// Its disc is on its way.
-    Underway(u8),
+    Underway(Stage),
     /// Its disc has to be unpacked.
     Unpack(Want),
     /// The same, and there is no room for it.
@@ -35,7 +35,7 @@ fn way(world: &World, game: &Game, save: &SaveState) -> Option<Way> {
         return Some(Way::Ready);
     }
     if let Some(job) = world.job(&game.id).filter(|job| job.want.disc == disc) {
-        return Some(Way::Underway(job.percent()));
+        return Some(Way::Underway(world.stage(job)));
     }
     let want = Want {
         save: Some((save.clone(), Start::WhenReady)),
@@ -119,11 +119,13 @@ impl SavesPage {
 fn about(world: &World, way: Option<Way>, what: &str) -> (&'static str, String, String) {
     match way {
         None | Some(Way::Ready) => ("Continue", String::new(), String::new()),
-        Some(Way::Underway(percent)) => (
-            "Continue when ready",
-            format!("{what} is unpacking, {percent}%."),
-            String::new(),
-        ),
+        Some(Way::Underway(stage)) => {
+            let note = match stage {
+                Stage::Waiting => format!("{what} is waiting to unpack."),
+                Stage::Underway(percent) => format!("{what} is unpacking, {percent}%."),
+            };
+            ("Continue when ready", note, String::new())
+        }
         Some(Way::Unpack(want)) => {
             let time = time_in_words(world.seconds_for(&want));
             let note = format!("{what} needs unpacking first, {time}.");
@@ -145,7 +147,7 @@ fn row(world: &World, save: &SaveState, discs: u8) -> Row {
         (_, SaveReason::Asked) => disc,
         (_, SaveReason::Left) => format!("{disc}, saved when you quit"),
     };
-    Row::new(save.name.when(world.now), more)
+    Row::new(world.when(save), more)
 }
 
 fn go_on(world: &mut World, game: &Game, save: &SaveState) -> Step {
@@ -199,7 +201,7 @@ impl DeletePage {
 
     pub(crate) fn page(&self, world: &World) -> Page {
         let game = world.game(&self.game);
-        let when = self.save.name.when(world.now);
+        let when = world.when(&self.save);
         let disc = match game.map(|game| world.disc_of(game)) {
             None | Some((_, 1)) => String::new(),
             Some(_) => format!(", disc {}", self.save.name.disc),

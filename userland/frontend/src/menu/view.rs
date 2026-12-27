@@ -20,6 +20,10 @@ pub struct View {
     pub hints: Vec<Hint>,
     /// The battery's level in percent, if there is one.
     pub battery: Option<u8>,
+    /// How strong the Wi-Fi network in use is, from 1 to 4.
+    pub signal: Option<u8>,
+    /// Whether anything is connected over Bluetooth.
+    pub is_linked: bool,
     /// How many screens Back leads through, and this one.
     pub depth: usize,
     /// Where it comes from, if the one before was as far in.
@@ -95,6 +99,8 @@ pub enum Body {
     Networks(NetworksView),
     /// A keyboard.
     Typing(TypingView),
+    /// Rows to read under headings.
+    Facts(Vec<(&'static str, Vec<Row>)>),
     /// Only a text.
     Text(String),
 }
@@ -310,6 +316,20 @@ pub enum Look {
     Off,
     /// A choice that is made.
     On,
+    /// One that could be made instead of that.
+    Instead,
+}
+
+/// What goes on with a row in a list.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Stir {
+    /// Nothing.
+    #[default]
+    Calm,
+    /// It takes a while.
+    Busy,
+    /// It went wrong.
+    Trouble,
 }
 
 /// A row in a list.
@@ -321,6 +341,8 @@ pub struct ListRow {
     pub group: &'static str,
     /// How it looks.
     pub look: Look,
+    /// What goes on with it.
+    pub stir: Stir,
 }
 
 impl ListRow {
@@ -343,6 +365,15 @@ pub struct Bar {
     pub lit: u32,
 }
 
+/// Which rows of a list go and which stay. Those that go come first, and a line is between them.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Sides {
+    /// This many rows come before all of that.
+    pub before: usize,
+    /// This many go.
+    pub going: usize,
+}
+
 /// A list, such as the settings.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct RowsView {
@@ -354,6 +385,8 @@ pub struct RowsView {
     pub focus: usize,
     /// Said below the list.
     pub note: String,
+    /// Whether some rows go and others stay.
+    pub sides: Option<Sides>,
 }
 
 /// Where the buttons act in search.

@@ -203,6 +203,8 @@ mod trial {
             }),
             hints: Vec::new(),
             battery: Some(72),
+            signal: Some(3),
+            is_linked: true,
             side: Side::default(),
             power: None,
         }

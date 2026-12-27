@@ -8,22 +8,30 @@ use std::time::Duration;
 
 use super::face::{Face, save_picture};
 use super::keeper::{Job, Keeper, Kept};
-use super::machine::Machine;
+use super::machine::{Held, Machine};
 use super::memory::OnCard;
 use super::pause::{Choice, Pause};
 use super::session::{Failure, Left, Saved, Session};
 use super::states::{self, Place};
 use super::{Error, Message};
+use crate::bluetooth::Status;
 use crate::draw::canvas::Canvas;
 use crate::draw::panel::PauseView;
+#[cfg(target_os = "linux")]
+use crate::draw::pixel::Pixel;
 use crate::idle::{Due, Idle, RestFace};
 use crate::key::{Action, Key};
+#[cfg(target_os = "linux")]
+use crate::levels::Level;
 use crate::power::{Off, PowerMenu, Pressed, Situation};
 use crate::saves::{SaveReason, SaveState};
+use crate::seats::Player;
 use crate::setup::Setup;
-use crate::sys::emulator::{self, hold_buttons};
+use crate::sys::emulator;
 
 const NOT_SAVED: &str = "Could not save";
+/// How long controllers and headphones take to come back after sleeping.
+const WAKING: Duration = Duration::from_secs(5);
 
 /// Where the game is on its way to the end.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -44,16 +52,6 @@ enum Stage {
     Left,
 }
 
-/// On the way from the pause menu back to a game that reads the buttons itself.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Resuming {
-    No,
-    /// The game must not see the button that is still down.
-    Held,
-    /// It is up again, and the menu slides away.
-    LetGo,
-}
-
 /// A game in its emulator.
 pub(super) struct Game {
     setup: Setup,
@@ -70,12 +68,21 @@ pub(super) struct Game {
     /// Over everything else.
     power: Option<PowerMenu>,
     is_unpacking: bool,
-    resuming: Resuming,
+    /// The pause menu slides away, before a game goes on that paints its own pictures.
+    is_resuming: bool,
     idle: Idle,
     rest: RestFace,
     stage: Stage,
-    held: Vec<Key>,
-    sticks: [i16; 4],
+    /// What each player holds.
+    held: [Held; Player::ALL.len()],
+    /// Menu is down, and nothing else was done with it yet.
+    is_menu_down: bool,
+    /// What was connected over Bluetooth last. None until that is known.
+    links: Option<Status>,
+    /// What was connected and suddenly is not. The game was paused because of that.
+    lost: Option<String>,
+    /// Sleeping ends every connection, and nobody has to be told.
+    woken_at: Option<Duration>,
     /// Since the start of the program.
     now: Duration,
     face: Face,
@@ -145,11 +152,14 @@ impl Game {
         fs::create_dir_all(&session.saves)?;
         let place = Place::of(&session);
         let (machine, on_card) = load(setup, &session, &place)?;
+        for player in &session.players {
+            machine.hold(*player, &Held::default());
+        }
         Ok(Self {
             setup: setup.clone(),
             newest: place.states().into_iter().next(),
             keeper: Keeper::start(place.clone(), messages),
-            idle: Idle::new(session.rest_after),
+            idle: Idle::new(session.patience),
             session,
             place,
             machine,
@@ -158,11 +168,14 @@ impl Game {
             pause: None,
             power: None,
             is_unpacking: false,
-            resuming: Resuming::No,
+            is_resuming: false,
             rest: RestFace::default(),
             stage: Stage::Running,
-            held: Vec::new(),
-            sticks: [0; 4],
+            held: Default::default(),
+            is_menu_down: false,
+            links: None,
+            lost: None,
+            woken_at: None,
             now: Duration::ZERO,
             face: Face::new(setup.pace),
         })
@@ -175,13 +188,13 @@ impl Game {
     /// Whether the game moves: it is not paused, and nobody is leaving it.
     pub(super) fn moves(&self) -> bool {
         let is_open = self.pause.is_some() || self.power.is_some();
-        !is_open && self.resuming == Resuming::No && self.stage == Stage::Running
+        !is_open && !self.is_resuming && self.stage == Stage::Running
     }
 
     /// Goes on when the pause menu is gone, and says what is due because nobody has pressed a button. A game that is
     /// played is not left alone, however long that is.
     pub(super) fn look_after_itself(&mut self) -> Option<Due> {
-        if self.resuming == Resuming::LetGo && self.face.due().is_none() {
+        if self.is_resuming && self.face.menu_due().is_none() {
             self.go_on();
         }
         if self.moves() || self.stage != Stage::Running {
@@ -209,23 +222,25 @@ impl Game {
     #[cfg(target_os = "linux")]
     pub(super) fn is_dark(&mut self) -> bool {
         let is_resting = self.idle.is_resting() && self.stage == Stage::Running;
-        is_resting && !self.look_at_clock() && self.face.due().is_none()
+        is_resting && !self.look_at_clock() && self.face.menu_due().is_none()
     }
 
     /// Whether the resting screen has something else to show.
     fn look_at_clock(&mut self) -> bool {
-        let battery = self.face.notices.battery();
-        self.rest.look(self.setup.now(), battery)
+        let battery = self.face.notices.gauges().battery;
+        let now = self.session.zone.local(self.setup.now());
+        self.rest.look(now, battery)
     }
 
     /// How long there is nothing to do, if the game itself does not move.
     #[cfg(target_os = "linux")]
     pub(super) fn wait(&self) -> Option<Duration> {
+        let left = |due: Duration| due.saturating_sub(self.now);
         if self.moves() {
-            return None;
+            return self.face.level_end(self.now).map(left);
         }
-        let moves = self.face.due().map(|due| due.saturating_sub(self.now));
-        let goes_on = (self.resuming == Resuming::LetGo).then_some(Duration::ZERO);
+        let moves = self.face.due(self.now).map(left);
+        let goes_on = self.is_resuming.then_some(Duration::ZERO);
         let clock = self.idle.is_resting().then(|| self.setup.until_minute());
         let waits = [moves.or(goes_on), clock, self.idle.wait(self.now)];
         waits.into_iter().flatten().min()
@@ -251,6 +266,19 @@ impl Game {
         self.machine.runs_itself()
     }
 
+    /// The volume or brightness to show over a game that paints its own pictures.
+    #[cfg(target_os = "linux")]
+    pub(super) fn level_above(&self) -> Option<Level> {
+        let is_seen = self.runs_itself() && self.moves();
+        self.face.level(self.now).filter(|_| is_seen)
+    }
+
+    /// That as a picture for a layer of its own.
+    #[cfg(target_os = "linux")]
+    pub(super) fn level_picture(&mut self, level: Level) -> Vec<Pixel> {
+        self.face.level_picture(level)
+    }
+
     /// Whether there is nothing left but to end the program.
     pub(super) const fn is_over(&self) -> bool {
         matches!(self.stage, Stage::Left | Stage::SwitchedOff(..))
@@ -267,7 +295,6 @@ impl Game {
 
     /// Lets the game go on for one picture.
     pub(super) fn step(&mut self) {
-        hold_buttons(&self.held, self.sticks);
         self.machine.step();
         if self.on_card.is_due(self.now) {
             self.keep_memory();
@@ -276,14 +303,25 @@ impl Game {
 
     pub(super) fn take(&mut self, message: Message) {
         match message {
-            Message::Button(key, Action::Pressed) => self.press(key),
-            Message::Button(key, Action::Released) => self.release(key),
+            Message::Button(player, key, Action::Pressed) => self.press(player, key),
+            Message::Button(player, key, Action::Released) => self.release(player, key),
             #[cfg(target_os = "linux")]
-            Message::Sticks(sticks) => self.sticks = sticks,
+            Message::Sticks(player, sticks) => {
+                if let Some(held) = self.held.get_mut(player.place()) {
+                    held.sticks = sticks;
+                }
+                self.hold(player);
+            }
+            Message::Bluetooth(status) => self.note_links(status),
             // Whoever runs the game answers, as only it knows when everything before is done.
             #[cfg(target_os = "linux")]
             Message::AreYouThere => {}
             Message::Battery(level) => self.face.notices.set_battery(level, self.now),
+            Message::Signal(bars) => self.face.notices.set_signal(bars),
+            Message::Level(level) if !self.idle.is_resting() => {
+                self.face.show_level(level, self.now);
+            }
+            Message::Level(_) => {}
             Message::Kept(kept) => self.note_kept(kept),
             // It may be told more than once.
             Message::SwitchOff if self.is_switching_off() => {}
@@ -295,7 +333,20 @@ impl Game {
         }
     }
 
-    fn press(&mut self, key: Key) {
+    /// A controller or headphones that suddenly are not there any more pause the game.
+    fn note_links(&mut self, status: Status) {
+        self.face.notices.set_links(&status);
+        let has_slept = |at| self.now.saturating_sub(at) < WAKING;
+        let lost = self.links.as_ref().and_then(|links| links.lost_in(&status));
+        let lost = lost.map(|device| device.name.clone());
+        self.links = Some(status);
+        if self.moves() && !self.woken_at.is_some_and(has_slept) && lost.is_some() {
+            self.lost = lost;
+            self.pause();
+        }
+    }
+
+    fn press(&mut self, player: Player, key: Key) {
         if self.idle.ignores(key) {
             return;
         }
@@ -304,7 +355,18 @@ impl Game {
             self.rest.forget();
             return;
         }
-        if self.stage != Stage::Running || self.resuming != Resuming::No {
+        // Menu waits until it is let go, as it changes the brightness together with these.
+        if key.turn().is_some() {
+            self.is_menu_down = false;
+        } else if key == Key::Menu {
+            self.is_menu_down = true;
+        } else {
+            self.act(player, key);
+        }
+    }
+
+    fn act(&mut self, player: Player, key: Key) {
+        if self.stage != Stage::Running || self.is_resuming {
             return;
         }
         if key == Key::Power || self.power.is_some() {
@@ -316,13 +378,25 @@ impl Game {
                 self.choose(choice);
             }
         } else if key == Key::Menu {
-            self.pause = Some(Pause::new());
-            self.machine.pause();
-            self.face.notices.pause();
-            self.keep_memory();
-        } else {
-            self.held.push(key);
+            self.pause();
+        } else if let Some(held) = self.held.get_mut(player.place()) {
+            held.keys.push(key);
+            self.hold(player);
         }
+    }
+
+    /// Tells the game what a player holds.
+    fn hold(&self, player: Player) {
+        if let Some(held) = self.held.get(player.place()) {
+            self.machine.hold(player, held);
+        }
+    }
+
+    fn pause(&mut self) {
+        self.pause = Some(Pause::new());
+        self.machine.pause();
+        self.face.notices.pause();
+        self.keep_memory();
     }
 
     /// The power menu opens over the pause menu too, and leaves it as it was.
@@ -357,26 +431,32 @@ impl Game {
     /// The handheld is awake again, and everything is as it was.
     pub(super) fn wake(&mut self) {
         self.stage = Stage::Running;
+        self.woken_at = Some(self.now);
         self.power = None;
         self.idle.is_busy(self.now);
         self.rest.forget();
         if self.pause.is_none() {
             // The buttons were let go while it slept.
-            self.held.clear();
+            self.held.iter_mut().for_each(|held| held.keys.clear());
+            Player::ALL.into_iter().for_each(|player| self.hold(player));
+            self.is_menu_down = false;
             self.go_on();
         }
     }
 
-    fn release(&mut self, key: Key) {
-        self.held.retain(|held| *held != key);
-        if self.resuming == Resuming::Held && self.stage == Stage::Running {
-            self.resuming = Resuming::LetGo;
+    fn release(&mut self, player: Player, key: Key) {
+        if let Some(held) = self.held.get_mut(player.place()) {
+            held.keys.retain(|held| *held != key);
+        }
+        self.hold(player);
+        if key == Key::Menu && std::mem::take(&mut self.is_menu_down) {
+            self.act(player, key);
         }
     }
 
     fn newest_when(&self) -> Option<String> {
         let newest = self.newest.as_ref()?;
-        Some(newest.name.when(self.setup.now()))
+        Some(newest.name.when(self.setup.now(), self.session.zone))
     }
 
     fn choose(&mut self, choice: Choice) {
@@ -403,7 +483,7 @@ impl Game {
 
     fn resume(&mut self) {
         if self.machine.runs_itself() {
-            self.resuming = Resuming::Held;
+            self.is_resuming = true;
             self.face.notices.resume(self.now);
         } else {
             self.go_on();
@@ -411,8 +491,9 @@ impl Game {
     }
 
     fn go_on(&mut self) {
-        self.resuming = Resuming::No;
+        self.is_resuming = false;
         self.pause = None;
+        self.lost = None;
         self.machine.resume();
         self.face.notices.resume(self.now);
     }
@@ -517,11 +598,17 @@ impl Game {
         let title = &*self.session.title;
         let when = self.newest_when();
         let pause = self.pause.as_ref();
-        let pause = pause.filter(|_| self.resuming == Resuming::No);
+        let pause = pause.filter(|_| !self.is_resuming);
         let pause = pause.map(|pause| {
             let (rows, focus) = pause.rows(when.as_deref());
             let game = title.to_owned();
-            PauseView { game, rows, focus }
+            let lost = self.lost.clone();
+            PauseView {
+                game,
+                lost,
+                rows,
+                focus,
+            }
         });
         let situation = Situation {
             game: Some(title),

@@ -1,0 +1,10 @@
+model Anbernic RG34XX SP
+processor Allwinner H700
+memory 2036000
+memory-kind LPDDR4
+screen 1 (NV3052C)
+card 127865454592
+free 41200000000
+chip 5c234f18b2607e93
+system rg34xxsp-linux
+linux 7.4.0-rg34xxsp

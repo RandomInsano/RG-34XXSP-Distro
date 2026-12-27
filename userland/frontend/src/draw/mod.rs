@@ -9,6 +9,7 @@ pub mod area;
 pub mod canvas;
 pub mod colour;
 pub mod enlarge;
+pub mod level;
 mod marks;
 pub mod motion;
 pub mod panel;

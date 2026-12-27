@@ -72,6 +72,13 @@ doc = false
 bench = false
 
 [[bin]]
+name = "bluetooth"
+path = "fuzz_targets/bluetooth.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "wifi"
 path = "fuzz_targets/wifi.rs"
 test = false
@@ -81,6 +88,13 @@ bench = false
 [[bin]]
 name = "covers_names"
 path = "fuzz_targets/covers_names.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "about"
+path = "fuzz_targets/about.rs"
 test = false
 doc = false
 bench = false

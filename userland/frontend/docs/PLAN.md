@@ -79,8 +79,10 @@ Each step is one or more commits that pass `ci/check-all.sh`.
    Downloads on another thread. Pictures are decoded in a separate program without root rights, as before.
    *Done when* covers appear, and a damaged or oversized picture does no harm.
 9. **System screens.** From the same design. Wi-Fi networks and passwords are built, and `rg-wifi` keeps several networks;
-   joining one from the menus was not tried on the handheld. Still to do: date and time, time zone, brightness, and the volume
-   and brightness shown over a game. They need new commands in the distribution (there are no time zones yet).
+   joining one from the menus was not tried on the handheld. Built since,
+   but never tried on the handheld: date and time, time zone, brightness, system information, the volume and brightness
+   shown over a game, and Bluetooth. Of that, a speaker (JBL Flip 6) and a controller (8BitDo SN30 Pro) worked on the
+   handheld on 2026-12-26, both at once in a Nintendo 64 game.
 
 The menus are usable from step 7. Steps 3 and 4 do not depend on step 2, so they can go on while the handheld is not
 at hand.

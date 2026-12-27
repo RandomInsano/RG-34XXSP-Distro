@@ -30,6 +30,8 @@ pub use callbacks::{Folders, Output, hold_buttons};
 const API_VERSION: c_uint = 1;
 /// The gamepad that every console has, as libretro numbers it.
 const JOYPAD: c_uint = 1;
+/// One for each of [`crate::seats::Player`].
+const PORTS: c_uint = 4;
 
 #[repr(C)]
 struct SystemInfo {
@@ -155,7 +157,10 @@ impl Emulator {
         function::<extern "C" fn(&mut AvInfo)>(library, c"retro_get_system_av_info")?(&mut av_info);
         callbacks::output().set(&av_info);
         let set_device = c"retro_set_controller_port_device";
-        function::<extern "C" fn(c_uint, c_uint)>(library, set_device)?(0, JOYPAD);
+        let set_device = function::<extern "C" fn(c_uint, c_uint)>(library, set_device)?;
+        for port in 0..PORTS {
+            set_device(port, JOYPAD);
+        }
         Ok(Self {
             name: name_in(&info),
             library,

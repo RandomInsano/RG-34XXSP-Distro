@@ -8,7 +8,7 @@ use super::super::marks::Fan;
 use super::super::motion::{Curve, Highlight, Part, SLOW_STEP, Topic};
 use super::super::pixel::Pixel;
 use super::super::text::Style;
-use super::super::widgets::{MARGIN, PADDING, ROW_GAP, Value};
+use super::super::widgets::{MARGIN, PADDING, ROW_GAP, Value, WEAK};
 use super::{MAIN, Tools, WIDTH, rise};
 use crate::menu::view::{NetworkRow, NetworkState, NetworksShown, NetworksView, Signal};
 
@@ -36,8 +36,6 @@ const NEXT_PART: Duration = Duration::from_millis(150);
 /// Then its parts settle, one after another.
 const SETTLES: Duration = Duration::from_millis(220);
 const NEXT_SETTLES: Duration = Duration::from_millis(60);
-/// A part of it that stands for nothing.
-const WEAK: f32 = 0.25;
 
 /// What a signal shows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -192,6 +190,11 @@ impl Tools<'_> {
             },
             fan,
         );
+    }
+
+    /// How well each of a row of parts can be seen while something goes on.
+    pub(super) fn sweeping(&mut self, place: usize) -> [f32; 4] {
+        self.fan_parts(place, Strength::Unknown)
     }
 
     /// How well each part of a signal can be seen.

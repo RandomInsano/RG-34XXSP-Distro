@@ -1,16 +1,19 @@
 //! The handheld's buttons and sticks, from the kernel's input events.
 
 use std::io;
+use std::os::fd::AsFd;
 
 use evdev::{AbsoluteAxisCode, Device, EventSummary, KeyCode};
 use rustix::event::{PollFd, PollFlags, poll};
 use rustix::io::retry_on_intr;
 
-pub use crate::key::Action;
+use super::pads::{Pads, is_gamepad, is_wireless};
 use crate::key::Key;
+pub use crate::key::{Action, Change};
+use crate::pad::Axis;
 
 /// What the kernel calls each button. Its letters stand for places on another gamepad: A is on the right here.
-const CODES: [(KeyCode, Key); 18] = [
+const CODES: [(KeyCode, Key); 20] = [
     (KeyCode::BTN_DPAD_UP, Key::Up),
     (KeyCode::BTN_DPAD_DOWN, Key::Down),
     (KeyCode::BTN_DPAD_LEFT, Key::Left),
@@ -29,6 +32,8 @@ const CODES: [(KeyCode, Key); 18] = [
     (KeyCode::BTN_THUMBL, Key::L3),
     (KeyCode::BTN_THUMBR, Key::R3),
     (KeyCode::KEY_POWER, Key::Power),
+    (KeyCode::KEY_VOLUMEUP, Key::VolumeUp),
+    (KeyCode::KEY_VOLUMEDOWN, Key::VolumeDown),
 ];
 
 /// The sticks: left across and down, then right.
@@ -39,26 +44,15 @@ const AXES: [AbsoluteAxisCode; 4] = [
     AbsoluteAxisCode::ABS_RY,
 ];
 
-/// A stick this close to the middle has not been touched, of [`i16::MAX`].
-const DEAD_ZONE: i16 = 4000;
-
-/// What happened.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Change {
-    /// To a button.
-    Button(Key, Action),
-    /// To a stick: which direction, as in `AXES`, and how far it is now.
-    Stick(usize, i16),
-}
-
-/// The buttons and sticks, for as long as this value lives. Other programs still see them too, but not the power button.
+/// The buttons and sticks, for as long as this value lives. Other programs still see them too, but not those at the
+/// sides.
 #[derive(Debug)]
 pub struct Buttons {
     device: Device,
-    /// The lowest and highest number of each direction of the sticks.
-    ranges: [(i32, i32); 4],
-    /// While this is open, the power button does nothing else, such as switching off.
-    power: Option<Device>,
+    /// The directions of the sticks. Without sticks they stay in the middle.
+    sticks: [Axis; 4],
+    /// Power and volume. While these are open, they do nothing else, such as switching off.
+    sides: Vec<Device>,
 }
 
 impl Buttons {
@@ -69,32 +63,28 @@ impl Buttons {
     /// When there is no gamepad.
     pub fn open() -> io::Result<Self> {
         let (_, device) = evdev::enumerate()
-            .find(|(_, device)| {
-                device
-                    .supported_keys()
-                    .is_some_and(|keys| keys.contains(KeyCode::BTN_SOUTH))
-            })
+            .find(|(_, device)| is_gamepad(device) && !is_wireless(device))
             .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "there are no buttons"))?;
         device.set_nonblocking(true)?;
-        let ranges = ranges(&device);
-        let power = power_button();
+        let sticks = sticks(&device);
+        let sides = [KeyCode::KEY_POWER, KeyCode::KEY_VOLUMEUP];
+        let sides = sides.into_iter().filter_map(side_button).collect();
         Ok(Self {
             device,
-            ranges,
-            power,
+            sticks,
+            sides,
         })
     }
 
-    /// Sleeps until something happens to them.
+    /// Sleeps until something happens to them or to a controller.
     ///
     /// # Errors
     ///
     /// When the buttons are gone.
-    pub fn wait(&self) -> io::Result<()> {
-        let devices = [Some(&self.device), self.power.as_ref()].into_iter();
-        let devices = devices
-            .flatten()
-            .map(|device| PollFd::new(device, PollFlags::IN));
+    pub fn wait(&self, pads: &Pads) -> io::Result<()> {
+        let devices = std::iter::once(&self.device).chain(&self.sides);
+        let devices = devices.map(AsFd::as_fd).chain(pads.sources());
+        let devices = devices.map(|device| PollFd::from_borrowed_fd(device, PollFlags::IN));
         let mut devices: Vec<_> = devices.collect();
         retry_on_intr(|| poll(&mut devices, None))?;
         Ok(())
@@ -107,14 +97,11 @@ impl Buttons {
     /// When the buttons are gone.
     pub fn changes(&mut self) -> io::Result<Vec<Change>> {
         let mut changes = Vec::new();
-        for device in [Some(&mut self.device), self.power.as_mut()]
-            .into_iter()
-            .flatten()
-        {
+        for device in std::iter::once(&mut self.device).chain(&mut self.sides) {
             match device.fetch_events() {
                 Ok(events) => {
                     changes.extend(
-                        events.filter_map(|event| change(event.destructure(), self.ranges)),
+                        events.filter_map(|event| change(event.destructure(), self.sticks)),
                     );
                 }
                 Err(error) if error.kind() == io::ErrorKind::WouldBlock => {}
@@ -125,38 +112,38 @@ impl Buttons {
     }
 }
 
-/// Takes the power button for this program alone. If that fails, the system goes on switching off with it.
-fn power_button() -> Option<Device> {
+/// Takes the device with this button for this program alone. If that fails, the system goes on using it by itself.
+fn side_button(code: KeyCode) -> Option<Device> {
     let (_, mut device) = evdev::enumerate().find(|(_, device)| {
         let keys = device.supported_keys();
-        keys.is_some_and(|keys| {
-            keys.contains(KeyCode::KEY_POWER) && !keys.contains(KeyCode::BTN_SOUTH)
-        })
+        keys.is_some_and(|keys| keys.contains(code) && !keys.contains(KeyCode::BTN_SOUTH))
     })?;
     let result = device.set_nonblocking(true).and_then(|()| device.grab());
     result
-        .map_err(|error| eprintln!("rg-front: the power button: {error}"))
+        .map_err(|error| eprintln!("rg-front: {code:?}: {error}"))
         .ok()?;
     Some(device)
 }
 
-fn ranges(device: &Device) -> [(i32, i32); 4] {
-    let mut ranges = [(0, 0); 4];
-    // Without sticks they stay in the middle.
+fn sticks(device: &Device) -> [Axis; 4] {
+    let mut sticks = AXES.map(|axis| Axis {
+        code: axis.0,
+        low: 0,
+        high: 0,
+    });
     for (axis, info) in device.get_absinfo().into_iter().flatten() {
-        if let Some(place) = AXES.iter().position(|known| *known == axis)
-            && let Some(range) = ranges.get_mut(place)
-        {
-            *range = (info.minimum(), info.maximum());
+        if let Some(stick) = sticks.iter_mut().find(|stick| stick.code == axis.0) {
+            (stick.low, stick.high) = (info.minimum(), info.maximum());
         }
     }
-    ranges
+    sticks
 }
 
-fn change(event: EventSummary, ranges: [(i32, i32); 4]) -> Option<Change> {
+fn change(event: EventSummary, sticks: [Axis; 4]) -> Option<Change> {
     if let EventSummary::AbsoluteAxis(_, axis, value) = event {
-        let place = AXES.iter().position(|known| *known == axis)?;
-        return Some(Change::Stick(place, scaled(value, *ranges.get(place)?)));
+        let mut places = sticks.iter().enumerate();
+        let (place, stick) = places.find(|(_, stick)| stick.code == axis.0)?;
+        return Some(Change::Stick(place, stick.scaled(value)));
     }
     let EventSummary::Key(_, code, value) = event else {
         return None;
@@ -165,25 +152,8 @@ fn change(event: EventSummary, ranges: [(i32, i32); 4]) -> Option<Change> {
     match value {
         0 => Some(Change::Button(*key, Action::Released)),
         1 => Some(Change::Button(*key, Action::Pressed)),
-        _ => None, // the kernel repeating a held button
-    }
-}
-
-/// How far a stick is from the middle, as games expect it: up to [`i16::MAX`] both ways.
-fn scaled(value: i32, (low, high): (i32, i32)) -> i16 {
-    let (value, low, high) = (i64::from(value), i64::from(low), i64::from(high));
-    let width = high.saturating_sub(low);
-    let from_middle = value
-        .saturating_mul(2)
-        .saturating_sub(low.saturating_add(high));
-    let far = from_middle.saturating_mul(i16::MAX.into());
-    let far = far.checked_div(width).unwrap_or_default();
-    let most = i64::from(i16::MAX);
-    let far = i16::try_from(far.clamp(most.saturating_neg(), most)).unwrap_or_default();
-    if far.saturating_abs() < DEAD_ZONE {
-        0
-    } else {
-        far
+        // The kernel repeats a button that is held, which only the volume needs.
+        _ => key.turn().map(|_| Change::Button(*key, Action::Pressed)),
     }
 }
 
@@ -192,11 +162,15 @@ mod tests {
     use super::*;
     use evdev::{EventType, InputEvent};
 
-    const RANGES: [(i32, i32); 4] = [(-1800, 1800); 4];
+    const STICKS: [Axis; 4] = [Axis {
+        code: AbsoluteAxisCode::ABS_RY.0,
+        low: -1800,
+        high: 1800,
+    }; 4];
 
     fn change_for(code: KeyCode, value: i32) -> Option<Change> {
         let event = InputEvent::new(EventType::KEY.0, code.0, value);
-        change(event.destructure(), RANGES)
+        change(event.destructure(), STICKS)
     }
 
     #[test]
@@ -208,19 +182,18 @@ mod tests {
     }
 
     #[test]
-    fn repeats_and_other_keys_are_ignored() {
+    fn only_the_volume_repeats_and_other_keys_are_ignored() {
         assert_eq!(change_for(KeyCode::BTN_EAST, 2), None);
-        assert_eq!(change_for(KeyCode::KEY_VOLUMEUP, 1), None);
+        assert_eq!(change_for(KeyCode::KEY_MUTE, 1), None);
+        let louder = Some(Change::Button(Key::VolumeUp, Action::Pressed));
+        assert_eq!(change_for(KeyCode::KEY_VOLUMEUP, 1), louder);
+        assert_eq!(change_for(KeyCode::KEY_VOLUMEUP, 2), louder);
     }
 
     #[test]
-    fn a_stick_goes_all_the_way_and_rests_in_the_middle() {
+    fn a_stick_says_how_far_it_is() {
         let event = InputEvent::new(EventType::ABSOLUTE.0, AbsoluteAxisCode::ABS_RY.0, 1800);
-        let moved = change(event.destructure(), RANGES);
-        assert_eq!(moved, Some(Change::Stick(3, i16::MAX)));
-        assert_eq!(scaled(-5000, (-1800, 1800)), -i16::MAX);
-        assert_eq!(scaled(0, (0, 4095)), -i16::MAX);
-        assert_eq!(scaled(2100, (0, 4095)), 0);
-        assert_eq!(scaled(5, (0, 0)), 0);
+        let moved = change(event.destructure(), STICKS);
+        assert_eq!(moved, Some(Change::Stick(0, i16::MAX)));
     }
 }

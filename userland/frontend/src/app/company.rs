@@ -75,13 +75,7 @@ fn watch(link: &UnixStream, news: &Receiver<News>) -> bool {
         };
         match news.recv_timeout(wait) {
             Ok(News::Pass(signal)) => {
-                match signal {
-                    Signal::Button(Key::Menu, action) => watch.note_menu(action, start.elapsed()),
-                    Signal::Button(Key::Power, Action::Pressed) => {
-                        watch.note_power(start.elapsed());
-                    }
-                    Signal::Button(..) | Signal::Sticks(_) | Signal::AreYouThere => {}
-                }
+                note(signal, &mut watch, start.elapsed());
                 send(signal);
             }
             Ok(News::Answer(answer)) => watch.hear(answer, start.elapsed()),
@@ -89,6 +83,15 @@ fn watch(link: &UnixStream, news: &Receiver<News>) -> bool {
             Err(RecvTimeoutError::Timeout) => {}
             Err(RecvTimeoutError::Disconnected) => return true,
         }
+    }
+}
+
+/// Menu and Power are meant to be answered, whatever goes on.
+fn note(signal: Signal, watch: &mut Watch, now: Duration) {
+    match signal {
+        Signal::Button(_, Key::Menu, action) => watch.note_menu(action, now),
+        Signal::Button(_, Key::Power, Action::Pressed) => watch.note_power(now),
+        Signal::Button(..) | Signal::Sticks(..) | Signal::Level(_) | Signal::AreYouThere => {}
     }
 }
 
@@ -107,6 +110,7 @@ fn end(child: &mut Child) -> io::Result<ExitStatus> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::seats::Player;
     use std::sync::mpsc::channel;
 
     #[test]
@@ -123,7 +127,7 @@ mod tests {
         let mut command = Command::new("sleep");
         command.arg("60");
         let (sender, news) = channel();
-        let menu = Signal::Button(Key::Menu, Action::Pressed);
+        let menu = Signal::Button(Player::One, Key::Menu, Action::Pressed);
         sender.send(News::Pass(menu)).unwrap();
         let start = Instant::now();
         let ending = keep(command, (sender, &news)).unwrap();

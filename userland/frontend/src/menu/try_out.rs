@@ -6,11 +6,11 @@ use std::fmt::Write;
 use std::sync::Arc;
 
 use super::Menus;
-use super::request::{Contents, Event, JobId, Request, Storage, Task, Trouble, Unpacking};
+use super::request::{Contents, Event, JobId, Order, Request, Storage, Task, Trouble, Unpacking};
 use super::room::Space;
 use super::view::{
-    Body, ConsoleFocus, ConsoleView, GameView, HomeFocus, HomeView, NetworksView, Row, SearchFocus,
-    SearchView, Tile, TypingView, View,
+    Body, ConsoleFocus, ConsoleView, GameView, HomeFocus, HomeView, NetworksView, Row, RowsView,
+    SearchFocus, SearchView, Tile, TypingView, View,
 };
 use crate::key::Key;
 use crate::library::build::build;
@@ -43,6 +43,9 @@ const GAMES: &str = "library 1\n\
     M\t100000000\t600000000\t0\tTrip (USA) (Disc 1).cue\n\
     M\t100000000\t600000000\t0\tTrip (USA) (Disc 2).cue\n\
     M\t100000000\t600000000\t0\tTrip (USA) (Disc 3).cue\n";
+
+/// So that the times on the screen are those of the clock.
+const GREENWICH: &str = "setting\tzone\tAtlantic/Reykjavik\n";
 
 pub(super) struct TryOut {
     pub(super) menus: Menus,
@@ -98,7 +101,7 @@ impl TryOut {
             storage,
             saves: Saves::new(),
         };
-        menus.handle(Event::Settings(Some(Settings::default())));
+        menus.handle(Event::Settings(Some(Settings::parse(GREENWICH))));
         menus.handle(Event::Library(Box::new(contents)));
         menus.handle(Event::LibraryIsComplete);
         Self {
@@ -118,6 +121,18 @@ impl TryOut {
             if let Request::Unpack(task) = request {
                 self.task = Some(*task.clone());
             }
+        }
+        self
+    }
+
+    /// Opens the settings, and goes to one of them.
+    pub(super) fn at_setting(&mut self, label: &str) -> &mut Self {
+        self.press("Y");
+        for _ in 0..30 {
+            if self.screen().contains(&format!("> {label}")) {
+                break;
+            }
+            self.press("DOWN");
         }
         self
     }
@@ -168,15 +183,16 @@ impl TryOut {
                 } => format!("remove {game} disc {disc}"),
                 Request::SetShare(share) => format!("share {share}"),
                 Request::DeleteSave(path) => format!("delete {}", path.display()),
-                Request::Play(order) => {
-                    let state = order.state.as_ref();
-                    let state = state.map_or(String::new(), |path| format!(" {}", path.display()));
-                    let emulator = order.emulator.id;
-                    format!("play {} disc {} {emulator}{state}", order.game, order.disc)
-                }
+                Request::Play(order) => play_text(order),
+                Request::SetClock(time) => format!("clock {time}"),
+                Request::KeepClock => "keep clock".to_owned(),
+                Request::SetLight(level) => format!("light {level}"),
                 Request::LookAtStorage(_)
+                | Request::LookAtHandheld
                 | Request::SaveSettings(_)
                 | Request::Wifi(..)
+                | Request::Bluetooth(_)
+                | Request::SetSeats(_)
                 | Request::Off(_) => return None,
             })
         });
@@ -226,6 +242,20 @@ impl TryOut {
     }
 }
 
+fn play_text(order: &Order) -> String {
+    let state = order.state.as_ref();
+    let state = state.map_or(String::new(), |path| format!(" {}", path.display()));
+    let emulator = order.emulator.id;
+    format!("play {} disc {} {emulator}{state}", order.game, order.disc)
+}
+
+fn write_facts(text: &mut String, groups: &[(&'static str, Vec<Row>)]) {
+    for (heading, rows) in groups {
+        writeln!(text, "{heading}:").unwrap();
+        write_rows(text, rows.iter(), None);
+    }
+}
+
 fn write_rows<'a>(text: &mut String, rows: impl Iterator<Item = &'a Row>, focus: Option<usize>) {
     for (place, row) in rows.enumerate() {
         let mark = if Some(place) == focus { ">" } else { " " };
@@ -264,14 +294,30 @@ fn write_body(text: &mut String, body: &Body) {
         }
         Body::Rows(view) => {
             writeln!(text, "{:?}", view.bar).unwrap();
-            let rows = view.rows.iter().map(|row| &row.row);
-            write_rows(text, rows, Some(view.focus));
+            write_list(text, view);
             writeln!(text, "{}", view.note).unwrap();
         }
         Body::Search(view) => write_search(text, view),
         Body::Networks(view) => write_networks(text, view),
         Body::Typing(view) => write_typing(text, view),
+        Body::Facts(groups) => write_facts(text, groups),
         Body::Text(words) => writeln!(text, "{words}").unwrap(),
+    }
+}
+
+fn write_list(text: &mut String, view: &RowsView) {
+    let line = |place| match view.sides {
+        Some(sides) if place == sides.before => "--- goes\n",
+        _ => "",
+    };
+    let stays = view.sides.map(|sides| sides.before + sides.going);
+    for (place, row) in view.rows.iter().enumerate() {
+        text.push_str(line(place));
+        if Some(place) == stays {
+            text.push_str("--- stays\n");
+        }
+        let mark = (view.focus == place).then_some(0);
+        write_rows(text, std::iter::once(&row.row), mark);
     }
 }
 

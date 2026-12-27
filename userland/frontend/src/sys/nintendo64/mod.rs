@@ -7,6 +7,7 @@ mod mupen;
 mod settings;
 mod video;
 
+use std::ffi::c_int;
 use std::fs::{self, File};
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
@@ -15,8 +16,10 @@ use std::time::Duration;
 
 use super::emulator::{Error, set_picture};
 use crate::limits::{EMULATOR_STATE_MAX_SIZE, NINTENDO_64_GAME_MAX_SIZE};
+use crate::seats::Player;
 use mupen::{
-    Command, Core, INPUT, SIGNALS, SOUND, VIDEO, c_path, progress, wait_for, wait_until_over,
+    Command, Core, HoldButtons, INPUT, SIGNALS, SOUND, VIDEO, c_path, hold_in, progress, wait_for,
+    wait_until_over,
 };
 use settings::{ALWAYS, FOR_GLIDEN64, FOR_RICE, saves_in};
 pub use video::{SharedScreen, lock, show_on};
@@ -44,6 +47,7 @@ pub enum Drawing {
 #[derive(Debug)]
 pub struct Nintendo64 {
     core: Core,
+    hold: HoldButtons,
     game: JoinHandle<()>,
     /// Save states go through here, in memory.
     state: PathBuf,
@@ -74,6 +78,10 @@ fn load_game(path: &Path) -> Result<Vec<u8>, Error> {
     Ok(game)
 }
 
+fn part(name: &str) -> PathBuf {
+    Path::new(FOLDER).join(format!("bin/mupen64plus-{name}.so"))
+}
+
 fn start_core(drawing: Drawing, game: &Path, saves: &Path) -> Result<Core, Error> {
     let folder = Path::new(FOLDER);
     fs::create_dir_all(OWN_FOLDER).map_err(Error::GameFile)?;
@@ -86,14 +94,13 @@ fn start_core(drawing: Drawing, game: &Path, saves: &Path) -> Result<Core, Error
     let parts = [
         (VIDEO, video),
         (SOUND, "audio-sdl"),
-        (INPUT, "input-sdl"),
+        (INPUT, "input-rg"),
         (SIGNALS, "rsp-hle"),
     ];
     // Before the parts, which look at some settings as they start, and after, as they put in those they miss.
     set_up(&core, drawing, saves)?;
     for (kind, name) in parts {
-        let path = folder.join(format!("bin/mupen64plus-{name}.so"));
-        core.attach(handle, (kind, &path))?;
+        core.attach(handle, (kind, &part(name)))?;
     }
     set_up(&core, drawing, saves)?;
     Ok(core)
@@ -117,7 +124,18 @@ impl Nintendo64 {
         let runs = wait_for(START_LIMIT, |progress| progress.runs.then_some(()));
         runs.ok_or(Error::GameRefused)?;
         let state = std::env::temp_dir().join(format!("rg-front-{}.state", std::process::id()));
-        Ok(Self { core, game, state })
+        let hold = hold_in(&part("input-rg"))?;
+        Ok(Self {
+            core,
+            hold,
+            game,
+            state,
+        })
+    }
+
+    /// What a player holds from now on, in the numbers of Mupen64Plus. The first time puts their controller in.
+    pub fn hold(&self, player: Player, buttons: u32) {
+        (self.hold)(c_int::try_from(player.place()).unwrap_or_default(), buttons);
     }
 
     /// Lets the game stand still. What it showed last is the picture of [`super::emulator::Output`].

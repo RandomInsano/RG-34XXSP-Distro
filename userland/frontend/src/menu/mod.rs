@@ -2,8 +2,10 @@
 //! a [`View`] and [`Request`]s come out.
 
 use std::collections::HashSet;
-use std::time::Duration;
 
+mod about;
+mod bluetooth;
+mod clock;
 mod console;
 mod discs;
 mod emulators;
@@ -18,9 +20,11 @@ mod remove;
 pub mod request;
 mod resume;
 pub mod room;
+mod room_list;
 mod saves;
 mod search;
 mod settings;
+mod sizes;
 mod storage;
 mod try_out;
 mod typing;
@@ -33,14 +37,17 @@ mod world;
 pub use console::ACROSS as GAMES_ACROSS;
 pub use search::KEYS as SEARCH_KEYS;
 
+use crate::idle::Patience;
 use crate::key::Key;
 use crate::library::GameId;
 use crate::power::{Off, PowerMenu, Pressed, Situation};
-use crate::text;
+use crate::seats::Player;
+use crate::settings::Settings;
+use crate::zone::Zone;
 use game::GamePage;
 use home::Home;
 use page::{Page, Step};
-use request::{Check, DriveState, Event, Order, Request, Trouble};
+use request::{Check, Contents, DriveState, Event, Order, Request, Trouble};
 use resume::Resume;
 use unpacking::Want;
 use view::{Body, Header, Side, Tone, View};
@@ -61,14 +68,22 @@ pub(crate) enum Screen {
     EmulatorScope(emulators::ScopePage),
     Storage(storage::StoragePage),
     Remove(remove::RemovePage),
-    Room(make_room::RoomPage),
-    Leaving(make_room::LeavingPage),
+    Swap(make_room::SwapPage),
+    Short(make_room::ShortPage),
+    Room(room_list::RoomPage),
     Settings(settings::SettingsPage),
+    Sizes(sizes::SizesPage),
     Languages(languages::LanguagesPage),
+    Clock(clock::ClockPage),
+    Zones(clock::ZonesPage),
+    About(about::AboutPage),
     Wifi(wifi::WifiPage),
     Typing(typing::TypingPage),
     WifiFailed(wifi::FailedPage),
     ForgetWifi(wifi::ForgetPage),
+    Bluetooth(bluetooth::BluetoothPage),
+    Device(bluetooth::DevicePage),
+    AskDevice(bluetooth::AskPage),
 }
 
 impl Screen {
@@ -86,14 +101,22 @@ impl Screen {
             Self::EmulatorScope(screen) => screen.press(key, world),
             Self::Storage(screen) => screen.press(key, world),
             Self::Remove(screen) => screen.press(key, world),
+            Self::Swap(screen) => screen.press(key, world),
+            Self::Short(screen) => screen.press(key, world),
             Self::Room(screen) => screen.press(key, world),
-            Self::Leaving(screen) => screen.press(key, world),
             Self::Settings(screen) => screen.press(key, world),
+            Self::Sizes(screen) => screen.press(key, world),
             Self::Languages(screen) => screen.press(key, world),
+            Self::Clock(screen) => screen.press(key, world),
+            Self::Zones(screen) => screen.press(key, world),
+            Self::About(screen) => screen.press(key),
             Self::Wifi(screen) => screen.press(key, world),
             Self::Typing(screen) => screen.press(key, world),
             Self::WifiFailed(screen) => screen.press(key, world),
             Self::ForgetWifi(screen) => screen.press(key, world),
+            Self::Bluetooth(screen) => screen.press(key, world),
+            Self::Device(screen) => screen.press(key, world),
+            Self::AskDevice(screen) => screen.press(key, world),
         }
     }
 
@@ -111,14 +134,22 @@ impl Screen {
             Self::EmulatorScope(screen) => screen.page(world),
             Self::Storage(screen) => screen.page(world),
             Self::Remove(screen) => screen.page(world),
+            Self::Swap(screen) => screen.page(world),
+            Self::Short(screen) => screen.page(world),
             Self::Room(screen) => screen.page(world),
-            Self::Leaving(screen) => screen.page(world),
             Self::Settings(screen) => screen.page(world),
+            Self::Sizes(screen) => screen.page(world),
             Self::Languages(screen) => screen.page(world),
+            Self::Clock(screen) => screen.page(world),
+            Self::Zones(screen) => screen.page(world),
+            Self::About(screen) => screen.page(world),
             Self::Wifi(screen) => screen.page(world),
             Self::Typing(screen) => screen.page(world),
             Self::WifiFailed(screen) => screen.page(world),
             Self::ForgetWifi(screen) => screen.page(world),
+            Self::Bluetooth(screen) => screen.page(world),
+            Self::Device(screen) => screen.page(world),
+            Self::AskDevice(screen) => screen.page(),
         }
     }
 
@@ -138,13 +169,21 @@ impl Screen {
             | Self::Storage(_)
             | Self::Remove(_)
             | Self::Room(_)
-            | Self::Leaving(_)
+            | Self::Swap(_)
+            | Self::Short(_)
             | Self::Settings(_)
+            | Self::Sizes(_)
             | Self::Languages(_)
+            | Self::Clock(_)
+            | Self::Zones(_)
+            | Self::About(_)
             | Self::Wifi(_)
             | Self::Typing(_)
             | Self::WifiFailed(_)
-            | Self::ForgetWifi(_) => String::new(),
+            | Self::ForgetWifi(_)
+            | Self::Bluetooth(_)
+            | Self::Device(_)
+            | Self::AskDevice(_) => String::new(),
         }
     }
 
@@ -219,10 +258,25 @@ impl Menus {
         self.world.preferences.downloads_covers
     }
 
-    /// How long until the screen rests when nobody presses a button. No time at all: never.
+    /// What happens after a while when nobody presses a button.
     #[must_use]
-    pub fn rest_after(&self) -> Duration {
-        self.world.preferences.rest_after.duration()
+    pub fn patience(&self) -> Patience {
+        Patience {
+            rest: self.world.preferences.rest_after.duration(),
+            sleep: self.world.preferences.sleep_after.duration(),
+        }
+    }
+
+    /// Who has something to play with.
+    #[must_use]
+    pub fn players(&self) -> Vec<Player> {
+        self.world.seats.players()
+    }
+
+    /// Where the user is.
+    #[must_use]
+    pub const fn zone(&self) -> Zone {
+        self.world.preferences.zone
     }
 
     /// The battery's level in percent, if there is one.
@@ -236,15 +290,15 @@ impl Menus {
         self.power = None;
     }
 
-    /// Whether something is being unpacked.
+    /// Whether something is being unpacked, or waits for that.
     #[must_use]
     pub const fn is_unpacking(&self) -> bool {
         !self.world.jobs.is_empty()
     }
 
-    /// Whether changes to Wi-Fi can be seen, now or on the way back.
+    /// Whether changes to Wi-Fi and Bluetooth can be seen, now or on the way back.
     #[must_use]
-    pub fn watches_wifi(&self) -> bool {
+    pub fn watches_radios(&self) -> bool {
         let mut screens = self.screens.iter();
         screens.any(|screen| matches!(screen, Screen::Settings(_)))
     }
@@ -341,6 +395,7 @@ impl Menus {
                     page.go_to(name);
                 }
             }
+            Step::ToBluetooth => self.return_to(|screen| matches!(screen, Screen::Bluetooth(_))),
             Step::ToSettings => self.return_to(|screen| matches!(screen, Screen::Settings(_))),
         }
         self.arrive();
@@ -366,33 +421,43 @@ impl Menus {
     pub fn handle(&mut self, event: Event) {
         let world = &mut self.world;
         match event {
-            Event::Library(contents) => {
-                world.library_seen(*contents);
-                self.resume();
-                self.search_again();
-            }
+            Event::Library(contents) => self.library_seen(*contents),
             Event::LibraryIsComplete => {
                 world.knowledge = Knowledge::Complete;
                 self.resume();
             }
-            Event::Settings(settings) => {
-                world.settings_read(settings);
-                self.resume = Resume::take(&mut world.settings);
-            }
+            Event::Settings(settings) => self.settings_read(settings),
             Event::Storage(storage) => world.storage_seen(*storage),
             Event::Saves(saves) => world.saves = saves,
             Event::Progressed(job, bytes) => world.progressed(job, bytes),
             Event::JobEnded(job, result) => {
-                let want = world.job_ended(job, result);
-                want.iter().for_each(|want| self.unpacked(want));
+                if let Some(want) = world.job_ended(job, result) {
+                    self.unpacked(&want);
+                }
             }
             Event::GameEnded(game, result) => self.game_ended(game, result),
             Event::Checking(check, percent) => world.checking = Some((check, percent)),
             Event::Checked(check, copy) => world.checked(check, copy),
             Event::Drive(state) => world.drive = state,
             Event::Battery(level) => world.battery = level,
+            Event::Signal(bars) => world.signal = bars,
+            Event::Light(level) => world.light = level,
+            Event::Facts(facts) => world.facts = facts,
             Event::Wifi(news) => world.wifi.hear(news),
+            Event::Bluetooth(news) => world.bluetooth.hear(news),
+            Event::Seats(seats) => world.seats_seen(seats),
         }
+    }
+
+    fn library_seen(&mut self, contents: Contents) {
+        self.world.library_seen(contents);
+        self.resume();
+        self.search_again();
+    }
+
+    fn settings_read(&mut self, settings: Option<Settings>) {
+        self.world.settings_read(settings);
+        self.resume = Resume::take(&mut self.world.settings);
     }
 
     /// There are other games than when the user searched.
@@ -469,6 +534,8 @@ impl Menus {
             body: page.body,
             hints,
             battery: self.world.battery,
+            signal: self.world.signal,
+            is_linked: self.world.bluetooth.is_connected(),
             depth: self.screens.len(),
             side: self.side,
             power,
@@ -518,7 +585,9 @@ impl Menus {
         match &*self.world.jobs {
             [] => String::new(),
             [job] => format!("Unpacking {}%", job.percent()),
-            jobs => format!("Unpacking {}", text::games(jobs.len())),
+            [job, waiting @ ..] => {
+                format!("Unpacking {}%, {} waiting", job.percent(), waiting.len())
+            }
         }
     }
 }
@@ -551,7 +620,6 @@ mod tests {
     use super::try_out::TryOut;
     use super::*;
     use crate::library::GameId;
-    use crate::settings::Settings;
 
     #[test]
     fn a_game_that_stopped_says_so_on_its_page() {
@@ -589,7 +657,7 @@ mod tests {
             let mut requests = menus.requests.iter();
             requests.any(|request| matches!(request, Request::SaveSettings(_)))
         };
-        assert!(writes(menus.press("Y DOWN A")));
+        assert!(writes(menus.press("Y DOWN DOWN A")));
         menus.menus.handle(Event::Settings(None));
         assert!(!writes(menus.press("A")));
         let text = "setting\tcovers\t0\n";

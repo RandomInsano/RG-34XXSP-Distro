@@ -108,11 +108,11 @@ impl Home {
         }
     }
 
-    pub(crate) fn press(&mut self, key: Key, world: &World) -> Step {
-        let choices = Choices::of(world);
+    pub(crate) fn press(&mut self, key: Key, world: &mut World) -> Step {
         if key == Key::Y {
-            return Step::open(Screen::Settings(SettingsPage::default()));
+            return Step::open(Screen::Settings(SettingsPage::new(world)));
         }
+        let choices = Choices::of(world);
         if choices.consoles.is_empty() {
             return Step::Stay;
         }

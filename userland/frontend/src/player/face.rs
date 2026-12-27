@@ -5,12 +5,18 @@ use std::time::Duration;
 use super::notices::Notices;
 use crate::draw::canvas::Canvas;
 use crate::draw::enlarge::{Enlarger, Fit};
+#[cfg(target_os = "linux")]
+use crate::draw::level;
+use crate::draw::level::LevelBar;
 use crate::draw::motion::Pace;
 use crate::draw::panel::{PausePanel, PauseView, PowerPanel};
 use crate::draw::picture::Picture;
+#[cfg(target_os = "linux")]
+use crate::draw::pixel::Pixel;
 use crate::draw::resting::Curtain;
 use crate::draw::widgets::Hint;
 use crate::idle::RestView;
+use crate::levels::Level;
 use crate::power::PowerView;
 use crate::sys::emulator::Output;
 
@@ -27,6 +33,7 @@ pub(super) struct Face {
     pub(super) notices: Notices,
     pause: PausePanel,
     power: PowerPanel,
+    level: LevelBar,
     curtain: Curtain,
     /// When the way to the resting screen, or back, goes on.
     curtain_due: Option<Duration>,
@@ -48,6 +55,7 @@ impl Face {
         Self {
             pause: PausePanel::new(pace),
             power: PowerPanel::new(pace),
+            level: LevelBar::new(pace),
             curtain: Curtain::new(pace),
             ..Self::default()
         }
@@ -92,11 +100,12 @@ impl Face {
         }
         self.pause.draw(&mut self.canvas, pause, now);
         if let Some(hints) = hints {
-            self.canvas.bottom_bar(hints, self.notices.battery());
+            self.canvas.bottom_bar(hints, self.notices.gauges());
             self.is_covered = true;
         }
         self.power.draw(&mut self.canvas, power, now);
         self.is_covered |= self.pause.is_there() || self.power.is_there();
+        self.is_covered |= self.level.draw(&mut self.canvas, now);
         self.finish_curtain();
     }
 
@@ -118,9 +127,42 @@ impl Face {
         self.power.touch(now);
     }
 
+    /// The volume or the brightness was changed.
+    pub(super) fn show_level(&mut self, level: Level, now: Duration) {
+        self.level.show(level, now);
+    }
+
+    /// What shows of that over a game that paints its own pictures.
+    #[cfg(target_os = "linux")]
+    pub(super) fn level(&self, now: Duration) -> Option<Level> {
+        self.level.level(now)
+    }
+
+    /// When that ends.
+    #[cfg(target_os = "linux")]
+    pub(super) fn level_end(&self, now: Duration) -> Option<Duration> {
+        self.level.end(now)
+    }
+
+    /// The same as a picture for a layer above the game's.
+    #[cfg(target_os = "linux")]
+    pub(super) fn level_picture(&mut self, level: Level) -> Vec<Pixel> {
+        self.is_covered = true;
+        level::picture(&mut self.canvas, level)
+    }
+
     /// When a menu on its way in or out has to be painted again.
-    pub(super) fn due(&self) -> Option<Duration> {
+    pub(super) fn menu_due(&self) -> Option<Duration> {
         [self.pause.due(), self.power.due(), self.curtain_due]
+            .into_iter()
+            .flatten()
+            .min()
+    }
+
+    /// When anything has to be painted again.
+    #[cfg(target_os = "linux")]
+    pub(super) fn due(&self, now: Duration) -> Option<Duration> {
+        [self.menu_due(), self.level.due(now)]
             .into_iter()
             .flatten()
             .min()

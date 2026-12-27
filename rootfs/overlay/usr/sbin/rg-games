@@ -5,6 +5,7 @@
 # or a computer on the USB cable has it. It goes to the computer when the cable is plugged in,
 # and comes back when the computer ejects it or the cable is unplugged.
 #   rg-games prepare   make the partition if the card has none (restarts once), then mount it
+#   rg-games welcome   on the first start, say on the screen that the card is being set up
 #   rg-games watch     hand it back and forth; runs in the background
 #   rg-games stop      take it back and unmount it, for shutdown
 #   rg-games state     handheld, computer or missing
@@ -15,7 +16,8 @@ DISK_ID=34885350		# our own cards only: DISK_ID in build.sh
 START=$((2048 * 2048))		# 2 GiB in sectors. Leaves the system room to grow; moving it orphans existing drives
 MIN=$((256 * 2048))		# do not bother with less than 256 MiB
 NEW=/etc/rg-games-new		# partition made, still to be formatted
-TRIED=/etc/rg-games-tried	# never restart twice for this
+TRIED=/etc/rg-games-tried	# how often this was tried: switching off halfway must not end it, nor may it restart forever
+TRIES=3
 LUN=${RG_LUN:-/sys/kernel/config/usb_gadget/rg34xxsp/functions/mass_storage.0/lun.0}
 UDC=${RG_UDC:-/sys/class/udc}		# tests replace these
 POWER=${RG_POWER:-/sys/class/power_supply}
@@ -23,6 +25,10 @@ POWER=${RG_POWER:-/sys/class/power_supply}
 say() { echo "rg-games: $*"; echo "rg-games: $*" > /dev/kmsg; } 2>/dev/null
 number() { od -An -v -tu"$3" -j "$2" -N "$3" "$1" 2>/dev/null | tr -d ' '; }	# FILE OFFSET BYTES, little-endian
 bytes() { dd if="$1" bs=1 skip="$2" count="$3" 2>/dev/null; }
+
+# On the screen, for the person waiting: a line of its own for each argument
+show() { { printf '\033[2J\033[H\n\n'; printf '   %s\n' "$@"; } > "${RG_SCREEN:-/dev/tty0}"; } 2>/dev/null
+wait_please() { show "$1" "" "Please leave the handheld switched on." "It restarts once by itself, and then the menus appear."; }
 
 # Sets disk (mmcblk0) and part (/dev/mmcblk0p3, or empty) from the root filesystem's card
 find_card() {
@@ -50,7 +56,14 @@ le32() { printf '\\x%02x\\x%02x\\x%02x\\x%02x' $(($1 & 255)) $(($1 >> 8 & 255)) 
 
 make_partition() {
 	d=/dev/$disk
-	[ -e "$TRIED" ] && { say "making the drive failed before; delete $TRIED to try again"; return 1; }
+	tried=$(cat "$TRIED" 2>/dev/null)
+	case "$tried" in *[!0-9]*) tried=$TRIES ;; esac
+	if [ "${tried:-0}" -ge $TRIES ]; then
+		say "making the drive failed $TRIES times; delete $TRIED to try again"
+		show "The games drive could not be set up." "" "Nothing on it was erased."
+		sleep 5
+		return 1
+	fi
 	[ "$(number "$d" 510 2)" = 43605 ] && [ "$(number "$d" 440 4)" = $((0x$DISK_ID)) ] || return 1
 	[ -z "$(bytes "$d" 478 16 | tr -d '\0')" ] || return 1
 	for p in 446 462 494; do
@@ -59,15 +72,19 @@ make_partition() {
 	size=$(($(cat "/sys/block/$disk/size") - START))
 	[ $size -ge $MIN ] || { say "no room on this card"; return 1; }
 	[ $size -le 4294967295 ] || size=4294967295
-	: > "$TRIED"; rm -f "$NEW"
-	if old_drive "$d" $START $size; then say "keeping the games drive already on this card"; else : > "$NEW"; fi
+	# A card that cannot be read must not be taken for an empty one, which gets formatted
+	[ "$(bytes "$d" $((START * 512)) 512 | wc -c)" = 512 ] || { say "cannot read where the games drive goes"; return 1; }
+	echo $((${tried:-0} + 1)) > "$TRIED"; rm -f "$NEW"
+	if old_drive "$d" $START $size; then
+		say "keeping the games drive already on this card"
+		wait_please "Bringing back your games and saves..."
+	else : > "$NEW"; fi
 	sync
 	# One partition table entry: type 0c (FAT32), position by sector number
 	entry="\\x00\\xfe\\xff\\xff\\x0c\\xfe\\xff\\xff$(le32 $START)$(le32 $size)"
 	printf "$entry" | dd of="$d" bs=1 seek=478 conv=notrunc,fsync 2>/dev/null
 	[ "$(number "$d" 486 4)" = $START ] && [ "$(number "$d" 490 4)" = $size ] || { say "could not write the partition table"; return 1; }
 	say "made the games drive, restarting once"
-	echo "Made the games drive, restarting once" > /dev/tty0 2>/dev/null
 	# The kernel will not read the table again while the system runs from this card
 	sync; mount -o remount,ro / 2>/dev/null; sync
 	reboot -f
@@ -100,10 +117,16 @@ prepare() {
 	ours || { say "partition 3 is not ours"; return 1; }
 	if [ -e "$NEW" ]; then
 		say "formatting the games drive"
+		show "Preparing the games drive..." "" "Please leave the handheld switched on."
 		mkfs.vfat -n $LABEL "$part" >/dev/null && sync && rm -f "$NEW" || return 1
 	fi
 	rm -f "$TRIED"
 	mount_games
+}
+
+welcome() {
+	find_card && [ -z "$part" ] && wait_please "Setting up the card..."
+	return 0
 }
 
 usb_state() { cat "$UDC"/*/state 2>/dev/null | head -n 1; }
@@ -140,6 +163,7 @@ watch() {
 
 case "$1" in
 prepare) prepare ;;
+welcome) welcome ;;
 watch) watch ;;
 stop)
 	take_back
@@ -148,5 +172,5 @@ stop)
 	;;
 state) if on_usb; then echo computer; elif mountpoint -q $DIR; then echo handheld; else echo missing; exit 1; fi ;;
 shared) on_usb ;;
-*) sed -n '2,10s/^# \{0,1\}//p' "$0"; exit 64 ;;
+*) sed -n '2,11s/^# \{0,1\}//p' "$0"; exit 64 ;;
 esac

@@ -16,6 +16,8 @@ pub const BAR: Pixel = colour(0x0d_0f_13);
 pub const CARD: Pixel = colour(0x2a_2f_39);
 /// Something that has been chosen.
 pub const CHOSEN: Pixel = colour(0x45_4c_5a);
+/// Behind a name that lies over a picture.
+pub const SHADE: Pixel = colour(0x0c_0e_13);
 /// What the buttons act on now.
 pub const LIT: Pixel = colour(0x8a_b8_ff);
 /// A key that stays pressed.

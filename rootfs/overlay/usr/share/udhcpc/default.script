@@ -5,6 +5,7 @@ deconfig) ip addr flush dev "$interface"; ip link set "$interface" up ;;
 bound|renew)
 	ip addr replace "$ip/${mask:-24}" dev "$interface"
 	for r in $router; do ip route replace default via "$r" dev "$interface"; break; done
-	{ [ -n "$domain" ] && echo "search $domain"; for d in $dns; do echo "nameserver $d"; done; } > /run/resolv.conf ;;
+	{ [ -n "$domain" ] && echo "search $domain"; for d in $dns; do echo "nameserver $d"; done; } > /run/resolv.conf
+	[ "$1" = renew ] || rg-clock connected ;;
 esac
 exit 0

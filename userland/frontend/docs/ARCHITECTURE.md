@@ -21,12 +21,16 @@ One crate: a library with everything in it, and a small program that starts it.
 | `settings/` | Choices and history in `frontend.txt` | done |
 | `timer` | How long something went on, and what is due every so often: when nobody presses a button, and later the time played | done; play time is not kept yet |
 | `idle` | When the screen rests and when the handheld sleeps, for the menus and a paused game | done; falling asleep by itself was never tried on the battery |
-| `date` | The time and the date as text | done |
+| `date`, `zone` | The time and the date as text, one part of them changed, and the user's time zone | done |
+| `levels` | The volume and the brightness, in steps | done; never tried on the handheld |
+| `about` | Reading what `rg-about` says of the handheld | done |
 | `text` | Numbers, sizes, and the order of names in a list | done |
-| `menu/` | What each screen shows and does, one module per screen. Button presses and events go in; a view, as plain data, and requests come out. Never uses `sys/` | done, but for clock and brightness |
+| `menu/` | What each screen shows and does, one module per screen. Button presses and events go in; a view, as plain data, and requests come out. Never uses `sys/` | done |
 | `saves` | Save states: their names, and which there are | done |
 | `draw/` | Shapes, text, pictures and enlarging a game's picture, into memory. Holds the fonts. `draw/screens/` paints the menus' views | done |
 | `wifi` | Wi-Fi networks, and reading what `rg-wifi` says about them | done; joining one was never tried on the handheld |
+| `bluetooth` | Bluetooth devices, and reading what `rg-bluetooth` says about them | done |
+| `seats`, `pad` | Which player has which controller, and what a controller's buttons and sticks mean | done; tried with one real controller, never with several |
 | `sound/` | Resampling the emulators' sound, and a test tone | done |
 | `sys/` | The screen, the buttons, the sound card, libretro and Mupen64Plus (`sys/nintendo64/`). The only place for `unsafe`. Only libretro and being told to stop work on a Mac too | works; the sticks were never tried |
 
@@ -51,7 +55,9 @@ checks, and that `menu/` stays away from the device.
   channel, where all of these arrive: buttons, events, pictures.
   - One thread does everything on the drive that the menus ask for, in the order they asked: a game has to be removed
     before another is unpacked into its place.
-  - Each game being unpacked has a thread, and so has looking for games. Both take long.
+  - Unpacking has a thread, and so has looking for games. Both take long. Games are unpacked one after the other, in the
+    order they were asked for, also while a game runs (`app/errands`). The menus know the same order: only the first of
+    their jobs is under way (`menu/unpacking`).
   - Looking for games trusts names (`library/scan`). FAT finds a file by reading its folder from the start, so asking
     each of 62,763 known files for its size took over four minutes of processor time at every start. A file that was
     replaced under the same name is read again when it cannot be unpacked, and a damaged archive once it changes. The first
@@ -68,7 +74,8 @@ checks, and that `menu/` stays away from the device.
     letter, or by 100 versions.
   - One thread reads the game whose page is open and looks its checksum up in `/usr/share/good-games` (`copies`). It does
     that at every visit, so that the game is in memory when it starts. Another page or a game that starts stops it.
-  - One thread looks for missing box art, except while a game runs. Games on the screen come first; the others follow
+  - One thread looks for missing box art, except while a game runs or is unpacked: at most the picture it is at still
+    comes. That unpacking was slower on Wi-Fi was only seen, not measured. Games on the screen come first; the others follow
     one a second, and after a refusal it rests for a minute. `wget` from the distribution fetches it, and does not
     check who answers. So each picture is decoded by a program of its own (`fit-cover`) that has no rights and little
     memory, and only the tile it returns is written.
@@ -106,12 +113,35 @@ checks, and that `menu/` stays away from the device.
 - Things that move (`draw/motion`) remember where they were, and a painter says when it has to paint again. When nothing
   moves, nothing is painted. The highlight's endless glow is the exception: 20 pictures a second, until the screen rests.
 - Left alone, the screen rests (`idle`, `draw/resting`): the light goes down to a quarter, and only the time and the battery
-  are shown, painted again when the minute changes. Two minutes at first; a setting changes that. A game that is played is
+  are shown, painted again when the minute changes. Two minutes at first; a setting changes that, and another when the handheld sleeps. A game that is played is
   never left alone, a paused one is. The shoulder buttons, the sticks and the power button do not end the rest, as they
   are easily pressed by accident; any other button does, and does nothing else.
-  - After ten minutes the handheld goes to sleep, but not on a cable, nor while a game is unpacked. Its hardware
+  - After ten minutes, unless changed, the handheld goes to sleep, but not on a cable, nor while a game is unpacked. Its hardware
     decides what ends that: the power button, the lid or a cable. The gamepad's buttons are read by asking them, which nothing does then.
   - `/run/rg-backlight` holds the light from before, so that a crash or switching off does not keep the low one.
+- The buttons for the volume, and for the brightness with Menu held, are the menus' alone while they run, like the power
+  button. A thread of its own sets the level (`sys/levels`), as the volume takes another program. It tells whoever has the
+  screen, which shows a bar for a moment (`draw/level`) and never stops for it. Over a Nintendo 64 game that is a layer.
+  - So Menu acts when it is let go, not when it is pressed, and not at all if the volume was changed in between.
+- The clock has the time of Greenwich, and `zone` holds every city of the time zone database, 418 of them, which keep time in
+  67 ways. BusyBox has no time zones, so `ci/make-zones.py` makes a table of them from the database. When a country changes
+  its rules, run it again on the new database: it says how, and how to compare the result with the database itself.
+- The best version of a game is a release in any language that the user reads. Among those the region decides, and only
+  then which language was chosen first: nothing on the screen shows that order, so it must not outweigh the region.
+- The distribution's `rg-bt` does all that has to do with Bluetooth. The menus read its state from one small file, and learn from
+  the kernel when that changed (`sys/links`), so that nothing asks it over and over. They ask for something through `rg-bluetooth`, on a thread.
+  - The radio takes a second to start, so opening the settings starts it (`Wish::Prepare`), and it stops when the user leaves
+    them, unless something is paired. A new device is listed as soon as its kind is known, as many tell their name only ten seconds later.
+  - A game goes on when headphones come or go: an ALSA plugin gives them its sound, and the sound card sets the pace either way.
+  - The kernel makes an input device of each controller (`sys/pads`), which the menus and a game open themselves. The first
+    controller is for player 1, along with the handheld's own buttons, and each one after that for the next free player.
+    Who has which is kept in `frontend.txt`, so a controller
+    gets its player back.
+  - A game stops at the pause menu when a controller in use is gone, and says which. After sleep it waits a moment
+    first, as controllers take a while to come back.
+  - Nintendo 64 games get their buttons from the same place, through a small plugin of ours (`userland/mupen64plus/buttons.c`):
+    Mupen64Plus's own one reads the devices by itself and knows neither players nor the pause menu.
+- How strong the Wi-Fi signal is comes from `/proc/net/wireless`, on the thread that looks at the battery.
 - `timer` knows no clock and nothing about what it is for. It can stop and go on, so it can also count how long a game is
   played without its pauses.
 - While the menus run, the power button is theirs alone: `sys/buttons` takes it from the rest of the system. Without them,

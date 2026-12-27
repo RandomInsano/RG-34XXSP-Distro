@@ -1,9 +1,8 @@
 //! The versions of a game, by kind, with what the tags in their names mean.
 
-use super::Screen;
-use super::make_room::{Purpose, RoomPage, choose_version, start};
+use super::make_room::{choose_version, start};
 use super::page::{Cursor, Page, Pressed, Step, hint, hints};
-use super::unpacking::Want;
+use super::unpacking::{Stage, Want};
 use super::view::{Body, Hint, Row, VersionsView};
 use super::world::{World, count_discs};
 use crate::key::Key;
@@ -151,7 +150,10 @@ impl VersionsPage {
         let hidden = hidden.filter(|version| is_hidden(&version.traits, &world.preferences));
         let hidden = hidden.count();
         let aside = match world.job(&game.id) {
-            Some(job) => format!("Unpacking {}%", job.percent()),
+            Some(job) => match world.stage(job) {
+                Stage::Waiting => "Waiting to unpack".to_owned(),
+                Stage::Underway(percent) => format!("Unpacking {percent}%"),
+            },
             None if world.storage.unpacked.contains_key(&game.id) => "Ready".to_owned(),
             None if world.plays_as_it_is(game) => String::new(),
             None => "Not unpacked yet".to_owned(),
@@ -294,8 +296,7 @@ fn choose(world: &mut World, game: &Game, version: &Version) -> Step {
         save: None,
     };
     if !is_used && world.storage.unpacked.contains_key(id) {
-        let purpose = Purpose::Unpack(want(1));
-        return Step::open(Screen::Room(RoomPage::new(purpose)));
+        return start(world, want(1));
     }
     choose_version(world, game, &version.name);
     world.troubles.remove(id);

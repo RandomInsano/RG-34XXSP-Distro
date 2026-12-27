@@ -4,12 +4,15 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use super::room::{Plays, Space};
+use crate::about::Facts;
+use crate::bluetooth;
 use crate::consoles::{Console, Emulator};
 use crate::copies::Finding;
 use crate::library::unpacked::UnpackedGames;
 use crate::library::{GameId, Library, Source};
 use crate::power::Off;
 use crate::saves::Saves;
+use crate::seats::Seats;
 use crate::settings::Settings;
 use crate::wifi::{News, Wish};
 
@@ -37,8 +40,20 @@ pub enum Request {
     DeleteSave(PathBuf),
     /// Play a game. The menus wait until it ends.
     Play(Box<Order>),
+    /// Set the handheld's clock to this many seconds since 1970, in Greenwich.
+    SetClock(u64),
+    /// Keep that time while the handheld is off.
+    KeepClock,
+    /// Set how bright the screen is, from 1 to 10.
+    SetLight(u8),
+    /// Find out about the handheld.
+    LookAtHandheld,
     /// Do something with Wi-Fi. The number comes back with how things are after that.
     Wifi(u32, Wish),
+    /// Do something with Bluetooth. [`bluetooth::News::Ended`] comes back.
+    Bluetooth(bluetooth::Wish),
+    /// Give the controllers these players from now on.
+    SetSeats(Seats),
     /// Put the handheld away. Always the last, as what was asked for before it has to be done by then.
     Off(Off),
 }
@@ -116,8 +131,18 @@ pub enum Event {
     Drive(DriveState),
     /// The battery's level in percent.
     Battery(Option<u8>),
+    /// How strong the Wi-Fi network in use is, from 1 to 4. None without one.
+    Signal(Option<u8>),
+    /// How bright the screen is, from 1 to 10. None if that cannot be set.
+    Light(Option<u8>),
+    /// The answer to [`Request::LookAtHandheld`].
+    Facts(Facts),
     /// Something about Wi-Fi.
     Wifi(News),
+    /// Something about Bluetooth.
+    Bluetooth(bluetooth::News),
+    /// A controller came or went, or changed its player.
+    Seats(Seats),
 }
 
 /// A game to look up in the lists of known copies.

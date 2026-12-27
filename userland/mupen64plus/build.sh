@@ -22,6 +22,11 @@ sources() {
 	src rsp mupen64plus/mupen64plus-rsp-hle ca44fa35480c337c3c927bfb6fe39c0748180a8e
 	src gliden64 gonetz/GLideN64 a04081ad6a966a9413bea63a55f502e0dc98bb18
 }
+# The buttons for the menus, which know who plays with which controller. The program n64 uses input-sdl.
+buttons() {
+	mkdir -p "$P/bin"
+	gcc $OPT -shared -fPIC -Wall -Wextra -Werror -I/work/core/src/api /s/buttons.c -o "$P/bin/mupen64plus-input-rg.so"
+}
 build() {
 	# Profile-guided: the compiler uses recordings of real gameplay (profile.tgz, made by train.sh). With gliden64-speed.py
 	# +12% in Conker's inn, +1% in Perfect Dark, -5% in Harvest Moon's intro (which runs at twice real speed). "PGO=gen build.sh build" makes the version that records.
@@ -41,6 +46,7 @@ build() {
 			APIDIR=/work/core/src/api COREDIR=./ PLUGINDIR=./ SHAREDIR=./ > "/work/$d.log" 2>&1 || { tail -25 "/work/$d.log"; return 1; }
 		cp /work/"$d"/projects/unix/{*.so*,mupen64plus} "$P/bin/" 2>/dev/null || true
 	done
+	buttons
 	cp -r /work/core/data/* /work/rice/data/* /work/input/data/* "$P/data/"; cp /work/core/roms/* "$P/data/" 2>/dev/null || true
 	echo "= gliden64"
 	python3 /s/patches/gliden64-screenshot-gles.py /work/gliden64/src/Graphics/OpenGLContext/mupen64plus/mupen64plus_DisplayWindow.cpp

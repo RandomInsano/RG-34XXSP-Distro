@@ -44,12 +44,20 @@ fn kept(screen: &Screen) -> Option<String> {
         | Screen::EmulatorScope(_)
         | Screen::Remove(_)
         | Screen::Room(_)
-        | Screen::Leaving(_)
+        | Screen::Swap(_)
+        | Screen::Short(_)
+        | Screen::Sizes(_)
         | Screen::Languages(_)
+        | Screen::Clock(_)
+        | Screen::Zones(_)
+        | Screen::About(_)
         | Screen::Wifi(_)
         | Screen::Typing(_)
         | Screen::WifiFailed(_)
-        | Screen::ForgetWifi(_) => None,
+        | Screen::ForgetWifi(_)
+        | Screen::Bluetooth(_)
+        | Screen::Device(_)
+        | Screen::AskDevice(_) => None,
     }
 }
 

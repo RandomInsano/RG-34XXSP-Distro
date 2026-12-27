@@ -87,10 +87,11 @@ atf() {
 		SUNXI_SUSPEND_STUB2="$SRC/stub/suspend_stub_lpddr3.bin" bl31
 }
 
-# U-Boot with SPL. The stock 34XXSP boot0 uses LPDDR4 at 672 MHz.
+# U-Boot with SPL, which sets up the memory. The first units have LPDDR4 (the stock boot0 runs it at 672 MHz), those
+# made since 2026 LPDDR3: this one finds out which (patch 0004). The defconfigs for one type are for the suspend stubs.
 uboot() {
 	cp "$TOP"/bootloader/uboot/configs/*_defconfig "$SRC/uboot/configs/"
-	make -C "$SRC/uboot" ARCH=arm CROSS_COMPILE="$CROSS" anbernic_rg35xx_h700_lpddr4_defconfig
+	make -C "$SRC/uboot" ARCH=arm CROSS_COMPILE="$CROSS" anbernic_rg35xx_h700_defconfig
 	make -C "$SRC/uboot" -j"$JOBS" ARCH=arm CROSS_COMPILE="$CROSS" SCP=/dev/null \
 		BL31="$SRC/atf/build/sun50i_h616/release/bl31.bin"
 	cp "$SRC/uboot/u-boot-sunxi-with-spl.bin" "$OUT/"
@@ -177,7 +178,7 @@ image() {
 	install -m755 "$OUT"/dropbear{,key} "$r/usr/sbin/"; install -m755 "$OUT/scp" "$r/usr/bin/"
 	chmod 600 "$r/etc/shadow"
 	# Built apart, in a container (see the README); included when their folders are here
-	local p; for p in frontend n64; do [ ! -d "$OUT/$p" ] || { mkdir -p "$r/opt"; cp -a "$OUT/$p" "$r/opt/"; chmod -R go-w "$r/opt/$p"; }; done
+	local p; for p in frontend n64 bluetooth; do [ ! -d "$OUT/$p" ] || { mkdir -p "$r/opt"; cp -a "$OUT/$p" "$r/opt/"; chmod -R go-w "$r/opt/$p"; }; done
 	# SSH keys allowed to log in: $SSH_AUTHORIZED_KEYS, else local/authorized_keys (not in git)
 	mkdir -p "$r/root/.ssh"
 	if [ -n "${SSH_AUTHORIZED_KEYS:-}" ]; then printf '%s\n' "$SSH_AUTHORIZED_KEYS" > "$r/root/.ssh/authorized_keys"

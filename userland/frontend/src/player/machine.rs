@@ -2,11 +2,23 @@
 
 use std::path::Path;
 
+#[cfg(target_os = "linux")]
+use super::controller64;
 use super::session::Session;
+use crate::key::Key;
+use crate::seats::Player;
 use crate::setup::Setup;
-use crate::sys::emulator::{Emulator, Error, Folders, Memory};
+use crate::sys::emulator::{Emulator, Error, Folders, Memory, hold_buttons};
 #[cfg(target_os = "linux")]
 use crate::sys::nintendo64::{Drawing, Nintendo64};
+
+/// What a player holds.
+#[derive(Debug, Default)]
+pub(super) struct Held {
+    pub(super) keys: Vec<Key>,
+    /// Left and right stick, across and down.
+    pub(super) sticks: [i16; 4],
+}
 
 #[derive(Debug)]
 pub(super) enum Machine {
@@ -56,6 +68,17 @@ impl Machine {
             Self::Libretro(emulator) => drop(emulator.step()),
             #[cfg(target_os = "linux")]
             Self::Nintendo64(_) => {}
+        }
+    }
+
+    /// What a player holds from now on.
+    pub(super) fn hold(&self, player: Player, held: &Held) {
+        match self {
+            Self::Libretro(_) => hold_buttons(player, &held.keys, held.sticks),
+            #[cfg(target_os = "linux")]
+            Self::Nintendo64(console) => {
+                console.hold(player, controller64::held(&held.keys, held.sticks));
+            }
         }
     }
 

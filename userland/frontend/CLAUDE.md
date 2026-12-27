@@ -3,7 +3,8 @@
 The game menus for the RG34XX SP: pick a console, pick a game, play it in a libretro emulator. A standalone Rust
 project inside the distribution's repository, licensed MIT OR Apache-2.0. The emulators keep their own licences.
 
-**Not built yet:** clock and brightness (step 9 of `docs/PLAN.md`). **Never tried:** real games in the libretro
+**Never tried:** Bluetooth across sleep or with devices that go out of reach, games with more than one player, the volume and brightness
+shown over a game, the clock over Wi-Fi and what `rg-about` says on a handheld, real games in the libretro
 emulators, the sticks, joining a Wi-Fi network from the menus, box art over the handheld's own Wi-Fi, and falling asleep
 by itself on the battery. Remove an item when it is done, and never report a check as passed when it did not run.
 
@@ -52,7 +53,7 @@ by itself on the battery. Remove an item when it is done, and never report a che
 - Menu logic is deterministic: a test sends button presses and a made-up time, then checks the resulting screen. No
   device, network or real clock.
 - Every parser of outside input has a fuzz target: game file names, saved settings (`frontend.txt`), the library index
-  (`.library`), save states, lists of box art, what `rg-wifi` says, and our handling of what the archive library returns. An input that crashed one becomes a permanent
+  (`.library`), save states, lists of box art, what `rg-wifi`, `rg-bluetooth`, `rg-about` and the kernel's list of radios say, and our handling of what the archive library returns. An input that crashed one becomes a permanent
   seed. Run `ci/fuzz-all.sh` after changing a parser. Never schedule fuzzing.
 - `test.py` runs the built program on this computer, on a made-up games drive, by pressing buttons. Its games run in
   `examples/test-emulator.rs`, which stands in for every real emulator.
@@ -92,7 +93,8 @@ over a connection whose certificate is not checked: treat it as hostile.
 - "Could not read" is not "empty". Never replace settings, history or saves that failed to load.
 - Nothing is written outside its own folder, whatever names an archive contains.
 - Each game runs as a separate program, so that a crash or a freeze there returns to the menus with the saves intact.
-- The distribution keeps the clock right; the menus never set it. It can still be wrong if it was never set or its
+- `rg-clock` keeps the clock right over Wi-Fi, unless the user sets it by hand in the menus. The system has the time of
+  Greenwich, and only the menus know the user's time zone (`zone`). The clock can still be wrong if it was never set or its
   battery ran out, so numbers decide the order of saves, not dates.
 - Code that uses the drive handles it being away.
 

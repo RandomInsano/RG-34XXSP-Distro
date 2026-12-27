@@ -75,14 +75,6 @@ impl Plays {
         }
         plays
     }
-
-    /// The unpacked games, those that go first at the front. New ones were played by nobody: they go last of those
-    /// played once.
-    pub(crate) fn in_order(&self, unpacked: &UnpackedGames) -> Vec<GameId> {
-        let mut order = candidates(self, unpacked);
-        order.sort_by_key(|game| game.played == Played::Often);
-        order.into_iter().map(|game| game.game.clone()).collect()
-    }
 }
 
 struct Candidate<'a> {
@@ -157,7 +149,7 @@ impl Need<'_> {
         };
         let mut left = candidates(self.plays, self.unpacked);
         let mut still_over = over;
-        let for_once = self.plays.share_for_once.unwrap_or(self.space.limit / 4);
+        let for_once = self.for_once();
         while still_over > 0
             && let Some(place) = next_to_go(&left, for_once, &self.keep)
         {
@@ -174,6 +166,22 @@ impl Need<'_> {
         }
         plan.fits = still_over == 0;
         plan
+    }
+
+    /// Every game that may go, in the order they would.
+    pub(crate) fn order(&self) -> Vec<GameId> {
+        let mut left = candidates(self.plays, self.unpacked);
+        let for_once = self.for_once();
+        let mut order = Vec::new();
+        while let Some(place) = next_to_go(&left, for_once, &self.keep) {
+            order.push(left.remove(place).game.clone());
+        }
+        order
+    }
+
+    /// Games played once go first while they take more than this.
+    fn for_once(&self) -> u64 {
+        self.plays.share_for_once.unwrap_or(self.space.limit / 4)
     }
 
     fn over(&self) -> u64 {
@@ -293,19 +301,10 @@ mod tests {
         let plan = need.plan();
         assert_eq!((names(&plan).len(), plan.discs.len()), (2, 1));
         assert!(plan.fits);
+        assert_eq!(need.order(), plan.games);
         need.own.clear();
         assert!(!need.plan().fits);
         need.returned = 100 * MB;
         assert!(need.plan().fits, "another version takes its place");
-    }
-
-    #[test]
-    fn favourites_are_last_in_order() {
-        let plays = Plays::from_text(PLAYS);
-        let order = plays.in_order(&unpacked());
-        assert_eq!(
-            order.iter().map(GameId::as_str).collect::<Vec<_>>(),
-            ["gb/C", "gb/B", "gb/A"]
-        );
     }
 }

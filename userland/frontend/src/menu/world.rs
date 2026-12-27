@@ -5,18 +5,22 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::sync::Arc;
 
+use super::bluetooth::Bluetooth;
 use super::last_best::LastBest;
 use super::listing::{LastListing, Listing, Question};
 use super::request::{Check, Contents, DriveState, JobId, Order, Request, Storage, Trouble};
 use super::unpacking::Job;
 use super::view::{CopyView, Tile};
 use super::wifi::Wifi;
+use crate::about::Facts;
+use crate::bluetooth::Address;
 use crate::consoles::{CONSOLES, Console, Emulator};
 use crate::copies::Finding;
 use crate::library::{Game, GameId, Initial, Library, Source, Version};
 use crate::limits::DISC_MAX_NUMBER;
 use crate::power::Off;
 use crate::saves::{SaveState, Saves};
+use crate::seats::{Player, Seats};
 use crate::settings::preferences::Preferences;
 use crate::settings::{History, Settings, Topic};
 
@@ -90,11 +94,20 @@ pub(crate) struct World {
     pub(crate) notice: Option<Notice>,
     pub(crate) drive: DriveState,
     pub(crate) battery: Option<u8>,
+    /// How strong the Wi-Fi network in use is, from 1 to 4.
+    pub(crate) signal: Option<u8>,
+    /// How bright the screen is, from 1 to 10, if that can be set.
+    pub(crate) light: Option<u8>,
+    /// What there is to know about the handheld, once it was asked.
+    pub(crate) facts: Facts,
     /// Seconds since 1970, by the handheld's clock.
     pub(crate) now: u64,
     pub(crate) requests: Vec<Request>,
     pub(crate) off: Option<Off>,
     pub(crate) wifi: Wifi,
+    pub(crate) bluetooth: Bluetooth,
+    /// Which controller belongs to whom.
+    pub(crate) seats: Seats,
     /// The consoles with a list of known copies.
     pub(crate) lists: HashSet<String>,
     /// The one that is looked up now, and how much of it was read, in percent.
@@ -134,6 +147,29 @@ impl World {
         self.are_settings_known = settings.is_some();
         self.settings = settings.unwrap_or_default();
         self.preferences = Preferences::from_settings(&self.settings);
+        let kept = self.settings.all(Topic::Player);
+        let kept =
+            kept.filter_map(|(id, player)| Some((Address::parse(id)?, Player::named(player)?)));
+        self.seats.remember(kept);
+        self.requests.push(Request::SetSeats(self.seats.clone()));
+    }
+
+    /// Controllers got other players.
+    pub(crate) fn seats_seen(&mut self, seats: Seats) {
+        self.settings.clear(Topic::Player);
+        for (address, player) in seats.kept() {
+            let number = player.number().to_string();
+            self.settings
+                .set(Topic::Player, &address.to_string(), &number);
+        }
+        self.seats = seats;
+    }
+
+    pub(crate) fn change_seats(&mut self, change: impl FnOnce(&mut Seats)) {
+        let mut seats = self.seats.clone();
+        change(&mut seats);
+        self.requests.push(Request::SetSeats(seats.clone()));
+        self.seats_seen(seats);
     }
 
     pub(crate) fn game(&self, id: &GameId) -> Option<&Game> {
@@ -348,6 +384,16 @@ impl World {
         self.settings.set(Topic::Disc, game.as_str(), &disc);
     }
 
+    /// The time where the user is.
+    pub(crate) fn local(&self) -> u64 {
+        self.preferences.zone.local(self.now)
+    }
+
+    /// When a save was made.
+    pub(crate) fn when(&self, save: &SaveState) -> String {
+        save.name.when(self.now, self.preferences.zone)
+    }
+
     /// Forgets what was said about a game.
     pub(crate) fn dismiss(&mut self, game: &GameId) {
         if self.notice.as_ref().map(Notice::game) == Some(game) {
@@ -390,6 +436,8 @@ impl World {
         let wishes = self.wifi.take_wishes().into_iter();
         let wishes = wishes.map(|(number, wish)| Request::Wifi(number, wish));
         self.requests.extend(wishes);
+        let wishes = self.bluetooth.take_wishes().into_iter();
+        self.requests.extend(wishes.map(Request::Bluetooth));
         self.requests.extend(self.off.take().map(Request::Off));
         std::mem::take(&mut self.requests)
     }

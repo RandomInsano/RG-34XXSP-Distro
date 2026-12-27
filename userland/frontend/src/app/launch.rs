@@ -2,20 +2,20 @@
 
 use std::path::Path;
 use std::process::{Command, ExitStatus};
-use std::time::Duration;
 
 use super::{Display, Ending};
 use crate::consoles::Program;
 use crate::library::unpacked::launch_file;
+use crate::menu::Menus;
 use crate::menu::request::{Order, Trouble};
 use crate::player::session::{Failure, Left, Session};
 use crate::setup::Setup;
 
-/// Plays a game until the user leaves it. Its screen rests after this long, when it is paused.
+/// Plays a game until the user leaves it. What else it has to know comes from the menus.
 pub(super) fn play(
     setup: &Setup,
     order: &Order,
-    rest_after: Duration,
+    menus: &Menus,
     display: &mut dyn Display,
 ) -> Result<Left, Trouble> {
     let Order {
@@ -27,7 +27,7 @@ pub(super) fn play(
     } = order;
     let file = launch_file(&setup.drive, (game, console), source, *disc);
     let file = file.ok_or(Trouble::NotAccepted)?;
-    let ending = display.run(command(setup, order, rest_after, &file));
+    let ending = display.run(command(setup, order, menus, &file));
     match ending {
         Ok(Ending::ByItself(status)) => result(setup, order, status),
         #[cfg(any(target_os = "linux", test))]
@@ -39,7 +39,7 @@ pub(super) fn play(
     }
 }
 
-fn command(setup: &Setup, order: &Order, rest_after: Duration, file: &Path) -> Command {
+fn command(setup: &Setup, order: &Order, menus: &Menus, file: &Path) -> Command {
     let session = Session {
         emulator: order.emulator.id.to_owned(),
         file: file.to_owned(),
@@ -49,7 +49,9 @@ fn command(setup: &Setup, order: &Order, rest_after: Duration, file: &Path) -> C
         state: order.state.clone(),
         disc: order.disc,
         shape: order.console.shape_in_thousandths(),
-        rest_after,
+        patience: menus.patience(),
+        zone: menus.zone(),
+        players: menus.players(),
     };
     // Not this program's own file: on the handheld that is the loader, which needs to be told more.
     let mut command = Command::new(setup.root.join("frontend"));

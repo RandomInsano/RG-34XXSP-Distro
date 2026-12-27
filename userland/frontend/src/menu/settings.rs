@@ -1,24 +1,35 @@
 //! The settings.
 
 use super::Screen;
+use super::about::AboutPage;
+use super::bluetooth::BluetoothPage;
+use super::clock::ClockPage;
 use super::console::language_names;
 use super::languages::LanguagesPage;
-use super::make_room::{Purpose, RoomPage, SHARES, set_share};
+use super::make_room::space_text;
 use super::page::{Cursor, Page, Pressed, Step, hints};
+use super::request::Request;
+use super::sizes::SizesPage;
 use super::view::{Body, ListRow, Row, RowsView};
 use super::wifi::WifiPage;
 use super::world::World;
+use crate::date::{clock_text, date};
 use crate::key::Key;
-use crate::settings::preferences::{PreferredRevision, Region, RestAfter};
-use crate::text;
+use crate::levels::{Dial, HIGHEST, Turn};
+use crate::settings::preferences::{Preferences, PreferredRevision, RESTS, Region, SLEEPS};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Setting {
     Wifi,
+    Bluetooth,
     Covers,
+    Light,
     Rest,
+    Sleep,
+    Clock,
     Languages,
     Space,
+    About,
     Region,
     Revision,
     Asks,
@@ -27,12 +38,17 @@ enum Setting {
     Problems,
 }
 
-const SETTINGS: [(Setting, &str, &str); 11] = [
+const SETTINGS: [(Setting, &str, &str); 16] = [
     (Setting::Wifi, "System", "Wi-Fi"),
+    (Setting::Bluetooth, "", "Bluetooth"),
     (Setting::Covers, "", "Download box art over Wi-Fi"),
+    (Setting::Light, "", "Brightness"),
     (Setting::Rest, "", "Rest the screen after"),
+    (Setting::Sleep, "", "Sleep after"),
+    (Setting::Clock, "", "Date and time"),
     (Setting::Languages, "", "Languages I read"),
     (Setting::Space, "", "Space for unpacked games"),
+    (Setting::About, "", "System information"),
     (Setting::Region, "Version settings", "Preferred region"),
     (Setting::Revision, "", "Preferred revision"),
     (Setting::Asks, "", "Ask which version"),
@@ -46,31 +62,36 @@ pub(crate) struct SettingsPage {
     cursor: Cursor,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Direction {
-    Next,
-    Previous,
-}
+const REVISIONS: [PreferredRevision; 2] = [PreferredRevision::Newest, PreferredRevision::Original];
 
 impl SettingsPage {
+    /// The radio for Bluetooth takes a second to start, so it does that now.
+    pub(crate) fn new(world: &mut World) -> Self {
+        world.bluetooth.prepare();
+        Self::default()
+    }
+
     pub(crate) fn press(&mut self, key: Key, world: &mut World) -> Step {
-        let direction = match self.cursor.press(key, SETTINGS.len()) {
-            Pressed::Back => return Step::Back,
-            Pressed::Chosen(_) | Pressed::Other(Key::Right) => Direction::Next,
-            Pressed::Other(Key::Left) => Direction::Previous,
+        let turn = match self.cursor.press(key, SETTINGS.len()) {
+            Pressed::Back => {
+                world.bluetooth.finish();
+                return Step::Back;
+            }
+            Pressed::Chosen(_) | Pressed::Other(Key::Right) => Turn::Up,
+            Pressed::Other(Key::Left) => Turn::Down,
             Pressed::Moved | Pressed::Other(_) => return Step::Stay,
         };
-        match SETTINGS.get(self.cursor.within(SETTINGS.len())) {
-            Some((Setting::Languages, ..)) if key == Key::A => {
-                Step::open(Screen::Languages(LanguagesPage::new(world)))
+        let setting = SETTINGS.get(self.cursor.within(SETTINGS.len()));
+        let screen = setting.and_then(|(setting, ..)| screen(*setting));
+        match (setting, screen) {
+            (_, Some(screen)) if key == Key::A => Step::open(screen(world)),
+            (None, _) | (_, Some(_)) => Step::Stay,
+            (Some((Setting::Light, ..)), _) => {
+                change_light(world, key);
+                Step::Stay
             }
-            Some((Setting::Wifi, ..)) if key == Key::A => {
-                Step::open(Screen::Wifi(WifiPage::new(world)))
-            }
-            Some((Setting::Languages | Setting::Wifi, ..)) | None => Step::Stay,
-            Some((Setting::Space, ..)) => change_space(world, direction),
-            Some((setting, ..)) => {
-                change(*setting, direction, world);
+            (Some((setting, ..)), _) => {
+                change(*setting, turn, world);
                 Step::Stay
             }
         }
@@ -83,13 +104,15 @@ impl SettingsPage {
             ..ListRow::default()
         };
         let focus = self.cursor.within(SETTINGS.len());
-        let effect = match SETTINGS.get(focus) {
-            Some((Setting::Languages | Setting::Wifi, ..)) => "Open",
+        let setting = SETTINGS.get(focus).map(|(setting, ..)| *setting);
+        let effect = match setting {
+            Some(Setting::Wifi | Setting::Bluetooth | Setting::Space | Setting::About) => "Open",
             Some(_) | None => "Change",
         };
+        let aside = "MENU + volume, any time".to_owned();
         Page {
             title: "Settings".to_owned(),
-            aside: None,
+            aside: (setting == Some(Setting::Light)).then_some(aside),
             body: Body::Rows(RowsView {
                 rows: SETTINGS.iter().map(row).collect(),
                 focus,
@@ -100,90 +123,174 @@ impl SettingsPage {
     }
 }
 
-fn value(setting: Setting, world: &World) -> String {
-    let preferences = &world.preferences;
-    let is_on = match setting {
-        Setting::Wifi => return world.wifi.summary(),
-        Setting::Languages => return language_names(&preferences.languages, ", "),
-        Setting::Space => {
-            let space = world.storage.space;
-            let limit = text::size(space.limit);
-            return format!("{limit}, 1/{} of the card", space.share);
-        }
-        Setting::Rest => return preferences.rest_after.text(),
-        Setting::Region => return preferences.region.name().to_owned(),
-        Setting::Revision => {
-            return match preferences.revision {
-                PreferredRevision::Newest => "Newest",
-                PreferredRevision::Original => "Original",
-            }
-            .to_owned();
-        }
+/// The screen that a setting has for itself.
+fn screen(setting: Setting) -> Option<fn(&mut World) -> Screen> {
+    Some(match setting {
+        Setting::Wifi => |world| Screen::Wifi(WifiPage::new(world)),
+        Setting::Bluetooth => |world| Screen::Bluetooth(BluetoothPage::new(world)),
+        Setting::Space => |world| Screen::Sizes(SizesPage::new(world)),
+        Setting::Languages => |world| Screen::Languages(LanguagesPage::new(world)),
+        Setting::Clock => |_| Screen::Clock(ClockPage::default()),
+        Setting::About => |world| Screen::About(AboutPage::new(world)),
+        Setting::Covers
+        | Setting::Light
+        | Setting::Rest
+        | Setting::Sleep
+        | Setting::Region
+        | Setting::Revision
+        | Setting::Asks
+        | Setting::Translations
+        | Setting::Modified
+        | Setting::Problems => return None,
+    })
+}
+
+/// Whether something is on that is either on or off.
+const fn is_on(setting: Setting, preferences: &Preferences) -> Option<bool> {
+    Some(match setting {
         Setting::Covers => preferences.downloads_covers,
         Setting::Asks => preferences.asks_for_version,
         Setting::Translations => preferences.shows.translations,
         Setting::Modified => preferences.shows.modified,
         Setting::Problems => preferences.shows.problems,
-    };
-    if is_on { "On" } else { "Off" }.to_owned()
+        Setting::Wifi
+        | Setting::Bluetooth
+        | Setting::Light
+        | Setting::Rest
+        | Setting::Sleep
+        | Setting::Clock
+        | Setting::Languages
+        | Setting::Space
+        | Setting::About
+        | Setting::Region
+        | Setting::Revision => return None,
+    })
 }
 
-fn change(setting: Setting, direction: Direction, world: &mut World) {
+fn value(setting: Setting, world: &World) -> String {
+    let preferences = &world.preferences;
+    if let Some(is_on) = is_on(setting, preferences) {
+        return if is_on { "On" } else { "Off" }.to_owned();
+    }
+    let now = world.local();
+    match setting {
+        Setting::Wifi => world.wifi.summary(),
+        Setting::Bluetooth => world.bluetooth.summary(),
+        Setting::Languages => language_names(&preferences.languages, ", "),
+        Setting::Space => {
+            let share = world.storage.space.share;
+            let limit = space_text(world, share);
+            format!("{limit}, 1/{share} of the card")
+        }
+        Setting::Light => {
+            let percent = world.light.map(|level| level.saturating_mul(10));
+            percent.map_or_else(String::new, |percent| format!("{percent}%"))
+        }
+        Setting::Rest => preferences.rest_after.text(),
+        Setting::Sleep => preferences.sleep_after.text(),
+        Setting::Clock => format!("{}, {}", date(now, now), clock_text(now)),
+        Setting::Region => preferences.region.name().to_owned(),
+        Setting::Revision => preferences.revision.name().to_owned(),
+        Setting::About
+        | Setting::Covers
+        | Setting::Asks
+        | Setting::Translations
+        | Setting::Modified
+        | Setting::Problems => String::new(),
+    }
+}
+
+fn change(setting: Setting, turn: Turn, world: &mut World) {
     world.prefer(|preferences| {
-        let is_on = match setting {
-            Setting::Wifi | Setting::Languages | Setting::Space => return,
-            Setting::Rest => {
-                preferences.rest_after = next(&RestAfter::ALL, &preferences.rest_after, direction);
-                return;
-            }
-            Setting::Region => {
-                preferences.region = next(&Region::ALL, &preferences.region, direction);
-                return;
-            }
-            Setting::Revision => {
-                preferences.revision = match preferences.revision {
-                    PreferredRevision::Newest => PreferredRevision::Original,
-                    PreferredRevision::Original => PreferredRevision::Newest,
-                };
-                return;
-            }
+        let shows = &mut preferences.shows;
+        let switch = match setting {
             Setting::Covers => &mut preferences.downloads_covers,
             Setting::Asks => &mut preferences.asks_for_version,
-            Setting::Translations => &mut preferences.shows.translations,
-            Setting::Modified => &mut preferences.shows.modified,
-            Setting::Problems => &mut preferences.shows.problems,
+            Setting::Translations => &mut shows.translations,
+            Setting::Modified => &mut shows.modified,
+            Setting::Problems => &mut shows.problems,
+            Setting::Rest => return turn_to_next(&RESTS, &mut preferences.rest_after, turn),
+            Setting::Sleep => return turn_to_next(&SLEEPS, &mut preferences.sleep_after, turn),
+            Setting::Region => return turn_to_next(&Region::ALL, &mut preferences.region, turn),
+            Setting::Revision => {
+                return turn_to_next(&REVISIONS, &mut preferences.revision, turn);
+            }
+            Setting::Wifi
+            | Setting::Bluetooth
+            | Setting::Languages
+            | Setting::Space
+            | Setting::Light
+            | Setting::Clock
+            | Setting::About => return,
         };
-        *is_on = !*is_on;
+        *switch = !*switch;
     });
 }
 
-/// Less space can mean that games go, so that is asked first.
-fn change_space(world: &mut World, direction: Direction) -> Step {
-    let now = world.storage.space.share;
-    let share = next(&SHARES, &now, direction);
-    let purpose = Purpose::Shrink(share);
-    let plan = purpose.plan(world);
-    if share > now && !(plan.fits && plan.games.is_empty()) {
-        return Step::open(Screen::Room(RoomPage::new(purpose)));
+/// Only A leads from the brightest to the darkest, as holding a direction would never stop there.
+fn change_light(world: &mut World, key: Key) {
+    let Some(now) = world.light else { return };
+    let level = if key == Key::A && now >= HIGHEST {
+        1
+    } else if key == Key::Left {
+        Dial::Light.turned(now, Turn::Down)
+    } else {
+        Dial::Light.turned(now, Turn::Up)
+    };
+    if level != now {
+        world.light = Some(level);
+        world.requests.push(Request::SetLight(level));
     }
-    set_share(world, share);
-    Step::Stay
+}
+
+fn turn_to_next<Choice: Copy + PartialEq>(choices: &[Choice], now: &mut Choice, turn: Turn) {
+    *now = next(choices, now, turn);
 }
 
 /// The choice after this one, or before it. After the last comes the first.
-fn next<Choice: Copy + PartialEq>(
-    choices: &[Choice],
-    now: &Choice,
-    direction: Direction,
-) -> Choice {
+fn next<Choice: Copy + PartialEq>(choices: &[Choice], now: &Choice, turn: Turn) -> Choice {
     let place = choices.iter().position(|choice| choice == now);
     let place = place.unwrap_or_default();
-    let next = match direction {
-        Direction::Next => choices.get(place.saturating_add(1)).or(choices.first()),
-        Direction::Previous => {
+    let next = match turn {
+        Turn::Up => choices.get(place.saturating_add(1)).or(choices.first()),
+        Turn::Down => {
             let before = place.checked_sub(1).and_then(|place| choices.get(place));
             before.or(choices.last())
         }
     };
     next.copied().unwrap_or(*now)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::request::Event;
+    use super::super::try_out::TryOut;
+
+    #[test]
+    fn brightness_ends_at_both_ends_unless_a_leads_around() {
+        let mut menus = TryOut::new(1000, &[]);
+        menus.at_setting("Brightness").press("RIGHT");
+        assert!(menus.asked().is_empty());
+        menus.menus.handle(Event::Light(Some(9)));
+        menus.shows(&[
+            "> Brightness | 90%",
+            "Settings | MENU + volume, any time",
+            "[A Change, ",
+        ]);
+        assert_eq!(menus.press("RIGHT").asked(), ["light 10"]);
+        assert!(menus.press("RIGHT").asked().is_empty());
+        assert_eq!(menus.press("A").asked(), ["light 1"]);
+        assert!(menus.press("LEFT").asked().is_empty());
+    }
+
+    #[test]
+    fn the_screen_and_the_handheld_rest_when_the_user_wants() {
+        let mut menus = TryOut::new(1000, &[]);
+        menus.at_setting("Rest the screen after").press("LEFT");
+        menus.shows(&["> Rest the screen after | 1 minute"]);
+        menus.press("DOWN LEFT LEFT");
+        menus.shows(&["> Sleep after | Never"]);
+        let patience = menus.menus.patience();
+        assert_eq!((patience.rest.as_secs(), patience.sleep.as_secs()), (60, 0));
+    }
 }

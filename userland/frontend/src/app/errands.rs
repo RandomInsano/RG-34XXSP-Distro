@@ -1,10 +1,12 @@
 //! Everything that touches the games drive for the menus, on a thread of its own, one thing after the other. Unpacking
-//! and looking for games take long, so they have threads too.
+//! and looking for games take long, so they have threads too. Games are unpacked one after the other: the card and the
+//! archive library are no faster with two, and the first one is ready sooner.
 
-use std::collections::HashMap;
+use std::collections::VecDeque;
 use std::fs;
 use std::io;
 use std::path::Path;
+use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex, PoisonError};
@@ -12,9 +14,10 @@ use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
 use super::Message;
-use super::covers::{self, Search};
+use super::covers::{self, Search, Turn};
 use super::storage_tool::StorageTool;
 use super::unpack::unpack;
+use crate::about::read_facts;
 use crate::consoles::CONSOLES;
 use crate::drive::Drive;
 use crate::files;
@@ -27,7 +30,7 @@ use crate::menu::request::{Contents, Event, JobId, Request, Storage, Task, Troub
 use crate::menu::room::Plays;
 use crate::saves::{self, SaveState};
 use crate::settings::Settings;
-use crate::settings::preferences::Preferences;
+use crate::settings::preferences::{ClockSetter, Preferences};
 use crate::setup::{Fetching, Setup};
 
 /// A drive that takes longer to write a few settings no longer works.
@@ -50,6 +53,8 @@ pub(super) enum Errand {
     LookAtSaves,
     /// These games on the screen lack their box art.
     LackCovers(Vec<GameId>),
+    /// This has been unpacked, or has failed.
+    Unpacked(JobId),
     /// Say when everything before this is done.
     Report(Sender<()>),
 }
@@ -78,7 +83,8 @@ impl Errands {
             library: Arc::default(),
             messages,
             errands: errands.clone(),
-            jobs: HashMap::new(),
+            running: None,
+            waiting: VecDeque::new(),
             scanning: Arc::default(),
         };
         thread::spawn(move || keeper.run(&received));
@@ -106,6 +112,7 @@ impl Errands {
 
 /// Something that is being unpacked.
 struct Running {
+    job: JobId,
     stop: Arc<AtomicBool>,
     thread: JoinHandle<()>,
 }
@@ -126,9 +133,30 @@ struct Keeper {
     messages: Sender<Message>,
     /// For what other threads find out.
     errands: Sender<(Errand, Ticket)>,
-    jobs: HashMap<u32, Running>,
+    running: Option<Running>,
+    /// What is unpacked after that, in this order.
+    waiting: VecDeque<(Task, Ticket)>,
     /// Held by the thread that looks for games: only one at a time writes the index.
     scanning: Arc<Mutex<()>>,
+}
+
+const fn way_to_set(preferences: &Preferences) -> &'static str {
+    match preferences.clock {
+        ClockSetter::Wifi => "auto",
+        ClockSetter::Hand => "hand",
+    }
+}
+
+/// Runs a program of the distribution, and gives what it says. Nothing, if it does not work.
+fn run(tool: &Path, arguments: &[&str]) -> String {
+    let mut command = Command::new(tool);
+    match command.args(arguments).stdin(Stdio::null()).output() {
+        Ok(output) => String::from_utf8_lossy(&output.stdout).into_owned(),
+        Err(error) => {
+            eprintln!("rg-front: {}: {error}", tool.display());
+            String::new()
+        }
+    }
 }
 
 fn say(result: io::Result<()>, what: &str) {
@@ -152,6 +180,11 @@ impl Keeper {
                 Errand::LookAtSaves => {
                     self.tell(Event::Saves(saves::look(&self.drive)));
                     self.look_for_covers(ticket);
+                }
+                Errand::Unpacked(job) => {
+                    // One that was stopped is no longer the one that runs.
+                    self.running.take_if(|running| running.job == job);
+                    self.unpack_next();
                 }
                 Errand::Report(done) => {
                     self.covers = None;
@@ -181,6 +214,10 @@ impl Keeper {
             eprintln!("rg-front: the settings cannot be read: {error}");
         }
         self.preferences = settings.as_ref().ok().map(Preferences::from_settings);
+        if let Some(preferences) = &self.preferences {
+            // The system may be another than the last time: the drive knows what the user wants.
+            self.set_up_clock(way_to_set(preferences));
+        }
         self.tell(Event::Settings(settings.ok()));
         let found = remembered(&self.drive).unwrap_or_default();
         self.show(found, ticket.clone());
@@ -214,7 +251,7 @@ impl Keeper {
         let wanted = preferences.filter(|_| self.setup.fetching != Fetching::Never);
         self.covers = wanted.map(|preferences| {
             let wanted = (self.library.clone(), preferences);
-            let seen = self.lacking.clone();
+            let seen = (self.lacking.clone(), self.turn_for_covers());
             covers::start(&self.setup, wanted, self.messages.clone(), seen, ticket)
         });
     }
@@ -222,9 +259,20 @@ impl Keeper {
     fn take_preferences(&mut self, settings: &str, ticket: Ticket) {
         let preferences = Preferences::from_settings(&Settings::parse(settings));
         let before = self.preferences.replace(preferences.clone());
+        let is_same_clock = before
+            .as_ref()
+            .is_some_and(|before| before.clock == preferences.clock);
+        if !is_same_clock {
+            self.set_up_clock(way_to_set(&preferences));
+        }
         if before.is_none_or(|before| before.downloads_covers != preferences.downloads_covers) {
             self.look_for_covers(ticket);
         }
+    }
+
+    /// Tells `rg-clock` what to do. See its first lines.
+    fn set_up_clock(&self, what: &str) {
+        run(&self.setup.clock_tool, &[what]);
     }
 
     fn show(&mut self, found: Vec<FoundFile>, ticket: Ticket) {
@@ -258,8 +306,8 @@ impl Keeper {
                 disc: Some(disc),
             } => say(self.remove_disc(&game, disc), "cannot remove a disc"),
             Request::SetShare(share) => self.tool.set_share(share),
-            // Another thread's.
-            Request::Wifi(..) => {}
+            Request::KeepClock => self.set_up_clock("keep"),
+            Request::LookAtHandheld => self.look_at_handheld(),
             Request::LookAtStorage(number) => {
                 self.tell(Event::Storage(Box::new(self.storage(number))));
             }
@@ -271,15 +319,50 @@ impl Keeper {
                 say(delete_save(&path), "cannot delete a save");
                 self.tell(Event::Saves(saves::look(&self.drive)));
             }
-            Request::Play(_) | Request::Off(_) => {}
+            // Done elsewhere.
+            Request::Wifi(..)
+            | Request::Bluetooth(_)
+            | Request::SetSeats(_)
+            | Request::SetClock(_)
+            | Request::SetLight(_)
+            | Request::Play(_)
+            | Request::Off(_) => {}
         }
     }
 
+    fn look_at_handheld(&self) {
+        let said = run(&self.setup.about_tool, &[]);
+        self.tell(Event::Facts(read_facts(&said)));
+    }
+
     fn unpack(&mut self, task: Task, ticket: Ticket) {
-        self.jobs.retain(|_, job| !job.thread.is_finished());
         if let Err(trouble) = self.tool.make_room(task.bytes, &task.keep) {
             return self.tell(Event::JobEnded(task.job, Err(trouble)));
         }
+        self.waiting.push_back((task, ticket));
+        self.unpack_next();
+    }
+
+    /// Unpacks what has waited longest, unless something is being unpacked. The search for box art waits meanwhile, as it
+    /// uses the card and the processor too.
+    fn unpack_next(&mut self) {
+        if self.running.is_none() {
+            let next = self.waiting.pop_front();
+            self.running = next.map(|(task, ticket)| self.start(task, ticket));
+        }
+        if let Some(search) = &self.covers {
+            search.take_turns(self.turn_for_covers());
+        }
+    }
+
+    const fn turn_for_covers(&self) -> Turn {
+        match self.running {
+            Some(_) => Turn::Waits,
+            None => Turn::Goes,
+        }
+    }
+
+    fn start(&self, task: Task, ticket: Ticket) -> Running {
         let stop = Arc::new(AtomicBool::new(false));
         let (drive, messages) = (self.drive.clone(), self.messages.clone());
         let (job, is_timed, stopped) = (task.job, self.is_timed, stop.clone());
@@ -303,16 +386,18 @@ impl Keeper {
             }
             let result = result.map(|()| Unpacking(took));
             let _ = messages.send(Message::Event(Event::JobEnded(job, result)));
-            drop(ticket);
+            let _ = errands.send((Errand::Unpacked(job), ticket));
         });
-        self.jobs.insert(job.0, Running { stop, thread });
+        Running { job, stop, thread }
     }
 
     /// Waits until it has stopped: what it had written takes room until then.
     fn stop(&mut self, job: JobId) {
-        if let Some(running) = self.jobs.remove(&job.0) {
+        self.waiting.retain(|(task, _)| task.job != job);
+        if let Some(running) = self.running.take_if(|running| running.job == job) {
             running.stop.store(true, Ordering::Relaxed);
             let _ = running.thread.join();
+            self.unpack_next();
         }
     }
 

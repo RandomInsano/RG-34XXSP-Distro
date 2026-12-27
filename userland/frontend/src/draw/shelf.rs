@@ -88,6 +88,7 @@ fn wanted(view: &View) -> Vec<Art> {
         | Body::Search(_)
         | Body::Networks(_)
         | Body::Typing(_)
+        | Body::Facts(_)
         | Body::Text(_) => Vec::new(),
     }
 }

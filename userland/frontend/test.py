@@ -134,6 +134,63 @@ esac
     os.chmod(TOP + "/rg-wifi", 0o755)
 
 
+HEADPHONES, SPEAKER, PAD, SECOND_PAD, SILENT = [f"00:AA:01:01:00:{place:02}" for place in range(1, 6)]
+
+
+def make_bluetooth_tool():
+    """rg-bluetooth with pretend devices, one of which never answers. Its state is a file while anything is paired."""
+    devices = [(HEADPHONES, "headphones", 80, "Cloud Nine"), (SPEAKER, "speaker", "-", "Kitchen speaker"), (PAD, "controller", 45, "Pad 8"),
+               (SECOND_PAD, "controller", "-", "Second pad with a very long name that does not fit into one row"), (SILENT, "headphones", "-", "Neighbour")]
+    for address, kind, battery, name in devices:
+        write(f"{TOP}/bluetooth/all/{address}", f"{kind} STAGE {battery} {name.encode().hex()}\n".encode())
+    for folder in "saved", "now":
+        os.makedirs(f"{TOP}/bluetooth/{folder}")
+    script = f"""#!/bin/sh
+cd '{TOP}/bluetooth'
+[ "$1" = state ] || echo "$*" >> asked
+say() {{
+    echo "radio $1"
+    [ ! -e looking ] || echo looking
+    for address in $(ls all); do
+        stage=
+        [ ! -e found ] || stage=new
+        [ ! -e "saved/$address" ] || stage=saved
+        [ ! -e "now/$address" ] || stage=connected
+        [ ! "$stage" = connected ] || ! grep -q headphones "all/$address" || echo "volume 6"
+        [ -z "$stage" ] || echo "device $address $(sed "s/STAGE/$stage/" "all/$address")"
+    done
+}}
+code=0
+case $1 in
+on) rm -f off ;;
+off) touch off; rm -f now/* looking found ;;
+look) touch looking found ;;
+leave|still) rm -f looking found ;;
+pair|connect)
+    rm -f looking
+    if [ "$2" = {SILENT} ]; then echo "no answer" >&2; code=1; else touch "saved/$2" "now/$2"; fi ;;
+disconnect) rm -f "now/$2" ;;
+forget) rm -f "now/$2" "saved/$2" ;;
+esac
+if [ -e off ]; then rm -f state; [ "$1" != state ] || say off
+elif [ -z "$(ls saved)" ] && [ ! -e looking ]; then rm -f state; [ "$1" != state ] || say idle
+else say on > new; mv new state; [ "$1" != state ] || cat state
+fi
+exit $code
+"""
+    write(TOP + "/rg-bluetooth", script.encode())
+    os.chmod(TOP + "/rg-bluetooth", 0o755)
+
+
+def make_system_tools():
+    """rg-clock, which only writes down what it is asked, and rg-about."""
+    facts = ["model Anbernic RG34XX SP", "processor Allwinner H700", "memory 2036000", "memory-kind LPDDR4", "screen 1 (NV3052C)",
+             "card 127865454592", "free 41200000000", "chip 5c234f18b2607e93", "system rg34xxsp-linux", "linux 7.4.0-rg34xxsp"]
+    for name, script in ("rg-clock", f"echo \"$*\" >> '{TOP}/clock'"), ("rg-about", "cat <<END\n" + "\n".join(facts) + "\nEND"):
+        write(f"{TOP}/{name}", f"#!/bin/sh\n{script}\n".encode())
+        os.chmod(f"{TOP}/{name}", 0o755)
+
+
 def build():
     """The built program, in a folder like the one on the handheld."""
     command = ["cargo", "build", "--profile", "quick", "--locked", "--quiet", "--bins", "--example", "test-emulator"]
@@ -169,7 +226,9 @@ exec cat '{web}'"${{address##*/}}" 2>/dev/null
 def start(script, battery=72, **more):
     """Buttons by their names; other commands as `wait=500` or `hold=UP=500`."""
     commands = [word.replace("=", " ") if "=" in word or word == "settle" else f"key {word}" for word in script.split()]
-    environment = dict(os.environ, RG_GAMES=GAMES, RG_ROOT=ROOT, RG_SHOTS=SHOTS, RG_CACHE=TOP + "/rg-cache", RG_WIFI=TOP + "/rg-wifi", RG_LISTS=TOP + "/lists",
+    environment = dict(os.environ, RG_GAMES=GAMES, RG_ROOT=ROOT, RG_SHOTS=SHOTS, RG_CACHE=TOP + "/rg-cache", RG_WIFI=TOP + "/rg-wifi",
+                       RG_BLUETOOTH=TOP + "/rg-bluetooth", RG_BLUETOOTH_STATE=TOP + "/bluetooth/state", RG_LISTS=TOP + "/lists",
+                       RG_CLOCK=TOP + "/rg-clock", RG_ABOUT=TOP + "/rg-about",
                        RG_BATTERY=str(battery), RG_NOW=str(NOW), TZ="UTC", **more)
     process = subprocess.Popen([ROOT + "/frontend"], stdin=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=environment)
     process.stdin.write("\n".join(commands) + "\n")
@@ -228,7 +287,7 @@ def names():
 
 def looking_around():
     check("starts and stops", run("shot=01-home DOWN shot=02-home-down X shot=03-storage-empty B Y shot=04-settings "
-                                  "DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN shot=05-settings-end"))
+                                  + "DOWN " * 14 + "shot=05-settings-end"))
     library = read("/roms/.library")
     is_right = library.startswith("library 1\n") and "Test Card (U) (V1.1) [!].gb" in library
     check("the library is remembered", is_right and "read me" not in library and "._" not in library, library[:400])
@@ -321,13 +380,32 @@ def left_alone():
         "POWER wait=1000 shot=142-still-resting DOWN shot=133-only-awake" + 10 * minute + " shot=134-after-sleep")
     run("wait=60000 wait=60000 shot=135-resting-battery-low", battery=15)
     run("A A A hold=RIGHT=200" + 3 * minute + " shot=136-played-is-not-alone MENU" + 2 * minute
-        + " shot=137-paused-rests R1 POWER shot=143-paused-still-rests DOWN shot=138-still-paused" + 10 * minute + " settle shot=139-paused-slept DOWN DOWN DOWN DOWN A")
-    run("Y DOWN DOWN LEFT shot=140-never-rests" + 9 * minute + " shot=141-never-rested RIGHT")
+        + " wait=100 shot=137-paused-rests R1 POWER shot=143-paused-still-rests DOWN shot=138-still-paused" + 10 * minute + " settle shot=139-paused-slept DOWN DOWN DOWN DOWN A")
+    run("Y DOWN DOWN DOWN DOWN LEFT LEFT shot=140-never-rests" + 9 * minute + " shot=141-never-rested RIGHT RIGHT")
     check("when the screen rests can be set", "setting\trest-minutes\t2\n" in settings(), settings())
+
+
+def a_queue():
+    """While three discs are asked for at once, never more than one is being unpacked."""
+    shutil.rmtree(CACHE + "/psx", ignore_errors=True)
+    shutil.rmtree(CACHE + "/snes", ignore_errors=True)
+    process = start("DOWN DOWN A A A B RIGHT A A B RIGHT A A shot=128-waiting X B B B X shot=129-queue settle")
+    process.stdin.close()  # so that it ends by itself
+    process.stdin = None
+    most = 0
+    while process.poll() is None:
+        most = max(most, len(unpacked(".new")))
+    end(process)
+    wanted = [game for game in unpacked() if game.startswith("snes/")]
+    check("games are unpacked one after the other", most == 1 and len(wanted) == 3, (most, unpacked()))
 
 
 def power_menu_while_unpacking():
     shutil.rmtree(CACHE + "/psx", ignore_errors=True)
+    # Large enough that it is still being unpacked when the power menu is used, also on a busy computer.
+    name = "Long Journey (USA) (Disc 3)"
+    os.remove(f"{ROMS}/psx/{name}.7z")
+    seven(f"{ROMS}/psx/{name}.7z", {name + ".cue": f'FILE "{name}.bin" BINARY\n'.encode(), name + ".bin": data(24)})
     run("DOWN RIGHT DOWN A A A POWER shot=124-power-unpacking DOWN DOWN A")
     was_there = unpacked("psx/Long Journey")
     run("settle shot=125-unpacked-after-start")
@@ -375,7 +453,7 @@ def discs():
 def making_room():
     # 30 MB hold three discs and little else.
     run("DOWN DOWN A DOWN RIGHT RIGHT RIGHT RIGHT RIGHT A DOWN A A settle")
-    run("RIGHT A DOWN A DOWN A shot=50-room DOWN DOWN A shot=51-choose DOWN A shot=52-remove-this B B UP A settle shot=53-disc-3")
+    run("RIGHT A DOWN A DOWN A shot=50-room DOWN DOWN A shot=51-choose DOWN A shot=52-remove-this B A DOWN A settle shot=53-disc-3")
     check("games go to make room", unpacked("psx/Long Journey") == [".version", "1", "2", "3"], unpacked())
 
 
@@ -391,7 +469,7 @@ def failures_to_unpack():
 def storage_and_settings():
     run("X shot=70-storage X shot=71-remove DOWN A shot=72-removed settle B shot=73-home")
     check("a removed game is gone", "snes/Evil" not in unpacked(), unpacked())
-    run("Y shot=80-settings DOWN DOWN DOWN DOWN RIGHT shot=81-more-space settle")
+    run("Y shot=80-settings" + " DOWN" * 8 + " A shot=86-sizes UP shot=87-size-to-clear-for A shot=88-fit-into B DOWN DOWN A shot=81-more-space settle")
     with open(TOP + "/share") as file:
         check("the share of the card can be set", file.read().strip() == "4", os.listdir(TOP))
     run("DOWN DOWN A Y shot=82-languages X shot=83-all-languages B shot=84-all-games")
@@ -409,7 +487,7 @@ def box_art():
     check("box art comes from the internet, damaged pictures do not", is_right, os.listdir(GAMES + "/covers/snes"))
     check("only what is missing is asked for", not any("Beetle" in name or "Europe" in name for name in asked), asked)
     os.remove(TOP + "/asked")
-    run("Y DOWN A settle", RG_WGET=TOP + "/wget", expected="box art")
+    run("Y DOWN DOWN A settle", RG_WGET=TOP + "/wget", expected="box art")
     check("the setting", "setting\tcovers\t0" in settings(), settings())
 
 
@@ -435,6 +513,46 @@ def wifi():
     check("nothing is asked once nobody looks", asked[-2] == "leave" and not os.path.exists(TOP + "/wifi/off"), asked[-9:])
 
 
+def bluetooth():
+    saved = lambda: sorted(os.listdir(TOP + "/bluetooth/saved"))
+    run("Y settle DOWN shot=182-bluetooth-not-connected A shot=183-bluetooth-looking settle shot=184-bluetooth-found A shot=185-bluetooth-pairing "
+        "settle shot=186-bluetooth-paired A shot=187-bluetooth-headphones B B shot=188-bluetooth-in-settings")
+    check("a device is paired", saved() == [HEADPHONES], saved())
+    # The second controller is player 2, until it is given to someone else.
+    run("Y DOWN A settle DOWN A settle shot=189-bluetooth-find-new UP UP UP A settle DOWN DOWN DOWN A settle shot=190-bluetooth-two-controllers "
+        "A shot=191-bluetooth-controller A shot=192-bluetooth-other-player B shot=193-bluetooth-several DOWN DOWN DOWN A settle "
+        "shot=194-bluetooth-failed UP shot=205-bluetooth-failed-another DOWN A shot=195-bluetooth-could-not-pair B B settle", RG_SIGNAL="3", expected="no answer")
+    check("players are remembered", settings().count("\nplayer\t") == 2 and len(saved()) == 3, (settings(), saved()))
+    process = start("RIGHT RIGHT RIGHT A A settle A wait=4000 settle MENU shot=196-paused-with-bluetooth B wait=9000", RG_SIGNAL="2")
+    shot(process, "197-playing-with-bluetooth")
+    subprocess.run([TOP + "/rg-bluetooth", "disconnect", PAD], check=True)
+    process.stdin.write("settle\nshot 198-controller-lost\nkey A\nwait 100\nkey MENU\nshot 199-goes-on-without\n")
+    end(process)
+    run("Y DOWN A settle A A settle shot=200-bluetooth-disconnected Y shot=201-bluetooth-forget DOWN A settle shot=202-bluetooth-forgotten "
+        "X settle shot=203-bluetooth-off B shot=204-bluetooth-off-in-settings")
+    check("a device can be forgotten, and Bluetooth turned off", len(saved()) == 2 and os.path.exists(TOP + "/bluetooth/off"), saved())
+    run("Y DOWN A X settle B B settle")
+    with open(TOP + "/bluetooth/asked") as file:
+        asked = file.read().split("\n")
+    check("nobody looks for devices once nobody waits", asked[-3:-1] == ["on", "leave"], asked[-9:])
+
+
+def clock_and_levels():
+    """The volume and the brightness, the clock, and what the handheld is."""
+    os.remove(TOP + "/clock")
+    run("VOLUP wait=300 shot=170-volume wait=3000 shot=171-volume-gone Y DOWN DOWN DOWN LEFT shot=172-brightness DOWN DOWN DOWN A "
+        "shot=173-clock-over-wifi DOWN A shot=174-time-zones DOWN DOWN DOWN A RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT shot=181-time-zone-cities A shot=175-zone-chosen UP A DOWN DOWN DOWN DOWN LEFT "
+        "shot=176-clock-by-hand B settle shot=177-clock-in-settings DOWN DOWN DOWN A settle shot=178-about B", RG_SIGNAL="3")
+    with open(TOP + "/clock") as file:
+        asked = file.read().split()
+    check("the clock can be set by hand, and is kept", asked == ["auto", "hand", "keep"], asked)
+    is_right = "setting\tzone\tEurope/Paris" in settings() and "setting\tclock-over-wifi\t0" in settings()
+    check("the time zone is remembered", is_right, settings())
+    run("A A A wait=4000 VOLDOWN wait=300 shot=179-volume-in-game wait=3000 shot=180-volume-gone-in-game", RG_SIGNAL="1")
+    text = settings().replace("Europe/Paris", "Atlantic/Reykjavik").replace("clock-over-wifi\t0", "clock-over-wifi\t1")
+    write(GAMES + "/saves/frontend.txt", text.encode())
+
+
 def games_that_are_gone():
     shutil.rmtree(ROMS + "/snes")
     run("shot=90-without-snes")
@@ -457,9 +575,13 @@ def main():
     make_games()
     make_storage_tool()
     make_wifi_tool()
-    for part in (names, looking_around, a_zip, versions, emulators, playing, switching_off, power_menu, left_alone, known_copies,
+    make_bluetooth_tool()
+    make_system_tools()
+    # Its time is that of Greenwich all year.
+    write(GAMES + "/saves/frontend.txt", b"setting\tzone\tAtlantic/Reykjavik\n")
+    for part in (names, looking_around, a_zip, versions, emulators, playing, switching_off, power_menu, left_alone, known_copies, clock_and_levels,
                  games_that_do_not_start, discs, making_room, failures_to_unpack,
-                 storage_and_settings, wifi, box_art, power_menu_while_unpacking, games_that_are_gone, screens):
+                 storage_and_settings, wifi, bluetooth, box_art, a_queue, power_menu_while_unpacking, games_that_are_gone, screens):
         part()
     print("screenshots are in", SHOTS)
     sys.exit(bool(failures))

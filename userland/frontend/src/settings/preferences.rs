@@ -4,6 +4,7 @@ use std::time::Duration;
 
 use super::{Settings, Topic};
 use crate::names::language::Language;
+use crate::zone::Zone;
 
 /// Where games are from by preference.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -42,48 +43,72 @@ pub enum PreferredRevision {
     Newest,
 }
 
-/// How long nobody has to press a button until the screen rests.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum RestAfter {
-    /// Two minutes.
-    #[default]
-    Two,
-    /// Five minutes.
-    Five,
-    /// Ten minutes.
-    Ten,
-    /// It never does.
-    Never,
-}
-
-impl RestAfter {
-    /// Every choice.
-    pub const ALL: [Self; 4] = [Self::Two, Self::Five, Self::Ten, Self::Never];
-
-    /// 0 for never.
-    const fn minutes(self) -> u16 {
+impl PreferredRevision {
+    /// As the settings show it.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
         match self {
-            Self::Two => 2,
-            Self::Five => 5,
-            Self::Ten => 10,
-            Self::Never => 0,
+            Self::Original => "Original",
+            Self::Newest => "Newest",
         }
     }
+}
+
+/// How long nobody has to press a button until something happens. 0 minutes: it never does.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Minutes(u16);
+
+impl Minutes {
+    /// It never happens.
+    pub const NEVER: Self = Self(0);
 
     /// How long that is: no time at all for never.
     #[must_use]
     pub fn duration(self) -> Duration {
-        Duration::from_secs(u64::from(self.minutes()).saturating_mul(60))
+        Duration::from_secs(u64::from(self.0).saturating_mul(60))
     }
 
     /// How it is said to the user.
     #[must_use]
     pub fn text(self) -> String {
-        match self {
-            Self::Never => "Never".to_owned(),
-            Self::Two | Self::Five | Self::Ten => format!("{} minutes", self.minutes()),
+        match self.0 {
+            0 => "Never".to_owned(),
+            1 => "1 minute".to_owned(),
+            60 => "1 hour".to_owned(),
+            minutes => format!("{minutes} minutes"),
         }
     }
+}
+
+/// When the screen can rest.
+pub const RESTS: [Minutes; 5] = [
+    Minutes(1),
+    Minutes(2),
+    Minutes(5),
+    Minutes(10),
+    Minutes::NEVER,
+];
+const USUAL_REST: Minutes = Minutes(2);
+
+/// When the handheld can go to sleep.
+pub const SLEEPS: [Minutes; 6] = [
+    Minutes(5),
+    Minutes(10),
+    Minutes(15),
+    Minutes(30),
+    Minutes(60),
+    Minutes::NEVER,
+];
+const USUAL_SLEEP: Minutes = Minutes(10);
+
+/// Who sets the clock.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum ClockSetter {
+    /// The internet, over Wi-Fi.
+    #[default]
+    Wifi,
+    /// The user.
+    Hand,
 }
 
 /// Which versions of games are shown besides releases.
@@ -113,7 +138,13 @@ pub struct Preferences {
     /// Whether box art may be downloaded.
     pub downloads_covers: bool,
     /// When the screen rests.
-    pub rest_after: RestAfter,
+    pub rest_after: Minutes,
+    /// When the handheld goes to sleep.
+    pub sleep_after: Minutes,
+    /// Who sets the clock.
+    pub clock: ClockSetter,
+    /// Where the user is.
+    pub zone: Zone,
     /// The address of a cache of box art to use instead of the internet. Only set by hand, in the file.
     pub cover_cache: Option<String>,
 }
@@ -131,7 +162,10 @@ impl Default for Preferences {
                 problems: false,
             },
             downloads_covers: true,
-            rest_after: RestAfter::default(),
+            rest_after: USUAL_REST,
+            sleep_after: USUAL_SLEEP,
+            clock: ClockSetter::default(),
+            zone: Zone::default(),
             cover_cache: None,
         }
     }
@@ -146,7 +180,20 @@ const MODIFIED: &str = "modified";
 const PROBLEMS: &str = "problems";
 const COVERS: &str = "covers";
 const REST: &str = "rest-minutes";
+const SLEEP: &str = "sleep-minutes";
+const CLOCK: &str = "clock-over-wifi";
+const ZONE: &str = "zone";
 const COVER_CACHE: &str = "cover-cache";
+
+fn region(number: &str) -> Option<Region> {
+    Region::ALL.get(number.parse::<usize>().ok()?).copied()
+}
+
+/// Only what can also be chosen in the settings.
+fn minutes(number: Option<&str>, choices: &[Minutes]) -> Option<Minutes> {
+    let wanted = Minutes(number?.parse().ok()?);
+    choices.contains(&wanted).then_some(wanted)
+}
 
 impl Preferences {
     /// Reads the preferences from the settings.
@@ -155,14 +202,9 @@ impl Preferences {
         let usual = Self::default();
         let text = |name| settings.get(Topic::Setting, name);
         let is_on = |name, usual| text(name).map_or(usual, |value| value != "0");
-        let region = text(REGION).and_then(|number| number.parse::<usize>().ok());
-        let rest = text(REST).and_then(|minutes| minutes.parse().ok());
-        let mut rests = RestAfter::ALL.into_iter();
         Self {
             languages: text(LANGUAGES).map_or(usual.languages, languages),
-            region: region
-                .and_then(|number| Region::ALL.get(number).copied())
-                .unwrap_or_default(),
+            region: text(REGION).and_then(region).unwrap_or_default(),
             revision: if is_on(REVISION, true) {
                 PreferredRevision::Newest
             } else {
@@ -175,9 +217,14 @@ impl Preferences {
                 problems: is_on(PROBLEMS, usual.shows.problems),
             },
             downloads_covers: is_on(COVERS, usual.downloads_covers),
-            rest_after: rests
-                .find(|choice| rest == Some(choice.minutes()))
-                .unwrap_or_default(),
+            rest_after: minutes(text(REST), &RESTS).unwrap_or(usual.rest_after),
+            sleep_after: minutes(text(SLEEP), &SLEEPS).unwrap_or(usual.sleep_after),
+            clock: if is_on(CLOCK, true) {
+                ClockSetter::Wifi
+            } else {
+                ClockSetter::Hand
+            },
+            zone: text(ZONE).and_then(Zone::named).unwrap_or_default(),
             cover_cache: text(COVER_CACHE).and_then(web_address),
         }
     }
@@ -193,8 +240,10 @@ impl Preferences {
         let region = Region::ALL.iter().position(|region| *region == self.region);
         let region = region.unwrap_or_default().to_string();
         settings.set(Topic::Setting, REGION, &region);
-        let rest = self.rest_after.minutes().to_string();
-        settings.set(Topic::Setting, REST, &rest);
+        for (name, minutes) in [(REST, self.rest_after), (SLEEP, self.sleep_after)] {
+            settings.set(Topic::Setting, name, &minutes.0.to_string());
+        }
+        settings.set(Topic::Setting, ZONE, self.zone.name());
         for (name, is_on) in [
             (REVISION, self.revision == PreferredRevision::Newest),
             (ASKS, self.asks_for_version),
@@ -202,6 +251,7 @@ impl Preferences {
             (MODIFIED, self.shows.modified),
             (PROBLEMS, self.shows.problems),
             (COVERS, self.downloads_covers),
+            (CLOCK, self.clock == ClockSetter::Wifi),
         ] {
             settings.set(Topic::Setting, name, if is_on { "1" } else { "0" });
         }
@@ -245,7 +295,10 @@ mod tests {
                 problems: true,
             },
             downloads_covers: false,
-            rest_after: RestAfter::Never,
+            rest_after: Minutes::NEVER,
+            sleep_after: Minutes(60),
+            clock: ClockSetter::Hand,
+            zone: Zone::named("Asia/Tokyo").unwrap(),
             cover_cache: None,
         };
         let mut settings = Settings::default();
@@ -277,5 +330,15 @@ mod tests {
         settings.set(Topic::Setting, "languages", "7 99 x 7 -1");
         let preferences = Preferences::from_settings(&settings);
         assert_eq!(preferences.languages, [Language::Japanese]);
+    }
+
+    #[test]
+    fn only_times_that_can_be_chosen_count() {
+        let text =
+            "setting\trest-minutes\t3\nsetting\tsleep-minutes\t0\nsetting\tzone\tMars/Base\n";
+        let preferences = Preferences::from_settings(&Settings::parse(text));
+        assert_eq!(preferences.rest_after.text(), "2 minutes");
+        assert_eq!(preferences.sleep_after.duration(), Duration::ZERO);
+        assert_eq!(preferences.zone, Zone::default());
     }
 }

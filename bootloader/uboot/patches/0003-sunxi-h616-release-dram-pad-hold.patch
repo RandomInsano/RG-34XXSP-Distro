@@ -1,0 +1,30 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+Subject: [PATCH] sunxi: H616: release the DRAM pad hold on a cold boot
+
+The suspend stub holds the DRAM pads by clearing bit 0 of RTC + 0x1f4, and only
+its resume path sets the bit again. The RTC stays powered from the battery, so
+when power is lost during sleep (a long press of the power key, for one) the
+hold is still there at the next start. DRAM then cannot come up and the handheld
+looks dead: no LED, no picture, and charging does not help.
+
+Release it before DRAM is set up. Resume does not come through here: the stub
+has its own entry, sunxi_dram_resume_init(), and releases the hold later.
+
+Cause and fix from https://github.com/MagnominusGit/h700-suspend-stub/issues/1
+---
+ arch/arm/mach-sunxi/dram_sun50i_h616.c | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/arch/arm/mach-sunxi/dram_sun50i_h616.c b/arch/arm/mach-sunxi/dram_sun50i_h616.c
+--- a/arch/arm/mach-sunxi/dram_sun50i_h616.c
++++ b/arch/arm/mach-sunxi/dram_sun50i_h616.c
+@@ -1346,6 +1346,9 @@ unsigned long sunxi_dram_init(void)
+ 	struct dram_config config;
+ 	unsigned long size;
+
++	/* Still held if power was lost during suspend: the RTC keeps this bit */
++	setbits_le32(SUNXI_RTC_BASE + 0x1f4, BIT(0));
++
+ 	setbits_le32(prcm + CCU_PRCM_RES_CAL_CTRL, BIT(8));
+ 	clrbits_le32(prcm + CCU_PRCM_OHMS240, 0x3f);
+

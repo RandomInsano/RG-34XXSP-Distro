@@ -1,0 +1,12 @@
+#!/bin/sh
+# Bluetooth, if something was paired. Not needed for anything else, so nothing waits for it.
+case "$1" in
+start)
+	# The menus and games watch this folder, also when nothing runs.
+	mkdir -p -m 700 /run/rg-bluetooth
+	rg-bluetooth wanted || exit 0
+	rg-bluetooth start </dev/null >/dev/null 2>&1 &
+	;;
+stop) rg-bluetooth stop ;;
+esac
+exit 0

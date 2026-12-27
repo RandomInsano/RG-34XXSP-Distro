@@ -1,0 +1,196 @@
+From: RG34XX-SP Linux
+Subject: [PATCH] sunxi: find out which LCD an Anbernic RG34XX-SP has
+
+The handheld is made with two different LCDs on the same wires. They need
+different device trees, and until now the user had to choose.
+
+After a reset the first one, an NV3052C, reports the ID 30 52 01: seen on every
+logged start of such a handheld. Read the ID over the 3-wire bus, as the Linux
+driver does. Any other answer, three times within 0.3 s, means the second LCD.
+Set $fdtfile for boot menu entries with "fdtdir", and $panel_id to the answer.
+---
+--- a/arch/arm/mach-sunxi/Kconfig
++++ b/arch/arm/mach-sunxi/Kconfig
+@@ -58,6 +58,14 @@
+ 	  For boards that come with either type. The other DRAM options are
+ 	  for LPDDR4; the settings for LPDDR3 are in dram_h616_lpddr3.c.
+ 
++config RG34XX_SP_DETECT_PANEL
++	bool "Find out by itself which LCD an Anbernic RG34XX-SP has"
++	depends on MACH_SUN50I_H616 && MISC_INIT_R
++	help
++	  The handheld is made with two different LCDs, which need different
++	  device trees. This asks the LCD for its ID and sets $fdtfile, which
++	  a boot menu entry with "fdtdir" uses, and $panel_id.
++
+ config DRAM_SUN50I_A133
+ 	bool
+ 	help
+--- a/board/sunxi/Makefile
++++ b/board/sunxi/Makefile
+@@ -7,6 +7,7 @@
+ # (C) Copyright 2000-2003
+ # Wolfgang Denk, DENX Software Engineering, wd@denx.de.
+ obj-y	+= board.o
++obj-$(CONFIG_RG34XX_SP_DETECT_PANEL) += rg34xx_sp_panel.o
+ obj-$(CONFIG_SUN7I_GMAC)	+= gmac.o
+ obj-$(CONFIG_MACH_SUN4I)	+= dram_sun4i_auto.o
+ obj-$(CONFIG_MACH_SUN5I)	+= dram_sun5i_auto.o
+--- a/board/sunxi/board.c
++++ b/board/sunxi/board.c
+@@ -52,6 +52,8 @@
+ #include <asm/setup.h>
+ #include <status_led.h>
+ 
++#include "rg34xx_sp_panel.h"
++
+ DECLARE_GLOBAL_DATA_PTR;
+ 
+ void i2c_init_board(void)
+@@ -859,6 +861,9 @@
+ 		snprintf(str, sizeof(str), "%s%s.dtb", prefix, spl_dt_name);
+ 		env_set("fdtfile", str);
+ 	}
++
++	if (IS_ENABLED(CONFIG_RG34XX_SP_DETECT_PANEL))
++		rg34xx_sp_detect_panel();
+ 
+ 	setup_environment(gd->fdt_blob);
+ 
+--- /dev/null
++++ b/board/sunxi/rg34xx_sp_panel.c
+@@ -0,0 +1,123 @@
++// SPDX-License-Identifier: GPL-2.0+
++/*
++ * The Anbernic RG34XX-SP is made with two different LCDs on the same wires. Ask
++ * the LCD which one it is, and choose the device tree for Linux accordingly.
++ */
++
++#include <env.h>
++#include <vsprintf.h>
++#include <asm/gpio.h>
++#include <linux/delay.h>
++#include <linux/kernel.h>
++#include <sunxi_gpio.h>
++
++#include "rg34xx_sp_panel.h"
++
++#define LCD_CS		SUNXI_GPI(8)
++#define LCD_SCK		SUNXI_GPI(9)
++#define LCD_SDA		SUNXI_GPI(10)	/* both directions */
++#define LCD_RESET	SUNXI_GPI(14)	/* active low */
++#define LCD_POWER	SUNXI_GPI(15)
++
++#define GET_DISPLAY_ID	0x04
++#define NV3052C_ID	0x3052		/* it reports 30 52 01 after a reset */
++
++static const struct {
++	unsigned int pin;
++	const char *name;
++} lcd_pins[] = {
++	{ LCD_POWER, "lcd-power" },
++	{ LCD_RESET, "lcd-reset" },
++	{ LCD_CS, "lcd-cs" },
++	{ LCD_SCK, "lcd-sck" },
++	{ LCD_SDA, "lcd-sda" },
++};
++
++/*
++ * The pins are set with gpio_direction_output() throughout: gpio_set_value() does
++ * nothing with the sunxi driver, which only acts on flags that hold a direction.
++ *
++ * Nine bits out (the first, 0, says "command"), then 32 bits in.
++ */
++static u32 lcd_read_id(void)
++{
++	u32 id = 0;
++	int i;
++
++	gpio_direction_output(LCD_SDA, 0);
++	gpio_direction_output(LCD_CS, 0);
++	udelay(1);
++	for (i = 8; i >= 0; i--) {
++		gpio_direction_output(LCD_SDA, (GET_DISPLAY_ID >> i) & 1);
++		udelay(1);
++		gpio_direction_output(LCD_SCK, 1);
++		udelay(1);
++		if (!i) {	/* the LCD drives the wire from the next edge on */
++			gpio_direction_input(LCD_SDA);	/* also ends any pull */
++			sunxi_gpio_set_pull(LCD_SDA, SUNXI_GPIO_PULL_UP);
++		}
++		gpio_direction_output(LCD_SCK, 0);
++	}
++	for (i = 0; i < 32; i++) {
++		udelay(1);
++		gpio_direction_output(LCD_SCK, 1);
++		udelay(1);
++		id = id << 1 | !!gpio_get_value(LCD_SDA);
++		gpio_direction_output(LCD_SCK, 0);
++	}
++	udelay(1);
++	gpio_direction_output(LCD_CS, 1);
++
++	return id;
++}
++
++static bool lcd_is_nv3052c(u32 id)
++{
++	/* The second form is for a dummy clock before the answer */
++	return id >> 16 == NV3052C_ID || (id >> 15 & 0xffff) == NV3052C_ID;
++}
++
++void rg34xx_sp_detect_panel(void)
++{
++	static const u8 wait_ms[] = { 20, 130, 130 };
++	bool nv3052c = false;
++	char str[9];
++	u32 id = 0;
++	int i, n;
++
++	for (n = 0; n < ARRAY_SIZE(lcd_pins); n++)
++		if (gpio_request(lcd_pins[n].pin, lcd_pins[n].name))
++			break;
++
++	if (n == ARRAY_SIZE(lcd_pins)) {
++		gpio_direction_output(LCD_RESET, 0);
++		gpio_direction_output(LCD_CS, 1);
++		gpio_direction_output(LCD_SCK, 0);
++		gpio_direction_output(LCD_POWER, 1);
++		mdelay(10);
++		gpio_direction_output(LCD_RESET, 1);
++
++		for (i = 0; i < ARRAY_SIZE(wait_ms) && !nv3052c; i++) {
++			mdelay(wait_ms[i]);
++			id = lcd_read_id();
++			nv3052c = lcd_is_nv3052c(id);
++		}
++		snprintf(str, sizeof(str), "%08x", id);
++
++		/* Off again, as Linux expects to find it */
++		gpio_direction_output(LCD_RESET, 0);
++		gpio_direction_input(LCD_CS);
++		gpio_direction_input(LCD_SCK);
++		gpio_direction_input(LCD_SDA);
++		gpio_direction_output(LCD_POWER, 0);
++	} else {
++		nv3052c = true;		/* could not ask: the first LCD */
++		snprintf(str, sizeof(str), "unread");
++	}
++	while (n--)
++		gpio_free(lcd_pins[n].pin);
++
++	printf("LCD:   %s, ID %s\n", nv3052c ? "v1" : "v2", str);
++	env_set("panel_id", str);
++	env_set("fdtfile", nv3052c ? "rg34xx-sp.dtb" : "rg34xx-sp-v2-panel.dtb");
++}
+--- /dev/null
++++ b/board/sunxi/rg34xx_sp_panel.h
+@@ -0,0 +1,8 @@
++/* SPDX-License-Identifier: GPL-2.0+ */
++#ifndef __RG34XX_SP_PANEL_H
++#define __RG34XX_SP_PANEL_H
++
++/* Sets $fdtfile for the LCD found, and $panel_id to what it answered. */
++void rg34xx_sp_detect_panel(void);
++
++#endif

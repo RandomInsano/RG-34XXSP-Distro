@@ -1,0 +1,61 @@
+#!/bin/sh
+# rg-bluetooth on | off | state | look | pair ADDRESS | connect ADDRESS | disconnect ADDRESS | forget ADDRESS
+# Headphones, speakers and controllers. Those that are paired connect again by themselves when they are turned on.
+#
+#   on | off            also counts after a restart
+#   state               one thing in each line: see userland/bluetooth/rg-bt.c. The menus read the file itself
+#   look | still        starts to look for devices, for a minute, or stops
+#   louder | quieter    the volume of the headphones
+#   start | stop        without remembering it; start does nothing if Bluetooth is off
+#   wanted              whether to start with the system
+#   leave               stops looking, and stops altogether if nothing is paired
+#   sleep | wake        for rg-suspend
+D=/opt/bluetooth
+RUN=/run/rg-bluetooth
+OFF=/etc/rg-bluetooth-off
+KNOWN=/var/lib/bluetooth
+# Never comes back
+tool() { exec $D/lib/ld-linux-aarch64.so.1 --library-path $D/lib $D/bin/rg-bt "$@"; }
+is_running() { pid=$(cat $RUN/pid 2>/dev/null) && [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; }
+# BlueZ keeps a file for each device that it has a key for.
+has_paired() { grep -qsE '^\[(LinkKey|LongTermKey|SlaveLongTermKey|PeripheralLongTermKey)\]' $KNOWN/*/*/info; }
+start() {
+	[ ! -e $OFF ] && [ -x $D/bin/rg-bt ] || return 1
+	is_running && return 0
+	umask 077
+	mkdir -p $RUN $KNOWN
+	rm -f $RUN/ask
+	# The lock must not stay with it.
+	(exec 9>&-; tool serve) </dev/null >/run/log/bluetooth.log 2>&1 &
+	echo $! > $RUN/pid
+	for i in $(seq 1 50); do [ -S $RUN/ask ] && [ -s $RUN/state ] && return 0; is_running || break; usleep 100000; done
+	echo "could not start Bluetooth, see /run/log/bluetooth.log" >&2
+	return 1
+}
+stop() {
+	is_running || return 0
+	kill "$(cat $RUN/pid)"
+	for i in $(seq 1 30); do is_running || break; usleep 100000; done
+	rm -f $RUN/pid $RUN/state
+}
+
+case "$1" in
+on|off|start|stop|leave|look|pair|connect) exec 9>/run/bluetooth.lock; flock 9 ;;
+esac
+case "$1" in
+on) rm -f $OFF; start ;;
+off) touch $OFF; stop ;;
+start) start ;;
+stop) stop ;;
+wanted) [ ! -e $OFF ] && has_paired ;;
+leave)
+	if has_paired; then is_running && (exec 9>&-; tool ask still); else stop; fi ;;
+state)
+	if [ -e $OFF ]; then echo "radio off"
+	elif is_running; then cat $RUN/state
+	elif [ -x $D/bin/rg-bt ]; then echo "radio idle"
+	else echo "radio missing"; fi ;;
+look|pair|connect) start || exit 1; exec 9>&-; tool ask "$@" ;;
+still|disconnect|forget|louder|quieter|sleep|wake) is_running || exit 1; tool ask "$@" ;;
+*) sed -n '2s/^# //p' "$0" >&2; exit 64 ;;
+esac

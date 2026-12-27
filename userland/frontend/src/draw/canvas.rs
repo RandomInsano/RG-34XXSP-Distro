@@ -58,6 +58,12 @@ impl Canvas {
         row.unwrap_or_default()
     }
 
+    /// The same, with how many of its pixels cannot be drawn on at the start.
+    pub(super) fn row_from(&mut self, x: i32, y: i32, width: i32) -> (usize, &mut [Pixel]) {
+        let hidden = (self.clip.x - x).max(0) as usize;
+        (hidden, self.row(x, y, width))
+    }
+
     /// Fills a rectangle.
     pub fn fill(&mut self, area: Area, colour: Pixel, opacity: Opacity) {
         if opacity == 0 {
@@ -107,6 +113,30 @@ impl Canvas {
         }
     }
 
+    /// Darkens the topmost `height` rows of something with round corners. The last `fall` of them fade out.
+    pub(super) fn shade(
+        &mut self,
+        area: Area,
+        (radius, height, fall): (i32, i32, i32),
+        (colour, seen): (Pixel, Opacity),
+    ) {
+        for row in 0..height.min(area.h) {
+            let y = area.y + row;
+            let seen = i32::from(seen) * (height - row).min(fall) / fall.max(1);
+            let seen = seen as Opacity;
+            let is_plain = row >= radius && y < area.bottom() - radius;
+            let corner = if is_plain { 0 } else { radius };
+            let middle = Area::new(area.x + corner, y, area.w - 2 * corner, 1);
+            self.fill(middle, colour, seen);
+            for column in 0..corner {
+                let x = area.x + column;
+                let opacity = part(inside(area, radius, x, y), seen);
+                self.dot(x, y, colour, opacity);
+                self.dot(area.right() - 1 - column, y, colour, opacity);
+            }
+        }
+    }
+
     /// Draws a frame with round corners, just inside the area.
     pub fn ring(&mut self, area: Area, radius: i32, thickness: i32, colour: Pixel) {
         self.faint_ring(area, radius, thickness, (colour, SOLID));
@@ -144,6 +174,13 @@ impl Canvas {
         let area = Area::new(x, y, picture.width() as i32, picture.height() as i32);
         for (line, y) in picture.rows().zip(y..) {
             let is_plain = y >= area.y + radius && y < area.bottom() - radius;
+            if is_plain && fade == 0 {
+                // Most of a screen of box art is drawn here.
+                let (hidden, row) = self.row_from(x, y, area.w);
+                let seen = line.get(hidden..).unwrap_or_default();
+                row.iter_mut().zip(seen).for_each(|(to, from)| *to = *from);
+                continue;
+            }
             for (pixel, x) in line.iter().zip(x..) {
                 let opacity = if is_plain {
                     SOLID
@@ -157,7 +194,7 @@ impl Canvas {
 }
 
 /// This part of an opacity.
-fn part(opacity: Opacity, seen: Opacity) -> Opacity {
+pub(super) fn part(opacity: Opacity, seen: Opacity) -> Opacity {
     (u32::from(opacity) * u32::from(seen) / 255) as Opacity
 }
 

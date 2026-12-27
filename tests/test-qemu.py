@@ -46,6 +46,10 @@ try:
             ("SSH key file is private", "[ $(stat -c %a /root)$(stat -c %a /root/.ssh)$(stat -c %a /root/.ssh/authorized_keys) = 700700600 ] && [ $(stat -c %u /root/.ssh/authorized_keys) = 0 ]"),
             ("short Wi-Fi password refused", "! echo short | rg-wifi join x"),
             ("no Wi-Fi region data error", "! dmesg | grep 'failed to load regulatory.db'"),
+            # There is no radio here. userland/bluetooth is only in the image if it was built first
+            ("Bluetooth does not run while nothing is paired", "! rg-bluetooth wanted && ! pidof bluetoothd && [ -d /run/rg-bluetooth ] && { [ ! -d /opt/bluetooth ] || rg-bluetooth state | grep -x 'radio idle'; }"),
+            ("Bluetooth starts, and says that there is no radio", "[ ! -d /opt/bluetooth ] || { rg-bluetooth start && rg-bluetooth state | grep -x 'radio missing' && ! rg-bluetooth pair 00:11:22:33:44:55; }"),
+            ("Bluetooth stops, and stays off", "[ ! -d /opt/bluetooth ] || { rg-bluetooth off && rg-bluetooth state | grep -x 'radio off' && ! rg-bluetooth look && ! ps | grep '[o]pt/bluetooth' && rm /etc/rg-bluetooth-off; }"),
             ("tone without a sound card", "! rgctl tone 50"),
             ("panel driver built in", "ls /sys/bus/spi/drivers | grep -i panel"),
             ("acpid running (power key)", "pidof acpid"),
@@ -76,11 +80,24 @@ try:
             ('eject gives it back', 'echo > /sys/kernel/config/usb_gadget/rg34xxsp/functions/mass_storage.0/lun.0/file; for i in 1 2 3 4 5 6; do [ $(rg-games state) = handheld ] && break; sleep 1; done; [ $(rg-games state) = handheld ] && sleep 3 && [ $(rg-games state) = handheld ] && grep save /games/saves/n64/a'),
             ('plugging in again shares it, unplugging returns it', "echo 'not attached' > /tmp/udc/x/state; sleep 3; echo configured > /tmp/udc/x/state; for i in 1 2 3 4 5 6; do [ $(rg-games state) = computer ] && break; sleep 1; done; [ $(rg-games state) = computer ] && echo 0 > /tmp/power/usb/online; for i in 1 2 3 4 5 6; do [ $(rg-games state) = handheld ] && break; sleep 1; done; [ $(rg-games state) = handheld ]"),
             ("system files can be updated and put back", "export RG_UPDATE_ROOT=/tmp/ut; n=/tmp/ut/.update/new; mkdir -p /tmp/ut/etc $n/etc; echo old > /tmp/ut/etc/a; echo new > $n/etc/a; echo new > $n/etc/b; ! rg-update apply && grep old /tmp/ut/etc/a && touch $n/.complete && rg-update apply && grep new /tmp/ut/etc/a && [ -e /tmp/ut/etc/b ] && rg-update undo && grep old /tmp/ut/etc/a && [ ! -e /tmp/ut/etc/b ]; r=$?; unset RG_UPDATE_ROOT; rm -rf /tmp/ut; [ $r = 0 ]"),
+            ("the clock is set by the network or by hand", "rg-clock hand && [ -e /etc/rg-clock-by-hand ] && rg-clock connected && ! pidof ntpd && rg-clock auto && [ ! -e /etc/rg-clock-by-hand ] && rg-clock keep && ! rg-clock x"),
+            ("ntpd and timeout are there", "ntpd --help 2>&1 | grep -e -q && timeout 1 true && flock -n /run/x true && which devmem hwclock"),
+            ("the handheld is described", "rg-about > /tmp/a; cat /tmp/a; grep -E '^memory [0-9]+$' /tmp/a && grep -E '^card [0-9]{9,}$' /tmp/a && grep -E '^free [0-9]{7,}$' /tmp/a && grep -x 'linux 7.4.0-rg34xxsp' /tmp/a && grep -x 'system rg34xxsp-linux' /tmp/a && ! grep -E '^(processor|memory-kind|screen)' /tmp/a"),
             ("root login by password locked", "grep '^root:!' /etc/shadow"),
             ("missing hardware is handled", "! rgctl lid && ! rgctl rumble 10 && ! rg-brightness get"),
             ("no kernel oops", "! dmesg | grep -E 'Oops|BUG:|Call trace|WARNING:'"),
         ]:
             rc, out = run(cmd, 25); check(name, rc == 0, out)
+        check("the first start says what it is doing", b"Setting up the card..." in log and b"Preparing the games drive..." in log and
+              b"leave the handheld switched on" in log)
+        # As after writing the system again, and switching off just before the drive was back in the partition table
+        run("rg-games stop; echo 1 > /etc/rg-games-tried; dd if=/dev/zero of=/dev/vda bs=1 seek=478 count=16 conv=notrunc 2>/dev/null; sync")
+        start = len(log)
+        p.stdin.write(b"reboot -f\n"); p.stdin.flush()
+        back = bool(until(rb"boot complete", 80)); time.sleep(1)
+        rc, out = run("grep save /games/saves/n64/a && [ ! -e /etc/rg-games-tried ] && [ ! -e /etc/rg-games-new ]", 25)
+        check("an interrupted first start still brings the games back", back and rc == 0, out)
+        check("and says so on the screen", b"Bringing back your games and saves..." in log[start:])
         # press the virtual power button through QEMU's monitor (Ctrl-A c)
         p.stdin.write(b"\x01csystem_powerdown\n\x01c"); p.stdin.flush()
         check("power key shuts down cleanly", bool(until(rb"Power down|reboot: ", 15)), log.decode(errors="replace"))

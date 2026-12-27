@@ -13,6 +13,7 @@ mount -o remount,rw /
 hostname -F /etc/hostname
 ip link set lo up
 mkdir -p /run/log
+rg-games welcome
 for s in /etc/init.d/S[0-9]*; do
 	[ -x "$s" ] && "$s" start
 done

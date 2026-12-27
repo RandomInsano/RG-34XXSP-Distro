@@ -1,0 +1,29 @@
+#!/bin/sh
+# What this handheld is, for the menus: a name and a value in each line. Leaves out what it does not know.
+tree=/proc/device-tree
+say() { [ -z "$2" ] || echo "$1 $2"; }
+text() { tr -d '\0' 2>/dev/null < "$1"; } 2>/dev/null
+
+say model "$(text $tree/model)"
+grep -q sun50i-h700 $tree/compatible 2>/dev/null && echo "processor Allwinner H700"
+say memory "$(awk '/^MemTotal:/ { print $2 }' /proc/meminfo)"
+# The boot loader leaves the kind of memory that it found here. Reading it is only safe on this chip.
+if grep -q sun50i-h700 $tree/compatible 2>/dev/null; then
+	case "$(devmem 0x07000118 2>/dev/null)" in
+	0x4[cC]504434) echo "memory-kind LPDDR4" ;;
+	0x4[cC]504433) echo "memory-kind LPDDR3" ;;
+	esac
+fi
+# The handheld is made with two screens, and the boot loader picks the description of the one that is there.
+for panel in /sys/bus/spi/devices/*/of_node/compatible; do
+	case "$(text "$panel")" in
+	*rg34xx-sp-v2-panel*) echo "screen 2" ;;
+	*rg34xx-sp-panel*) echo "screen 1 (NV3052C)" ;;
+	esac
+done
+card=$(readlink -f "/sys/dev/block/$(mountpoint -d /)")
+[ -e "$card/partition" ] && echo "card $(($(cat "$(dirname "$card")/size") * 512))"
+mountpoint -q /games && df -Pk /games | awk 'NR == 2 { printf "free %.0f\n", $4 * 1024 }'
+say chip "$(text $tree/serial-number)"
+say system "$(. /etc/os-release && echo "$NAME")"
+say linux "$(uname -r)"

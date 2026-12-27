@@ -1,8 +1,8 @@
-//! A game's box art, or its name if there is none.
+//! A game's box art with its name over it. The name goes while the buttons act on the game, but not without box art.
 
 use super::super::area::Area;
-use super::super::colour::{BACKGROUND, CARD, SOLID, WHITE};
-use super::super::motion::{FILL, GLIDE, Highlight, Part, Track};
+use super::super::colour::{BACKGROUND, CARD, Opacity, SHADE, SOLID, WHITE};
+use super::super::motion::{FILL, GLIDE, Highlight, Lit, Part, Track};
 use super::super::shelf::Art;
 use super::super::text::{Block, Style};
 use super::super::widgets::{Follow, MARGIN, RADIUS};
@@ -16,9 +16,22 @@ pub(super) const GAP: i32 = 10;
 /// The frame around the tile with the focus.
 pub(super) const RING: i32 = 4;
 const BAR: i32 = 8;
+/// Above a name.
+const ABOVE: i32 = 7;
+/// The room for a name.
+const NAME: Block = Block {
+    width: SIDE - 16,
+    line_height: 19,
+    max_lines: 6,
+};
+/// Below a name, its shade fades out over this height.
+const SHADE_FALL: i32 = 22;
+/// How dark it is.
+const SHADED: Opacity = 209;
 
 impl Tools<'_> {
-    pub(super) fn tile(&mut self, tile: &Tile, (x, y): (i32, i32)) {
+    /// `name` is how much of the name lies over the box art.
+    pub(super) fn tile(&mut self, tile: &Tile, (x, y): (i32, i32), name: Opacity) {
         let area = Area::new(x, y, SIDE, SIDE);
         let art = Art::Cover(tile.game.clone());
         if self.shelf.is_without(&art) {
@@ -26,16 +39,10 @@ impl Tools<'_> {
         }
         if let Some(cover) = self.shelf.get(&art) {
             self.canvas.picture(cover, (x, y), RADIUS, 0);
+            self.name(tile, area, (SHADED, name));
         } else {
             self.canvas.rounded(area, RADIUS, CARD);
-            let block = Block {
-                width: SIDE - 20,
-                line_height: 20,
-                max_lines: 5,
-            };
-            let style = Style::bold(18, WHITE);
-            self.canvas
-                .paragraph((x + 10, y + 10), style, block, &tile.title);
+            self.name(tile, area, (0, SOLID));
         }
         if let Some(percent) = tile.progress {
             let y = area.bottom() - BAR;
@@ -46,6 +53,20 @@ impl Tools<'_> {
             let done = self.motion.slide(track, done, FILL);
             self.canvas.fill(Area::new(x, y, done, BAR), WHITE, SOLID);
         }
+    }
+
+    /// Writes the name at the top, on a shade this dark. `seen` is how much there is of both.
+    fn name(&mut self, tile: &Tile, area: Area, (shade, seen): (Opacity, Opacity)) {
+        if seen == 0 {
+            return;
+        }
+        let style = Style::bold(17, WHITE).faint(seen);
+        let height = self.canvas.paragraph_height(style, NAME, &tile.title);
+        let shade = (i32::from(shade) * i32::from(seen) / 255) as Opacity;
+        let shape = (RADIUS, ABOVE + height + SHADE_FALL, SHADE_FALL);
+        self.canvas.shade(area, shape, (SHADE, shade));
+        let place = (area.x + 8, area.y + ABOVE);
+        self.canvas.paragraph(place, style, NAME, &tile.title);
     }
 
     /// Draws the frame around the tile the buttons act on. `place` counts from a corner that is at `corner` now.
@@ -81,7 +102,10 @@ impl Tools<'_> {
         for (i, tile) in tiles.iter().enumerate() {
             let x = place(i) - right;
             if Area::new(x, y, SIDE, SIDE).grown(RING).is_visible() {
-                self.tile(tile, (x, y));
+                let name = self
+                    .motion
+                    .name(Part::Recent, &tile.game, Lit::at(i, focus));
+                self.tile(tile, (x, y), name);
             }
         }
         if let Some((focus, tile)) = focus.and_then(|focus| Some((focus, tiles.get(focus)?))) {

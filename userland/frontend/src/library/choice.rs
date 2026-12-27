@@ -5,7 +5,7 @@ use std::cmp::Reverse;
 use super::{Game, Version};
 use crate::names::language::{Language, Languages};
 use crate::names::{Kind, Revision, Traits};
-use crate::settings::preferences::{Preferences, PreferredRevision};
+use crate::settings::preferences::{Preferences, PreferredRevision, Region};
 
 /// Whether the settings hide this version.
 #[must_use]
@@ -25,9 +25,9 @@ pub const fn is_hidden(traits: &Traits, preferences: &Preferences) -> bool {
 struct Rank {
     is_hidden: bool,
     class: Class,
+    is_from_elsewhere: bool,
     /// Place of the first language it shares with the user's.
     language: usize,
-    is_from_elsewhere: bool,
     is_unverified: bool,
     remarks: usize,
     newest: Reverse<Revision>,
@@ -44,11 +44,34 @@ enum Class {
     Bad,
 }
 
+/// Countries whose own releases suit Europe.
+const EUROPEAN: [&str; 19] = [
+    "Austria",
+    "Belgium",
+    "Croatia",
+    "Czech",
+    "Denmark",
+    "Finland",
+    "France",
+    "Germany",
+    "Greece",
+    "Ireland",
+    "Italy",
+    "Netherlands",
+    "Norway",
+    "Poland",
+    "Portugal",
+    "Spain",
+    "Sweden",
+    "Switzerland",
+    "United Kingdom",
+];
+
 /// Whether it was made for the user's region, as those for the whole world are.
 fn is_from(traits: &Traits, preferences: &Preferences) -> bool {
-    [preferences.region.name(), "World"]
-        .iter()
-        .any(|region| traits.region.contains(region))
+    let is_for = |region: &&str| traits.region.contains(*region);
+    [preferences.region.name(), "World"].iter().any(is_for)
+        || preferences.region == Region::Europe && EUROPEAN.iter().any(is_for)
 }
 
 fn rank(version: &Version, preferences: &Preferences) -> Rank {
@@ -66,8 +89,8 @@ fn rank(version: &Version, preferences: &Preferences) -> Rank {
     Rank {
         is_hidden: is_hidden(traits, preferences),
         class: class(traits, language.is_some()),
-        language: language.unwrap_or(usize::MAX),
         is_from_elsewhere: !is_from(traits, preferences),
+        language: language.unwrap_or(usize::MAX),
         is_unverified: !traits.is_verified,
         remarks: traits.remarks,
         newest: Reverse(newest),
@@ -92,8 +115,9 @@ const fn class(traits: &Traits, is_readable: bool) -> Class {
     }
 }
 
-/// The place of the version to use unless the user picks another: an official release in a language of theirs, then
-/// a translation into it, then any other release. Region and revision settle a tie.
+/// The place of the version to use unless the user picks another: an official release in any language of theirs, then a
+/// translation, then any other release. Among those, one from their region comes first, then the language that they
+/// chose first, then the revision.
 #[must_use]
 pub fn best_version(game: &Game, preferences: &Preferences) -> usize {
     let versions = game.versions.iter().enumerate();
@@ -122,7 +146,6 @@ mod tests {
     use super::*;
     use crate::library::build::build;
     use crate::library::index;
-    use crate::settings::preferences::Region;
 
     fn game(names: &[&str]) -> Game {
         let members = names.iter().map(|name| format!("M\t1\t1\t0\t{name}.gb\n"));
@@ -165,6 +188,21 @@ mod tests {
         assert_eq!(best(&game, &preferences), "G (W) [!]");
         preferences.region = Region::Europe;
         assert_eq!(best(&game, &preferences), "G (E) (REVA) [!]");
+    }
+
+    #[test]
+    fn the_region_decides_between_languages_that_the_user_reads() {
+        let game = game(&["G (E) (M3) [!]", "G (F) [!]", "G (J) [!]", "G (U) [!]"]);
+        let mut preferences = Preferences {
+            languages: vec![Language::French, Language::English],
+            ..Preferences::default()
+        };
+        assert_eq!(best(&game, &preferences), "G (U) [!]");
+        preferences.languages = vec![Language::French];
+        assert_ne!(best(&game, &preferences), "G (U) [!]");
+        preferences.region = Region::Europe;
+        preferences.languages = vec![Language::French, Language::English];
+        assert_ne!(best(&game, &preferences), "G (U) [!]");
     }
 
     #[test]

@@ -1,8 +1,6 @@
 //! Removing an unpacked game, or some of its discs.
 
-use super::make_room::Purpose;
 use super::page::{Cursor, Page, Pressed, Step, ask, plain};
-use super::storage::Goal;
 use super::view::{AskView, Row};
 use super::world::World;
 use crate::key::Key;
@@ -14,8 +12,6 @@ pub(crate) struct RemovePage {
     game: GameId,
     /// The disc, if it was picked before.
     disc: Option<u8>,
-    /// What the room is for, if that is why.
-    goal: Option<Goal>,
     cursor: Cursor,
 }
 
@@ -27,11 +23,10 @@ struct Part {
 }
 
 impl RemovePage {
-    pub(crate) fn new(game: &GameId, disc: Option<u8>, goal: Option<Goal>) -> Self {
+    pub(crate) fn new(game: &GameId, disc: Option<u8>) -> Self {
         Self {
             game: game.clone(),
             disc,
-            goal,
             cursor: Cursor::default(),
         }
     }
@@ -61,12 +56,6 @@ impl RemovePage {
         discs.chain([all(last)]).collect()
     }
 
-    /// How much more has to go for what the room is for.
-    fn needed(&self, world: &World) -> u64 {
-        let goal = self.goal.as_ref();
-        goal.map_or(0, |goal| goal.purpose.plan(world).over)
-    }
-
     pub(crate) fn press(&mut self, key: Key, world: &mut World) -> Step {
         let parts = self.parts(world);
         let place = match self.cursor.press(key, parts.len().saturating_add(1)) {
@@ -77,10 +66,7 @@ impl RemovePage {
         if let Some(part) = parts.get(place) {
             world.remove(&self.game, part.disc);
         }
-        match self.goal.take() {
-            Some(goal) if goal.purpose.plan(world).over == 0 => goal.purpose.fulfil(world),
-            Some(_) | None => Step::Back,
-        }
+        Step::Back
     }
 
     pub(crate) fn page(&self, world: &World) -> Page {
@@ -93,63 +79,38 @@ impl RemovePage {
         };
         let question = AskView {
             title,
-            text: self.text(world, &parts, focus),
-            rows: self.rows(world, &parts),
+            text: text(&parts, focus),
+            rows: rows(&parts),
             focus,
         };
         let game = world.game(&self.game);
         ask(game.map_or("", |game| &game.title), question)
     }
+}
 
-    fn rows(&self, world: &World, parts: &[Part]) -> Vec<Row> {
-        if let [part] = parts {
-            let goal = self.goal.as_ref();
-            let goal = goal.filter(|_| part.size >= self.needed(world));
-            let label = match goal.map(|goal| &goal.purpose) {
-                None => part.label.clone(),
-                Some(Purpose::Unpack(_)) => "Remove it and unpack".to_owned(),
-                Some(purpose @ Purpose::Shrink(_)) => {
-                    format!("Remove it and change to {}", purpose.what(world))
-                }
-            };
-            return vec![plain("Keep it"), plain(label)];
-        }
-        let rows = parts
-            .iter()
-            .map(|part| Row::new(part.label.clone(), text::size(part.size)));
-        std::iter::once(plain("Keep them")).chain(rows).collect()
+fn rows(parts: &[Part]) -> Vec<Row> {
+    if let [part] = parts {
+        return vec![plain("Keep it"), plain(part.label.clone())];
     }
+    let rows = parts
+        .iter()
+        .map(|part| Row::new(part.label.clone(), text::size(part.size)));
+    std::iter::once(plain("Keep them")).chain(rows).collect()
+}
 
-    fn text(&self, world: &World, parts: &[Part], focus: usize) -> String {
-        let needed = self.needed(world);
-        let part = match parts {
-            [part] => Some(part),
-            parts => focus.checked_sub(1).and_then(|place| parts.get(place)),
-        };
-        let Some(part) = part else {
-            let needed = match needed {
-                0 => String::new(),
-                needed => format!("{} to clear. ", text::size(needed)),
-            };
-            return format!("{needed}You can unpack them again, and your saves are kept.");
-        };
-        let effect = match &self.goal {
-            None => String::new(),
-            Some(goal) if part.size >= needed => match goal.purpose {
-                Purpose::Unpack(_) => format!(", enough for {}", goal.purpose.what(world)),
-                Purpose::Shrink(_) => ", enough to fit".to_owned(),
-            },
-            Some(_) => {
-                let more = text::size(needed.saturating_sub(part.size));
-                format!(". After that, {more} more is needed")
-            }
-        };
-        let it = if parts.len() > 1 && part.disc.is_none() {
-            "them"
-        } else {
-            "it"
-        };
-        let size = text::size(part.size);
-        format!("This frees {size}{effect}. You can unpack {it} again, and your saves are kept.")
-    }
+fn text(parts: &[Part], focus: usize) -> String {
+    let part = match parts {
+        [part] => Some(part),
+        parts => focus.checked_sub(1).and_then(|place| parts.get(place)),
+    };
+    let Some(part) = part else {
+        return "You can unpack them again, and your saves are kept.".to_owned();
+    };
+    let it = if parts.len() > 1 && part.disc.is_none() {
+        "them"
+    } else {
+        "it"
+    };
+    let size = text::size(part.size);
+    format!("This frees {size}. You can unpack {it} again, and your saves are kept.")
 }

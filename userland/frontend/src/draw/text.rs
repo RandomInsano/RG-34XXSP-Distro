@@ -9,7 +9,8 @@ use swash::scale::{Render, ScaleContext, Source};
 use swash::zeno::Format;
 
 use super::area::SCREEN;
-use super::canvas::Canvas;
+use super::canvas::{Canvas, part};
+use super::colour::{Opacity, SOLID, mix, share};
 use super::pixel::Pixel;
 
 const REGULAR: &[u8] = include_bytes!("fonts/NotoSans-Regular.ttf");
@@ -34,6 +35,8 @@ pub struct Style {
     pub weight: Weight,
     /// Their colour.
     pub colour: Pixel,
+    /// How much of them can be seen.
+    pub seen: Opacity,
 }
 
 impl Style {
@@ -44,6 +47,7 @@ impl Style {
             size,
             weight: Weight::Regular,
             colour,
+            seen: SOLID,
         }
     }
 
@@ -54,6 +58,7 @@ impl Style {
             size,
             weight: Weight::Bold,
             colour,
+            seen: SOLID,
         }
     }
 
@@ -61,6 +66,12 @@ impl Style {
     #[must_use]
     pub const fn with_colour(self, colour: Pixel) -> Self {
         Self { colour, ..self }
+    }
+
+    /// The same, partly see-through.
+    #[must_use]
+    pub const fn faint(self, seen: Opacity) -> Self {
+        Self { seen, ..self }
     }
 
     /// From the middle of a line of text down to where its letters stand.
@@ -235,11 +246,7 @@ impl Canvas {
             let glyph = fonts.glyph(letter, style);
             let x = (place + 0.5) as i32 + glyph.picture.placement.left;
             if x < SCREEN.w {
-                self.glyph(
-                    (x, baseline - glyph.picture.placement.top),
-                    glyph,
-                    style.colour,
-                );
+                self.glyph((x, baseline - glyph.picture.placement.top), glyph, style);
             }
             place += glyph.advance;
         }
@@ -247,11 +254,13 @@ impl Canvas {
         place
     }
 
-    fn glyph(&mut self, (left, top): (i32, i32), glyph: &Glyph, colour: Pixel) {
+    fn glyph(&mut self, (left, top): (i32, i32), glyph: &Glyph, style: Style) {
         let width = glyph.picture.placement.width.max(1) as usize;
         for (row, y) in glyph.picture.data.chunks(width).zip(top..) {
-            for (opacity, x) in row.iter().zip(left..) {
-                self.dot(x, y, colour, *opacity);
+            let (hidden, to) = self.row_from(left, y, row.len() as i32);
+            for (pixel, opacity) in to.iter_mut().zip(row.iter().skip(hidden)) {
+                let seen = share(part(*opacity, style.seen));
+                *pixel = mix(*pixel, style.colour, seen);
             }
         }
     }

@@ -1,5 +1,6 @@
 //! Unpacking and removing games: what has to be asked first, and what it changes.
 
+use super::make_room::{Purpose, limit_for};
 use super::request::{JobId, Request, Storage, Task, Trouble, Unpacking};
 use super::room::{Need, Plan};
 use super::world::{Notice, Start, World, source_of};
@@ -12,8 +13,6 @@ use crate::settings::{History, Topic};
 /// Bytes a second that unpacking is expected to give until it has been measured.
 const USUAL_SPEED: u64 = 6_000_000;
 const SPEED: &str = "speed";
-/// The most games that are unpacked at once.
-const MAX_JOBS: usize = 8;
 
 /// A disc of a game that somebody wants unpacked.
 #[derive(Clone, Debug, PartialEq)]
@@ -26,7 +25,16 @@ pub(crate) struct Want {
     pub(crate) save: Option<(SaveState, Start)>,
 }
 
-/// A disc that is being unpacked.
+/// How far a disc that will be unpacked is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Stage {
+    /// Others come first.
+    Waiting,
+    /// This many percent are done.
+    Underway(u8),
+}
+
+/// A disc that is being unpacked, or waits for that.
 #[derive(Clone, Debug)]
 pub(crate) struct Job {
     pub(crate) id: JobId,
@@ -122,6 +130,21 @@ impl World {
         self.need(self.jobs.iter(), limit).plan()
     }
 
+    /// Every other unpacked game, in the order they would go for this.
+    pub(crate) fn clearing_order(&self, purpose: &Purpose) -> Vec<GameId> {
+        match purpose {
+            Purpose::Unpack(want) => {
+                let mut need = self.need(self.jobs.iter(), self.storage.space.limit);
+                need.keep.push(&want.game);
+                need.order()
+            }
+            Purpose::Share(share) => {
+                let limit = limit_for(self, *share);
+                self.need(self.jobs.iter(), limit).order()
+            }
+        }
+    }
+
     fn need<'a>(&'a self, jobs: impl Iterator<Item = &'a Job> + Clone, limit: u64) -> Need<'a> {
         let mut space = self.storage.space;
         space.limit = limit;
@@ -139,14 +162,14 @@ impl World {
         }
     }
 
-    /// Starts unpacking, after everything in the plan has gone. The user has agreed to that.
+    /// Unpacks this once it is its turn, after everything in the plan has gone. The user has agreed to that.
     pub(crate) fn unpack(&mut self, want: Want) {
         let plan = self.plan(&want);
         let Some((console, source)) = self.game(&want.game).zip(self.source_for(&want)) else {
             return;
         };
         let (console, source) = (console.console, source.clone());
-        if self.jobs.len() >= MAX_JOBS || !plan.fits {
+        if !plan.fits {
             self.troubles.insert(want.game, Trouble::NoRoom);
             return;
         }
@@ -327,9 +350,39 @@ impl World {
         reach.checked_div(self.speed()).unwrap_or_default()
     }
 
-    /// How many seconds a job will still take.
+    /// The same with everything that comes before it, if it was asked for now.
+    pub(crate) fn seconds_until_ready(&self, want: &Want) -> u64 {
+        let others = self.jobs.iter().filter(|job| job.want.game != want.game);
+        self.seconds_for_all(others)
+            .saturating_add(self.seconds_for(want))
+    }
+
+    /// How many seconds it will take until a job is done, with those before it.
     pub(crate) fn seconds_left(&self, job: &Job) -> u64 {
-        let left = job.reach.saturating_sub(job.done);
+        let place = self.jobs.iter().position(|other| other.id == job.id);
+        let before = self.jobs.iter().take(place.unwrap_or_default());
+        self.seconds_for_all(before.chain([job]))
+    }
+
+    fn seconds_for_all<'a>(&self, jobs: impl Iterator<Item = &'a Job>) -> u64 {
+        let left = jobs.map(|job| job.reach.saturating_sub(job.done));
+        let left = left.fold(0, u64::saturating_add);
         left.checked_div(self.speed()).unwrap_or_default()
+    }
+
+    /// Jobs are done in order, one at a time.
+    pub(crate) fn stage(&self, job: &Job) -> Stage {
+        match self.jobs.first() {
+            Some(first) if first.id == job.id => Stage::Underway(job.percent()),
+            _ => Stage::Waiting,
+        }
+    }
+
+    /// Says how far a job is. `disc` names the disc if the game has several, and starts with a space.
+    pub(crate) fn stage_text(&self, job: &Job, disc: &str) -> String {
+        match self.stage(job) {
+            Stage::Waiting => format!("Waiting to unpack{disc}"),
+            Stage::Underway(percent) => format!("Unpacking{disc}, {percent}%"),
+        }
     }
 }

@@ -10,12 +10,23 @@ pub mod backlight;
 pub mod battery;
 #[cfg(target_os = "linux")]
 pub mod buttons;
+#[cfg(target_os = "linux")]
+pub mod clock;
 pub mod emulator;
+#[cfg(target_os = "linux")]
+mod folder;
+#[cfg(target_os = "linux")]
+pub mod levels;
 mod library;
+pub mod links;
 #[cfg(target_os = "linux")]
 pub mod nintendo64;
+#[cfg(target_os = "linux")]
+pub mod pads;
 #[cfg(target_os = "linux")]
 pub mod screen;
 #[cfg(target_os = "linux")]
 pub mod sound;
 pub mod stopping;
+#[cfg(target_os = "linux")]
+pub mod wireless;

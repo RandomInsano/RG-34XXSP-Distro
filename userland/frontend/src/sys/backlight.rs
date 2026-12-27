@@ -5,15 +5,54 @@ use std::fs;
 use std::io;
 use std::path::PathBuf;
 
+use crate::levels::Dial;
+
 /// What the light was before.
 const BEFORE: &str = "/run/rg-backlight";
 /// The light of a resting screen is this part of what it was.
 const PART: u32 = 4;
 
-fn light() -> io::Result<PathBuf> {
+fn folder() -> io::Result<PathBuf> {
     let mut lights = fs::read_dir("/sys/class/backlight")?.flatten();
     let light = lights.next().ok_or(io::ErrorKind::NotFound)?;
-    Ok(light.path().join("brightness"))
+    Ok(light.path())
+}
+
+fn light() -> io::Result<PathBuf> {
+    Ok(folder()?.join("brightness"))
+}
+
+/// The most that the light can be set to.
+fn most() -> io::Result<u32> {
+    number(&fs::read_to_string(folder()?.join("max_brightness"))?)
+}
+
+/// How bright the user has the screen, also while it rests.
+///
+/// # Errors
+///
+/// When there is no light.
+pub fn step() -> io::Result<u8> {
+    let now = if fs::exists(BEFORE)? {
+        fs::read_to_string(BEFORE)?
+    } else {
+        fs::read_to_string(light()?)?
+    };
+    Ok(Dial::Light.step(number(&now)?, most()?))
+}
+
+/// Sets that. A screen that rests does so no more.
+///
+/// # Errors
+///
+/// When there is no light, or it cannot be set.
+pub fn set_step(step: u8) -> io::Result<()> {
+    let value = Dial::Light.value(step, most()?);
+    fs::write(light()?, value.to_string())?;
+    if fs::exists(BEFORE)? {
+        fs::remove_file(BEFORE)?;
+    }
+    Ok(())
 }
 
 fn number(text: &str) -> io::Result<u32> {
