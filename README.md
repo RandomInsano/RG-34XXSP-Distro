@@ -79,9 +79,11 @@ Plug USB-C into a computer. The drive `RG34GAMES` appears, with `roms/`, `saves/
 
 **Nobody can log in to a handheld as it comes**, over USB or Wi-Fi: it has no password and no key. To log in to yours, give it your SSH key:
 
-1. Put the card in a computer and open its first partition, `RG34BOOT`.
-2. Copy your public key there, such as `~/.ssh/id_ed25519.pub`, as a file named `authorized_keys`, with nothing after the name. It can hold several keys, one on each line.
-3. Eject the card, put it back and start the handheld. It reads the file at every start: change it to change who can log in, or delete it so that nobody can.
+1. Plug USB-C into a computer. Copy your public key, such as `~/.ssh/id_ed25519.pub`, onto the games drive as a file named `authorized_keys`, next to `roms/` and with nothing after the name. It can hold several keys, one on each line.
+2. Eject the drive. The handheld moves the file to its boot partition, in place of the one before.
+3. Restart the handheld. Later changes to the keys count at once.
+
+To see who can log in, or to delete the file so that nobody can, put the card in a computer and open its first partition, `RG34BOOT`. **Anyone who can plug in a cable can add a key this way**, so do not lend the handheld to someone who may not see your Wi-Fi passwords.
 
 Then plug USB-C into a computer and run `ssh root@10.34.34.1`. It is a USB network link (CDC-NCM); the computer gets its address from the handheld. SSH takes keys only and listens only on the USB link. Copy files with `scp -O` (there is no SFTP server). A newly written card has a new host key, so clear the old one with `ssh-keygen -R 10.34.34.1`.
 

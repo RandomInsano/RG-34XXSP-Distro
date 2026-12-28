@@ -26,16 +26,6 @@ menus=userland/frontend
 libraries=$menus/target/handheld-libraries
 new=$(mktemp -d); trap 'rm -rf "$new"' EXIT
 
-# Systems from before rg-keys have the SSH key in /root. It has to be on the boot partition, or this update locks you out
-handheld '[ -e /usr/sbin/rg-keys ] || [ ! -s /root/.ssh/authorized_keys ] || {
-	root=$(readlink -f "/sys/dev/block/$(mountpoint -d /)") && boot=
-	for p in "${root%/*}"/*/partition; do [ "$(cat "$p")" = 1 ] && p=${p%/partition} && boot=/dev/${p##*/}; done
-	mkdir -p /run/boot && mount -t vfat "$boot" /run/boot && {
-		[ -s /run/boot/authorized_keys ] || cp /root/.ssh/authorized_keys /run/boot/; r=$?
-		umount /run/boot && [ $r = 0 ]
-	}
-}' || { echo "update: could not copy your SSH key to the boot partition, so nothing was changed" >&2; exit 1; }
-
 # Linked against exactly the libraries it will run with
 rm -rf "$libraries"; mkdir -p "$libraries"
 handheld 'cd /opt/frontend/lib && tar c ld-linux-aarch64.so.1 libc.so.6 libm.so.6 libgcc_s.so.1 libasound.so.2' | tar x -C "$libraries"

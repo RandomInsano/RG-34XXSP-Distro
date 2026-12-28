@@ -95,6 +95,7 @@ mount_games() {
 	mountpoint -q $DIR && return 0
 	mount -t vfat -o noatime,flush,utf8 "$part" $DIR 2>/dev/null || mount -t exfat -o noatime "$part" $DIR 2>/dev/null ||
 		{ say "cannot read the games drive"; return 1; }
+	rg-keys take > /dev/kmsg 2>&1
 	mkdir -p $DIR/roms/n64 $DIR/saves/n64 $DIR/cache
 }
 
