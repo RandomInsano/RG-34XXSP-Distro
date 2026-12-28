@@ -180,17 +180,16 @@ image() {
 	chmod 600 "$r/etc/shadow"
 	# Built apart, in a container (see the README); included when their folders are here
 	local p; for p in frontend n64 bluetooth; do [ ! -d "$OUT/$p" ] || { mkdir -p "$r/opt"; cp -a "$OUT/$p" "$r/opt/"; chmod -R go-w "$r/opt/$p"; }; done
-	# The only way to log in: local/authorized_keys (not in git)
-	mkdir -p "$r/root/.ssh"
-	if [ -f "$TOP/local/authorized_keys" ]; then cp "$TOP/local/authorized_keys" "$r/root/.ssh/"
-	else echo "note: no local/authorized_keys, so nobody can log in to this image"; : > "$r/root/.ssh/authorized_keys"; fi
-	chmod 700 "$r/root" "$r/root/.ssh"; chmod 600 "$r/root/.ssh/authorized_keys"
+	chmod 700 "$r/root"
 
 	rm -f "$b" "$OUT/root.ext4" "$img"
 	truncate -s ${BOOT_MB}M "$b"; mkfs.vfat -F 32 -n RG34BOOT "$b" >/dev/null
 	mmd -i "$b" ::/extlinux
 	mcopy -i "$b" "$TOP/bootloader/extlinux/extlinux.conf" ::/extlinux/
 	mcopy -i "$b" "$OUT/Image" "$OUT/rg34xx-sp.dtb" "$OUT/rg34xx-sp-v2-panel.dtb" ::/
+	# The only way to log in (see rg-keys). Not in git, and can be put on the card later as well
+	if [ -f "$TOP/local/authorized_keys" ]; then mcopy -i "$b" "$TOP/local/authorized_keys" ::/
+	else echo "note: no local/authorized_keys, so nobody can log in until a key is put on the boot partition"; fi
 	truncate -s ${ROOT_MB}M "$OUT/root.ext4"
 	fakeroot sh -c 'chown -hR 0:0 "$1" && mke2fs -q -t ext4 -L rg34root -d "$1" "$2"' _ "$r" "$OUT/root.ext4"
 

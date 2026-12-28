@@ -1,6 +1,6 @@
 ::sysinit:/etc/init.d/rcS
 # A shell only on the serial pads inside the handheld, which QEMU uses too. The LCD has the menus or the status page.
-# Everything else is SSH, with a key that was built in: see S30usb.
+# Everything else is SSH, with a key from the boot partition: see rg-keys.
 ::respawn:-/bin/sh
 tty1::respawn:/usr/sbin/rg-screen
 ::ctrlaltdel:/sbin/reboot

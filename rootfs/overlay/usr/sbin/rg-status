@@ -29,7 +29,7 @@ while :; do
   lid       $(rgctl lid 2>/dev/null || echo missing)
 
   power key: shut down     lid: sleep
-  shell: $([ -s /root/.ssh/authorized_keys ] && echo "USB-C, ssh root@10.34.34.1" || echo none, built without an SSH key)
+  shell: $([ -s /run/ssh/authorized_keys ] && echo "USB-C, ssh root@10.34.34.1" || echo none, no SSH key on the boot partition)
   wifi: rg-wifi
 END
 	printf '\033[J'

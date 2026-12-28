@@ -1,0 +1,19 @@
+#!/bin/sh
+# Who may log in over SSH: those whose public keys are in authorized_keys on the boot partition (RG34BOOT), which any
+# computer can change. S30usb reads it at every start. Without that file nobody can log in.
+# The keys are copied to /run/ssh: FAT has no file permissions, and the partition is only mounted while it is read.
+#   rg-keys    succeeds if there is a key
+umask 077
+rm -rf /run/ssh; mkdir /run/ssh /run/rg-keys || exit 1
+root=$(readlink -f "/sys/dev/block/$(mountpoint -d /)") boot=
+for p in "${root%/*}"/*/partition; do
+	[ "$(cat "$p")" = 1 ] && p=${p%/partition} && boot=/dev/${p##*/}
+done
+if mount -t vfat -o ro "$boot" /run/rg-keys; then
+	# Windows ends lines with \r, and may put a mark at the start of the file
+	[ ! -f /run/rg-keys/authorized_keys ] ||
+		sed "1s/^$(printf '\357\273\277')//; s/\r\$//; /^[[:space:]]*\$/d; /^#/d" /run/rg-keys/authorized_keys > /run/ssh/authorized_keys
+	umount /run/rg-keys
+fi 2>/dev/null
+rmdir /run/rg-keys
+[ -s /run/ssh/authorized_keys ]

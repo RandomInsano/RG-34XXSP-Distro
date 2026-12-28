@@ -1,5 +1,5 @@
 # Builds the whole image, with the menus, the emulators and Bluetooth. A tag that starts with "v" also makes a draft
-# release. No SSH key goes in, so nobody can log in to these images: for that, build one yourself (see the README).
+# release. No SSH key goes in, so nobody can log in until the owner puts theirs on the card (see the README).
 name: Build image
 
 on:
@@ -121,8 +121,10 @@ jobs:
         run: |
           root=/work/out/rootfs
           for part in frontend/bin/rg-front n64/bin/mupen64plus-video-GLideN64.so bluetooth/bin/rg-bt; do test -s "$root/opt/$part"; done
-          test -e "$root/root/.ssh/authorized_keys"
-          test ! -s "$root/root/.ssh/authorized_keys"
+          test ! -e "$root/root/.ssh"
+          mdir -b -i /work/out/boot.vfat ::/ | tee /tmp/boot-files
+          grep -q Image /tmp/boot-files
+          ! grep -i authorized_keys /tmp/boot-files || exit 1
 
       - name: Test the game checker
         run: ./tests/test-rg-good.py

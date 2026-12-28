@@ -77,7 +77,11 @@ Plug USB-C into a computer. The drive `RG34GAMES` appears, with `roms/`, `saves/
 
 ### A shell on the handheld
 
-**Nobody can log in to a released image**, over USB or Wi-Fi: it has no password and no key. To log in to your own handheld, [build an image](#build-an-image) with your public key in `local/authorized_keys`.
+**Nobody can log in to a handheld as it comes**, over USB or Wi-Fi: it has no password and no key. To log in to yours, give it your SSH key:
+
+1. Put the card in a computer and open its first partition, `RG34BOOT`.
+2. Copy your public key there, such as `~/.ssh/id_ed25519.pub`, as a file named `authorized_keys`, with nothing after the name. It can hold several keys, one on each line.
+3. Eject the card, put it back and start the handheld. It reads the file at every start: change it to change who can log in, or delete it so that nobody can.
 
 Then plug USB-C into a computer and run `ssh root@10.34.34.1`. It is a USB network link (CDC-NCM); the computer gets its address from the handheld. SSH takes keys only and listens only on the USB link. Copy files with `scp -O` (there is no SFTP server). A newly written card has a new host key, so clear the old one with `ssh-keygen -R 10.34.34.1`.
 
@@ -93,7 +97,7 @@ Commands there:
 
 ## Update
 
-Write the new image to the same card, as in [Install](#install). Games, saves and the menus' settings are on the games drive, which stays. Everything else starts afresh: Wi-Fi networks, paired devices and anything in `/root`. Copy `saves/` to a computer first all the same.
+Write the new image to the same card, as in [Install](#install). Games, saves and the menus' settings are on the games drive, which stays. Everything else starts afresh: your SSH key, Wi-Fi networks, paired devices and anything in `/root`. Copy `saves/` to a computer first all the same.
 
 ## Problems
 
@@ -101,7 +105,7 @@ Write the new image to the same card, as in [Install](#install). Games, saves an
 - **The picture is blank or garbled:** there are two LCDs, and the boot loader asks which one it is. To choose yourself, put the card in a computer, open `extlinux/extlinux.conf` on the first partition (`RG34BOOT`) and change `default panel-auto` to `default panel-v1` or `default panel-v2`, with no spaces after it.
 - **It does not start or it hangs:** `debug/` has two recorders to send along with a report:
   - `debug/startup-log/` is a small initramfs that saves the kernel log and display state to `rg-log.txt` on the first partition. Copy it there as `rg-log.cpio.gz` and add `initrd /rg-log.cpio.gz` to each entry in `extlinux.conf`.
-  - `debug/hang-log/install.sh` puts a recorder on the handheld over the cable, which keeps what led up to a hang in `/root/hang`. It needs an image with your SSH key.
+  - `debug/hang-log/install.sh` puts a recorder on the handheld over the cable, which keeps what led up to a hang in `/root/hang`. It needs [your SSH key on the card](#a-shell-on-the-handheld).
 - **Known limits:** USB keyboards do not work, as the port is fixed to device mode. The video decoder is kept off the IOMMU, because on 7.4 that blacks out the display. Wi-Fi power saving is off: with it on, the RTL8821CS stops passing data on 2.4 GHz after some seconds. SNES and PlayStation games for three or four players need a multitap, which is not set up yet.
 
 Please report problems in the [issues](https://github.com/RandomInsano/RG-34XXSP-Distro/issues), with what the settings say under system information.
@@ -136,7 +140,7 @@ The system, on Debian or Ubuntu (arm64 or x86-64, a virtual machine will do), on
 ./build.sh         # -> ~/rg34xxsp-work/out/rg34xxsp.img
 ```
 
-To be able to log in over SSH, put your public key in `local/authorized_keys` before building. **Keep such an image to yourself:** your key opens every handheld that runs it.
+With your public key in `local/authorized_keys`, `build.sh` puts it on the boot partition, so you can [log in](#a-shell-on-the-handheld) from the first start. **Keep such an image to yourself:** your key opens every handheld that runs it, until its owner deletes the file.
 
 That image has no menus, emulators or Bluetooth: it shows a status page. Those are built apart, each in an Ubuntu 26.04 **arm64** container that sees its folder as `/s` and the output folder as `/out`. With Docker, starting from the top of the repository:
 
@@ -155,7 +159,7 @@ More about each: [menus](userland/frontend/BUILD.md), [Nintendo 64](userland/mup
 
 ### Try a change on the handheld
 
-Over the USB cable, with an image on the card that has the menus and your SSH key. This builds the menus on a Mac or Linux and installs them with everything in `rootfs/overlay/`, without writing the card again:
+Over the USB cable, with an image on the card that has the menus, and [your SSH key](#a-shell-on-the-handheld). This builds the menus on a Mac or Linux and installs them with everything in `rootfs/overlay/`, without writing the card again:
 
 ```sh
 tools/update-handheld.sh           # install

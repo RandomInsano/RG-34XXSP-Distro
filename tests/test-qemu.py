@@ -42,8 +42,9 @@ try:
             ("wpa_supplicant runs", "wpa_supplicant -v | grep 'v2.12.2' && wpa_cli -v | grep 'v2.12.2'"),
             ("Wi-Fi password is stored privately", "printf 'pass \"word\" 1\\n' | rg-wifi join 'My Net' 2>&1 | grep 'no Wi-Fi device' && grep -x 'ssid=4d79204e6574' /etc/wpa_supplicant.conf && grep -xF 'psk=\"pass \"word\" 1\"' /etc/wpa_supplicant.conf && [ $(stat -c %a /etc/wpa_supplicant.conf) = 600 ]"),
             ("no shell on USB or the screen", "! ps | grep -E '[g]etty|[r]g-console' && ! grep -E '^tty[2-9]|ttyGS' /etc/inittab && ! fuser /dev/tty2"),
-            ("SSH server answers", "mkdir -p /etc/dropbear; dropbear -R -p 127.0.0.1:2222 -P /run/t.pid; sleep 1; (sleep 1) | nc 127.0.0.1 2222 | head -n 1 > /tmp/b; kill $(cat /run/t.pid); grep SSH-2.0-dropbear /tmp/b"),
-            ("SSH key file is private", "[ $(stat -c %a /root)$(stat -c %a /root/.ssh)$(stat -c %a /root/.ssh/authorized_keys) = 700700600 ] && [ $(stat -c %u /root/.ssh/authorized_keys) = 0 ]"),
+            ("SSH server answers", "mkdir -p /etc/dropbear; dropbear -R -D /run/ssh -p 127.0.0.1:2222 -P /run/t.pid; sleep 1; (sleep 1) | nc 127.0.0.1 2222 | head -n 1 > /tmp/b; kill $(cat /run/t.pid); grep SSH-2.0-dropbear /tmp/b"),
+            ("SSH keys come from the boot partition", "mount -t vfat /dev/vda1 /mnt && printf '\\357\\273\\277ssh-ed25519 AAAA one\\r\\n\\r\\nssh-ed25519 BBBB two' > /mnt/authorized_keys && umount /mnt && rg-keys && printf 'ssh-ed25519 AAAA one\\nssh-ed25519 BBBB two' | cmp - /run/ssh/authorized_keys && [ $(stat -c %a%u /run/ssh)$(stat -c %a%u /run/ssh/authorized_keys) = 70006000 ] && ! mountpoint -q /run/rg-keys"),
+            ("without that file nobody can log in", "mount -t vfat /dev/vda1 /mnt && rm /mnt/authorized_keys && umount /mnt && ! rg-keys && [ -d /run/ssh ] && [ ! -e /run/ssh/authorized_keys ] && [ ! -e /root/.ssh ]"),
             ("short Wi-Fi password refused", "! echo short | rg-wifi join x"),
             ("no Wi-Fi region data error", "! dmesg | grep 'failed to load regulatory.db'"),
             # There is no radio here. userland/bluetooth is only in the image if it was built first
