@@ -17,16 +17,23 @@ def until(pat, secs):
         m = re.search(pat, log[start:])
         if m: return m
     return None
-def run(cmd, secs=10):
-    p.stdin.write(f"{cmd}; echo RC=$?=\n".encode()); p.stdin.flush()
-    s = len(log); m = until(rb"RC=(\d+)=", secs)
-    return (int(m[1]) if m else -1), log[s:].decode(errors="replace")
-bad = 0
+# Only a hang takes this long. Without a hardware accelerator, as on GitHub, filling the games drive takes 20 seconds or more.
+LIMIT = 180
+count = bad = 0
+def run(cmd):
+    global count
+    count += 1   # numbered, so that a late answer is not taken for the next one's
+    s = len(log)
+    p.stdin.write(f"{cmd}; echo RC{count}=$?=\n".encode()); p.stdin.flush()
+    m = until(rb"RC%d=(\d+)=" % count, LIMIT)
+    out = log[s:].decode(errors="replace")
+    if not m: sys.exit(f"FAIL no answer in {LIMIT} seconds, the rest was not tried: {cmd}\n{out[-1500:]}")
+    return int(m[1]), out
 def check(name, ok, detail=""):
     global bad; bad += not ok
     print(("PASS " if ok else "FAIL ") + name + ("" if ok else "\n" + detail[-1500:]))
 try:
-    ok = until(rb"boot complete", 80); check("boots to userland", bool(ok), log.decode(errors="replace"))
+    ok = until(rb"boot complete", LIMIT); check("boots to userland", bool(ok), log.decode(errors="replace"))
     if ok:
         time.sleep(1)
         for name, cmd in [
@@ -91,15 +98,15 @@ try:
             ("missing hardware is handled", "! rgctl lid && ! rgctl rumble 10 && ! rg-brightness get"),
             ("no kernel oops", "! dmesg | grep -E 'Oops|BUG:|Call trace|WARNING:'"),
         ]:
-            rc, out = run(cmd, 25); check(name, rc == 0, out)
+            rc, out = run(cmd); check(name, rc == 0, out)
         check("the first start says what it is doing", b"Setting up the card..." in log and b"Preparing the games drive..." in log and
               b"leave the handheld switched on" in log)
         # As after writing the system again, and switching off just before the drive was back in the partition table
         run("rg-games stop; echo 1 > /etc/rg-games-tried; dd if=/dev/zero of=/dev/vda bs=1 seek=478 count=16 conv=notrunc 2>/dev/null; sync")
         start = len(log)
         p.stdin.write(b"reboot -f\n"); p.stdin.flush()
-        back = bool(until(rb"boot complete", 80)); time.sleep(1)
-        rc, out = run("grep save /games/saves/n64/a && [ ! -e /etc/rg-games-tried ] && [ ! -e /etc/rg-games-new ]", 25)
+        back = bool(until(rb"boot complete", LIMIT)); time.sleep(1)
+        rc, out = run("grep save /games/saves/n64/a && [ ! -e /etc/rg-games-tried ] && [ ! -e /etc/rg-games-new ]")
         check("an interrupted first start still brings the games back", back and rc == 0, out)
         check("and says so on the screen", b"Bringing back your games and saves..." in log[start:])
         # press the virtual power button through QEMU's monitor (Ctrl-A c)
