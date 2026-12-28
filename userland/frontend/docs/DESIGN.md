@@ -1,7 +1,8 @@
 # Where the menus differ from the design
 
 The menus follow the mockups in the owner's design "Emulator Front End" on claude.ai, of which [`design/`](../design/README.md) has a copy. They were last compared with its
-version 1798403077-8327, of 2026-12-27, all 72 mockups. This page holds what still differs, and why.
+version 1798403077-8327, of 2026-12-27, all 72 mockups. This page holds what still differs, and why. The copy
+in `design/` is newer, 1798484225-cc03 with 73 mockups, and was not compared yet.
 
 When the design or the menus change: compare them, bring the menus up to date or add the difference here, and change the
 version above, all in the commit that changes the menus.
@@ -56,4 +57,5 @@ The pictures are in `approved-screens/`. Where there is none, only the text was 
 | Wifi, WifiPassword, WifiJoining, WifiWrong, WifiFailed | 152, 153, 155, 157, 162 |
 | Bluetooth, BluetoothDevices, BluetoothController | 184, 190, 191 |
 | BluetoothPairing, BluetoothFailed, BluetoothLost | 185, 195, 198 |
+| WifiTour | The Wi-Fi screens above, one after the other |
 | No picture | BluetoothVolume, CheckingCopy, ComputerHasGames, ContinueNoRoom, MakingRoom, NeedsFile, NoGamesDrive, NoRoom, PickModified, PlaysAsIs, SaveNoPicture |

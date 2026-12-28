@@ -18,10 +18,11 @@ by itself on the battery. Remove an item when it is done, and never report a che
   staged, then runs `ci/check-all.sh`. It does nothing when a commit has no files from this folder. Never bypass it.
   It is off in a new clone: `BUILD.md` has the command that turns it on.
 - GitHub (`.github/workflows/frontend.yml`) runs `ci/check-all.sh` on arm64 Linux and 120 seconds of fuzzing on each
-  push that changes this folder, and `test.py`. It does not build the emulators or the image.
+  push that changes this folder, and `test.py`. The emulators and the
+  image are built on every push by `build.yml`.
 - Never weaken a check, lint, limit or approved screenshot to make something pass; fix the code.
 - When a rule can be checked by a tool, add it to `clippy.toml`, the lints in `Cargo.toml` or `ci/check-conventions.sh`.
-- Dependencies: few, and with permissive licences only (`deny.toml`, same list as The Grabbler). ALSA is LGPL and is
+- Dependencies: few, and with permissive licences only (`deny.toml`). ALSA is LGPL and is
   only ever loaded as a shared library.
 - Before compiling a new or updated dependency, check its source without running it: `cargo deny check` after
   `cargo vendor` into a scratch folder, then read every new `build.rs` and procedural macro, also those of its
@@ -103,7 +104,7 @@ over a connection whose certificate is not checked: treat it as hostile.
 - One logical change per commit; the message says why. Docs change in the same commit as the code.
 - `docs/ARCHITECTURE.md` holds the modules, the threads and why they were chosen, in a page or two.
 - `docs/DESIGN.md` says where the menus differ from the owner's design, and why. Keep it right when either changes.
-- `TODO.md` holds only questions the owner has to settle. Remove one once its answer is recorded.
+- `docs/PLAN.md` ends with the questions the owner has to settle. Remove one once its answer is recorded.
 - Read `libretro.h` before writing anything about emulators. An earlier version in C is in the git history, up to
   commit e413575: look there for how the hardware behaves, not for how to structure code.
 - Check claims against the source, and say what was not checked.

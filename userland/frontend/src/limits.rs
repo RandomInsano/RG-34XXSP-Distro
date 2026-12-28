@@ -53,7 +53,7 @@ pub const DISC_MAX_NUMBER: u8 = 30;
 /// The most files an archive may have.
 pub const ARCHIVE_MAX_FILES: usize = 100_000;
 
-/// The most memory unpacking may take, in bytes. The handheld has 2 GB.
+/// The most memory unpacking may take, in bytes. The handhelds have 1 GB or more.
 pub const ARCHIVE_MAX_MEMORY: usize = 512 * 1024 * 1024;
 
 /// How many folders deep below a console's folder games are looked for.

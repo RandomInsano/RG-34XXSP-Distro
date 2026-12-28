@@ -106,7 +106,16 @@ Write the new image to the same card, as in [Install](#install). Games, saves an
 - **Black screen on a new handheld:** the very first start may try the wrong kind of memory, restart, and then remember. If it switches off instead, unplug USB and press power again.
 - **The picture is blank or garbled:** there are two LCDs, and the boot loader asks which one it is. To choose yourself, put the card in a computer, open `extlinux/extlinux.conf` on the first partition (`RG34BOOT`) and change `default panel-auto` to `default panel-v1` or `default panel-v2`, with no spaces after it.
 - **It does not start or it hangs:** `debug/` has two recorders to send along with a report:
-  - `debug/startup-log/` is a small initramfs that saves the kernel log and display state to `rg-log.txt` on the first partition. Copy it there as `rg-log.cpio.gz` and add `initrd /rg-log.cpio.gz` to each entry in `extlinux.conf`.
+  - `debug/startup-log/` saves the kernel log and display state to `rg-log.txt` on the first partition. After [building an image](#build-an-image), pack it with the BusyBox from there:
+
+    ```sh
+    d=$(mktemp -d); mkdir "$d/bin"
+    cp debug/startup-log/* "$d/"; chmod 755 "$d/init"
+    cp ~/rg34xxsp-work/out/busybox-root/bin/busybox "$d/bin/"
+    (cd "$d" && find . | cpio -o -H newc | gzip) > rg-log.cpio.gz
+    ```
+
+    Copy `rg-log.cpio.gz` to the first partition and add the line `initrd /rg-log.cpio.gz` to each entry in `extlinux/extlinux.conf`.
   - `debug/hang-log/install.sh` puts a recorder on the handheld over the cable, which keeps what led up to a hang in `/root/hang`. It needs [your SSH key on the card](#a-shell-on-the-handheld).
 - **Known limits:** USB keyboards do not work, as the port is fixed to device mode. The video decoder is kept off the IOMMU, because on 7.4 that blacks out the display. Wi-Fi power saving is off: with it on, the RTL8821CS stops passing data on 2.4 GHz after some seconds. SNES and PlayStation games for three or four players need a multitap, which is not set up yet.
 
@@ -207,13 +216,13 @@ Releases are built on GitHub, never on someone's own computer, so no key can end
    ```
 
 2. `.github/workflows/build.yml` builds everything afresh, tests it and makes a **draft** release with the image and its checksum.
-3. Start that image on real handhelds, with LPDDR4 and with LPDDR3 memory, and with both LCDs.
-   **Not done yet:** the boot loader exactly as `build.sh` makes it was never started on a handheld. The handhelds here run an earlier build with the memory voltage changed by hand, and its first stage, which sets up the memory, differs.
+3. Start that one image on every kind of RG34XX SP there is: the first ones, with LPDDR4 memory, and those made since 2026, with LPDDR3. They also come with two different LCDs. The image finds out by itself which it runs on, and that can only be tested on the handhelds.
+   **Not done yet:** the boot loader exactly as `build.sh` makes it was never started on a handheld. So far they ran an earlier build of it, with the memory voltage corrected by hand.
 4. Publish the draft.
 
 ## Where the hardware support comes from
 
-- **Knulli** (`knulli-linux` 57afa662): the hardware reference. Its H700 drivers are prebuilt modules for Linux 4.9.170 and cannot load on another kernel, so none are copied. Its stock bootloader and device tree supplied the memory type (LPDDR4, 672 MHz), and its scripts supplied the lid, rumble and backlight behaviour that `rgctl`, `rg-suspend` and `rg-brightness` reimplement on standard interfaces.
+- **Knulli** (`knulli-linux` 57afa662): the hardware reference. Its H700 drivers are prebuilt modules for Linux 4.9.170 and cannot load on another kernel, so none are copied. Its stock bootloader and device tree showed how the memory of the first units is set up (LPDDR4 at 672 MHz), and its scripts supplied the lid, rumble and backlight behaviour that `rgctl`, `rg-suspend` and `rg-brightness` reimplement on standard interfaces.
 - **ROCKNIX** (`distribution` 6e1b1bf4): the working drivers for current kernels. Display, PWM backlight, panel data, gamepad, suspend and clock patches, written for 7.3.5 and carried to 7.4 here. Two needed rebasing: 0127 (SDIO Wi-Fi) and 0161 (display suspend).
 - **Mainline**: Mali G31 (panfrost), RTL8821CS Wi-Fi (rtw88) and Bluetooth, AXP717 power, audio codec, SD, USB.
 
@@ -228,7 +237,7 @@ From [ROCKNIX](https://github.com/ROCKNIX/distribution) at commit [6e1b1bf4](htt
 | `kernel/patches/` from 0037 | Ours: the voltage LPDDR3 needs, X and Y on their own pins, and the Wi-Fi driver's hang on waking |
 | `kernel/configs/linux-rocknix-h700.config` | Unmodified; our changes are in `linux.fragment` |
 | `kernel/firmware/panels/` | Unmodified panel data. We have not found a stated licence for these two files |
-| `bootloader/uboot/`, `bootloader/atf/patches/` | Unmodified, except for what is ours: U-Boot patches from 0003 and `anbernic_rg35xx_h700_defconfig`, which adds finding out the memory and the LCD |
+| `bootloader/uboot/`, `bootloader/atf/patches/` | Unmodified, except for U-Boot patch 0002, which we reworked, and what is ours: U-Boot patches from 0003 and `anbernic_rg35xx_h700_defconfig`, which adds finding out the memory and the LCD |
 | [`rocknix-joypad`](https://github.com/ROCKNIX/rocknix-joypad) | Gamepad driver, downloaded during the build |
 
 The kernel patches are the work of Philippe Simons, Jernej Skrabec, Ryan Walklin, Chris Morgan, Richard Genoud, James Hilliard, Hironori KIKUCHI, Jacob Cook, Kailash (kailashrs), Ilya Titov, Arun Iyengar, tiopex, brooksytech, spycat88 and the ROCKNIX team. Some were written for the mainline kernel and collected by ROCKNIX. Each patch file names its author, links to the original and says what changed here. Keep those headers when regenerating patches.

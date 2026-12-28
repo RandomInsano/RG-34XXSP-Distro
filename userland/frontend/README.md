@@ -7,6 +7,7 @@ This is a fresh start in Rust. An earlier version in C is in the git history, up
 
 - [BUILD.md](BUILD.md): tools, checks and building
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how the code is divided
+- [docs/DESIGN.md](docs/DESIGN.md): where the menus differ from the mockups
 - [design/](design/README.md): the mockups, and the photos behind the pictures of the consoles
 - [CLAUDE.md](CLAUDE.md): the rules it follows
 

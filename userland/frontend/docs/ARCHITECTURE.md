@@ -49,7 +49,8 @@ checks, and that `menu/` stays away from the device.
 - `sys/screen/overlay` puts a small see-through picture above the screen's, on a free layer of the display chip, which
   mixes them. The kernel takes one change of the screen at a time, so the layer and the game wait for each other's, at
   most for one refresh. Measured above Zelda: the game shows 20 pictures a second with and without it, even when the
-  notice changes at every refresh. Only the trial `examples/try-overlay` uses it so far.
+  notice changes at every refresh. The bar for the volume and brightness uses it above Nintendo 64
+  games (`player/handheld`).
 - An emulator calls back without saying which one it is, so what it makes goes through one global value. One program
   holds one emulator, and never unloads it.
 - Card access, network and other programs run on threads other than the one that draws. The main loop sleeps on one
