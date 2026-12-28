@@ -26,6 +26,7 @@
 #include <stdatomic.h>
 #include <stdio.h>
 #include <string.h>
+#include <sys/ioctl.h>
 #include <sys/prctl.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
@@ -316,11 +317,27 @@ static void allow_pairing(gboolean allow) {
 	if (radio) set(g_dbus_proxy_get_object_path(radio), BLUEZ ".Adapter1", "Pairable", g_variant_new_boolean(allow));
 }
 
+/* The handheld sets the pace of every link. Otherwise whoever calls does, such as a speaker that is turned on: with a
+ * controller as well, the radio then goes back and forth between two paces, and the sound pops. A speaker refuses to
+ * change this later, so it has to hold before anything connects. BlueZ has no setting for it. */
+static void lead_links(const char *radio) {
+	/* From the kernel's bluetooth/hci.h and hci_sock.h, which the C library does not have */
+	struct { uint16_t radio; uint32_t mode; } lead = { .mode = 0x8000 | 0x0001 };	/* HCI_LM_ACCEPT, HCI_LM_MASTER */
+	const unsigned long set_link_mode = _IOW('H', 226, int);
+	const char *number = strstr(radio, "/hci");
+	if (!number) return;
+	lead.radio = (uint16_t)g_ascii_strtoull(number + 4, NULL, 10);
+	int hci = socket(AF_BLUETOOTH, SOCK_RAW | SOCK_CLOEXEC, 1 /* BTPROTO_HCI */);
+	if (hci < 0 || ioctl(hci, set_link_mode, &lead)) perror("rg-bt: leading the links");
+	if (hci >= 0) close(hci);
+}
+
 /* Nobody can pair with the handheld from outside. BlueZ refuses to be told so before the radio is on. */
 static void radio_seen(void) {
 	static gboolean was_on;
 	g_autoptr(GDBusProxy) radio = adapter();
 	gboolean is_on = radio && is(radio, "Powered");
+	if (is_on && !was_on) lead_links(g_dbus_proxy_get_object_path(radio));
 	if (is_on && !was_on && !pairing) allow_pairing(FALSE);
 	was_on = is_on;
 }

@@ -46,6 +46,8 @@ const HATS: [(u16, [Key; 2]); 2] = [
 
 const SONY: u16 = 0x054c;
 const NINTENDO: u16 = 0x057e;
+/// Only in its own mode: its controllers can also pass for one of Sony, Nintendo or Microsoft.
+const EIGHT_BIT_DO: u16 = 0x2dc8;
 
 /// A stick this close to the middle has not been touched, of [`i16::MAX`].
 const DEAD_ZONE: i16 = 4000;
@@ -122,21 +124,54 @@ enum Use {
     Hat([Key; 2]),
 }
 
+/// How a maker numbers the four buttons on the right.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+enum Numbering {
+    /// As in [`BUTTONS`].
+    #[default]
+    Place,
+    /// By the letters of an Xbox controller. There A is where B is here, and X where Y is, so A and B still have the
+    /// usual numbers for their places, but X and Y do not.
+    XboxLetters,
+    /// By the letters printed on them, with A first.
+    Letters,
+}
+
+impl Numbering {
+    fn of(maker: u16) -> Self {
+        match maker {
+            // The kernel has drivers of its own for these, which number everything by its place.
+            SONY | NINTENDO => Self::Place,
+            EIGHT_BIT_DO => Self::Letters,
+            _ => Self::XboxLetters,
+        }
+    }
+
+    /// The button that has the number of `key` in [`BUTTONS`].
+    fn button(self, key: Key) -> Key {
+        match (self, key) {
+            (Self::XboxLetters, Key::X) => Key::Y,
+            (Self::XboxLetters, Key::Y) => Key::X,
+            (Self::Letters, Key::A) => Key::B,
+            (Self::Letters, Key::B) => Key::A,
+            _ => key,
+        }
+    }
+}
+
 /// A controller, with what is held on it.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Pad {
     axes: Vec<(Axis, Use)>,
     held: Vec<Key>,
-    /// X and Y are numbered by their letters on an Xbox controller, where they are the other way round.
-    is_like_xbox: bool,
+    numbering: Numbering,
 }
 
 impl Pad {
     /// A controller of a maker, with the axes the kernel says it has.
     #[must_use]
     pub fn new(maker: u16, axes: &[Axis]) -> Self {
-        // The kernel has drivers of its own for these, which number everything by its place.
-        let is_like_xbox = maker != SONY && maker != NINTENDO;
+        let numbering = Numbering::of(maker);
         let has = |code: u16| axes.iter().any(|axis| axis.code == code);
         let right = if has(GAS) || !has(FOURTH) {
             Right::ThirdAndSixth
@@ -146,13 +181,13 @@ impl Pad {
         let known = axes.iter().filter_map(|axis| {
             let what = purpose(axis.code, right)?;
             // These have buttons for the triggers too.
-            let is_twice = !is_like_xbox && matches!(what, Use::Trigger(_));
+            let is_twice = numbering == Numbering::Place && matches!(what, Use::Trigger(_));
             (!is_twice).then_some((*axis, what))
         });
         Self {
             axes: known.collect(),
             held: Vec::new(),
-            is_like_xbox,
+            numbering,
         }
     }
 
@@ -162,10 +197,7 @@ impl Pad {
         let Some((_, key)) = known.find(|(known, _)| *known == code) else {
             return;
         };
-        let swapped = [(Key::X, Key::Y), (Key::Y, Key::X)];
-        let mut swapped = swapped.iter().filter(|_| self.is_like_xbox);
-        let other = swapped.find(|(from, _)| from == key);
-        let key = other.map_or(*key, |(_, to)| *to);
+        let key = self.numbering.button(*key);
         self.hold(key, Action::from(value != 0), changes);
     }
 
@@ -276,6 +308,15 @@ mod tests {
         assert_eq!(moved(&mut pad, BRAKE, 300), [press(Key::L2)]);
         assert_eq!(moved(&mut pad, BRAKE, 900), []);
         assert_eq!(moved(&mut pad, BRAKE, 0), [release(Key::L2)]);
+    }
+
+    #[test]
+    fn an_8bitdo_controller_does_what_its_letters_say() {
+        let mut pad = Pad::new(EIGHT_BIT_DO, &[]);
+        assert_eq!(pressed(&mut pad, 0x130), [press(Key::A)]);
+        assert_eq!(pressed(&mut pad, 0x131), [press(Key::B)]);
+        assert_eq!(pressed(&mut pad, 0x133), [press(Key::X)]);
+        assert_eq!(pressed(&mut pad, 0x134), [press(Key::Y)]);
     }
 
     #[test]
