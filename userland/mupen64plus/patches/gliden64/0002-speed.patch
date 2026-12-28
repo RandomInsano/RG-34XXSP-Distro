@@ -1,0 +1,204 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+Subject: [PATCH] Speed for a small in-order CPU
+
+ThreadedVideo: stop the emulator thread from waiting for the OpenGL thread.
+Every OpenGL call took a mutex that the OpenGL thread holds while it executes the
+call, so the emulator often slept until an ordinary call was done. Only calls
+that return something need it.
+
+No shared atomic counters for pooled commands: the pool keeps them until exit.
+
+A fast path for byte-swapped texture copies.
+
+Has the game changed the picture in N64 memory? This compared all of it, for
+every frame: 150 KB through the H700's 256 KB cache, pushing out the game's data.
+The question is only whether more than 1% differs, so look at an evenly spread
+eighth of it, in whole cache lines (16 words).
+
+With the compiler profile: 12% faster in Conker's inn, 1% in Perfect Dark.
+---
+ src/FrameBuffer.cpp                                 | 21 +++++++++++++--------
+ .../OpenGLContext/ThreadedOpenGl/RingBufferPool.cpp |  2 +-
+ .../OpenGLContext/ThreadedOpenGl/opengl_Command.cpp |  7 +++++++
+ .../ThreadedOpenGl/opengl_ObjectPool.cpp            | 14 ++------------
+ .../ThreadedOpenGl/opengl_ObjectPool.h              |  8 ++++++--
+ src/convert.cpp                                     | 16 ++++++++++++++++
+ 6 files changed, 45 insertions(+), 23 deletions(-)
+
+diff --git a/src/FrameBuffer.cpp b/src/FrameBuffer.cpp
+index 9d6ba51..afa9e97 100644
+--- a/src/FrameBuffer.cpp
++++ b/src/FrameBuffer.cpp
+@@ -274,13 +274,14 @@ bool FrameBuffer::isValid(bool _forceCheck) const
+ 		const u32 * dst = pData + start;
+ 		u32 wrongPixels = 0;
+ 		for (s32 y = m_clearParams.uly; y < lry; ++y) {
+-			for (s32 x = m_clearParams.ulx; x < m_clearParams.lrx; ++x) {
+-				if ((dst[x] & 0xFFFEFFFE) != testColor)
+-					++wrongPixels;
++			for (s32 first = m_clearParams.ulx + ((y * 5) & 7) * 16; first < m_clearParams.lrx; first += 128) {
++				const s32 last = min(first + 16, static_cast<s32>(m_clearParams.lrx));
++				for (s32 x = first; x < last; ++x)
++					wrongPixels += (dst[x] & 0xFFFEFFFE) != testColor;
+ 			}
+ 			dst += ci_width_in_dwords;
+ 		}
+-		return wrongPixels < (m_endAddress - m_startAddress) / 400; // threshold level 1% of dwords
++		return wrongPixels * 8 < (m_endAddress - m_startAddress) / 400; // threshold level 1% of dwords
+ 	} else if (m_fingerprint) {
+ 			//check if our fingerprint is still there
+ 			u32 start = m_startAddress >> 2;
+@@ -294,11 +295,15 @@ bool FrameBuffer::isValid(bool _forceCheck) const
+ 		const u32 size_dwords = size >> 2;
+ 		u32 start = m_startAddress >> 2;
+ 		u32 wrongPixels = 0;
+-		for (u32 i = 0; i < size_dwords; ++i) {
+-			if ((pData[start++] & 0xFFFEFFFE) != (pCopy[i] & 0xFFFEFFFE))
+-				++wrongPixels;
++		// Lines of 7 blocks apart, not 8: rows are often a multiple of 8 blocks, and this must not become a column.
++		u32 checked = 0;
++		for (u32 first = 0; first < size_dwords; first += 7 * 16) {
++			const u32 last = min(first + 16, size_dwords);
++			for (u32 i = first; i < last; ++i)
++				wrongPixels += (pData[start + i] & 0xFFFEFFFE) != (pCopy[i] & 0xFFFEFFFE);
++			checked += last - first;
+ 		}
+-		return wrongPixels < size / 400; // threshold level 1% of dwords
++		return wrongPixels < max(1U, checked / 100); // threshold level 1% of dwords
+ 	}
+ 	return true; // No data to decide
+ }
+diff --git a/src/Graphics/OpenGLContext/ThreadedOpenGl/RingBufferPool.cpp b/src/Graphics/OpenGLContext/ThreadedOpenGl/RingBufferPool.cpp
+index 586ddf8..bff478f 100644
+--- a/src/Graphics/OpenGLContext/ThreadedOpenGl/RingBufferPool.cpp
++++ b/src/Graphics/OpenGLContext/ThreadedOpenGl/RingBufferPool.cpp
+@@ -177,7 +177,7 @@ const char* RingBufferPool::getBufferFromPool(PoolBufferPointer _poolBufferPoint
+ 	if (!_poolBufferPointer.isValid()) {
+ 		return nullptr;
+ 	} else {
+-		std::unique_lock<std::mutex> lock(m_mutex);
++		// no lock: the buffer only moves while nothing in it is in use
+ 		return m_poolBuffer.data() + _poolBufferPointer.m_offset;
+ 	}
+ }
+diff --git a/src/Graphics/OpenGLContext/ThreadedOpenGl/opengl_Command.cpp b/src/Graphics/OpenGLContext/ThreadedOpenGl/opengl_Command.cpp
+index f8241fc..39fd2a6 100644
+--- a/src/Graphics/OpenGLContext/ThreadedOpenGl/opengl_Command.cpp
++++ b/src/Graphics/OpenGLContext/ThreadedOpenGl/opengl_Command.cpp
+@@ -33,6 +33,11 @@ namespace opengl {
+ 
+ 	void OpenGlCommand::performCommand()
+ 	{
++		if (!m_synced) {
++			// Nobody waits for it. It may be reused as soon as it has run, so leave it alone after that.
++			performCommandSingleThreaded();
++			return;
++		}
+ 		std::unique_lock<std::mutex> lock(m_condvarMutex);
+ 		performCommandSingleThreaded();
+ 		if (m_synced) {
+@@ -50,6 +55,8 @@ namespace opengl {
+ 
+ 	void OpenGlCommand::waitOnCommand()
+ 	{
++		if (!m_synced)
++			return;
+ 		std::unique_lock<std::mutex> lock(m_condvarMutex);
+ 
+ 		if (m_synced && !m_executed) {
+diff --git a/src/Graphics/OpenGLContext/ThreadedOpenGl/opengl_ObjectPool.cpp b/src/Graphics/OpenGLContext/ThreadedOpenGl/opengl_ObjectPool.cpp
+index e8b402a..62dc17e 100644
+--- a/src/Graphics/OpenGLContext/ThreadedOpenGl/opengl_ObjectPool.cpp
++++ b/src/Graphics/OpenGLContext/ThreadedOpenGl/opengl_ObjectPool.cpp
+@@ -7,16 +7,6 @@ namespace opengl {
+ 		m_inUse(false), m_poolId(0), m_objectId(0) {
+ 	}
+ 
+-	bool PoolObject::isInUse()
+-	{
+-		return m_inUse;
+-	}
+-
+-	void PoolObject::setInUse(bool _inUse)
+-	{
+-		m_inUse = _inUse;
+-	}
+-
+ 	int PoolObject::getPoolId()
+ 	{
+ 		return m_poolId;
+@@ -65,7 +55,7 @@ namespace opengl {
+ 				currentIndex = 0;
+ 			}
+ 
+-			return currentPool[objectId];
++			return borrow(currentPool[objectId]);
+ 
+ 		} else {
+ 			bool found = false;
+@@ -89,7 +79,7 @@ namespace opengl {
+ 				}
+ 				--index;
+ 
+-				return currentPool[index];
++				return borrow(currentPool[index]);
+ 			} else {
+ 				currentIndex = 0;
+ 				return nullptr;
+diff --git a/src/Graphics/OpenGLContext/ThreadedOpenGl/opengl_ObjectPool.h b/src/Graphics/OpenGLContext/ThreadedOpenGl/opengl_ObjectPool.h
+index 2561053..27ed7c0 100644
+--- a/src/Graphics/OpenGLContext/ThreadedOpenGl/opengl_ObjectPool.h
++++ b/src/Graphics/OpenGLContext/ThreadedOpenGl/opengl_ObjectPool.h
+@@ -12,8 +12,8 @@ namespace opengl {
+ 
+ 		PoolObject();
+ 
+-		bool isInUse();
+-		void setInUse(bool _inUse);
++		bool isInUse() const { return m_inUse.load(std::memory_order_acquire); }
++		void setInUse(bool _inUse) { m_inUse.store(_inUse, std::memory_order_release); }
+ 
+ 		int getPoolId();
+ 
+@@ -41,6 +41,10 @@ namespace opengl {
+ 		void addObjectToPool(int _poolId, std::shared_ptr<PoolObject> _object);
+ 
+ 	private:
++		// The pool keeps every object until exit, so hand out pointers that don't count references.
++		static std::shared_ptr<PoolObject> borrow(const std::shared_ptr<PoolObject> & _object) {
++			return std::shared_ptr<PoolObject>(std::shared_ptr<void>(), _object.get());
++		}
+ 		std::vector<std::vector<std::shared_ptr<PoolObject>>> m_objectPool;
+ 		std::vector<unsigned int> m_objectPoolIndex;
+ 	};
+diff --git a/src/convert.cpp b/src/convert.cpp
+index 137c33d..b12afad 100644
+--- a/src/convert.cpp
++++ b/src/convert.cpp
+@@ -1,3 +1,4 @@
++#include <cstring>
+ #include "convert.h"
+ 
+ const volatile unsigned char Five2Eight[32] =
+@@ -120,6 +121,21 @@ void UnswapCopyWrap(const u8 *src, u32 srcIdx, u8 *dest, u32 destIdx, u32 destMa
+ 
+ 	// copy dwords
+ 	int numDWords = numBytes >> 2;
++	const u32 destStart = destIdx & destMask;
++	if (numDWords > 0 && ((destMask + 1) & destMask) == 0 && u64(destStart) + u64(numDWords) * 4 <= u64(destMask) + 1) {
++		// no wrap-around
++		const u8 * from = src + srcIdx;
++		u8 * to = dest + destStart;
++		for (int i = 0; i < numDWords; ++i) {
++			u32 word;
++			memcpy(&word, from + i * 4, 4);
++			word = __builtin_bswap32(word);
++			memcpy(to + i * 4, &word, 4);
++		}
++		srcIdx += numDWords * 4;
++		destIdx += numDWords * 4;
++		numDWords = 0;
++	}
+ 	while (numDWords--) {
+ 		dest[(destIdx + 3) & destMask] = src[srcIdx++];
+ 		dest[(destIdx + 2) & destMask] = src[srcIdx++];

@@ -5,12 +5,14 @@ use std::path::Path;
 #[cfg(target_os = "linux")]
 use super::controller64;
 use super::session::Session;
+#[cfg(target_os = "linux")]
+use crate::consoles::NINTENDO_64;
 use crate::key::Key;
 use crate::seats::Player;
 use crate::setup::Setup;
 use crate::sys::emulator::{Emulator, Error, Folders, Memory, hold_buttons};
 #[cfg(target_os = "linux")]
-use crate::sys::nintendo64::{Drawing, Nintendo64};
+use crate::sys::nintendo64::Nintendo64;
 
 /// What a player holds.
 #[derive(Debug, Default)]
@@ -27,22 +29,13 @@ pub(super) enum Machine {
     Nintendo64(Nintendo64),
 }
 
-#[cfg(target_os = "linux")]
-fn drawing(emulator: &str) -> Option<Drawing> {
-    match emulator {
-        "n64_gliden64" => Some(Drawing::Gliden64),
-        "n64_rice" => Some(Drawing::Rice),
-        _ => None,
-    }
-}
-
 impl Machine {
     pub(super) fn start(setup: &Setup, session: &Session) -> Result<Self, Error> {
         #[cfg(target_os = "linux")]
-        if let Some(drawing) = drawing(&session.emulator) {
+        if session.emulator == NINTENDO_64 {
             // One folder for every game, as before there were menus: the names tell them apart.
             let saves = session.saves.parent().unwrap_or(&session.saves);
-            return Nintendo64::start(drawing, &session.file, saves).map(Self::Nintendo64);
+            return Nintendo64::start(&session.file, saves).map(Self::Nintendo64);
         }
         let library = setup.emulators().join(format!("{}.so", session.emulator));
         let folders = Folders::new(&setup.drive.bios(), &session.saves);

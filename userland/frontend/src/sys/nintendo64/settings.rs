@@ -32,8 +32,8 @@ const OFF: Value<'static> = Value::Switch(0);
 const GENERAL: &CStr = c"Video-General";
 const GLIDEN64: &CStr = c"Video-GLideN64";
 
-/// For every way of drawing. The Menu button is ours: the core must not stop the game when it sees it.
-pub(super) const ALWAYS: [Setting<'static>; 8] = [
+/// For every game. The Menu button is ours: the core must not stop the game when it sees it.
+pub(super) const ALWAYS: [Setting<'static>; 20] = [
     setting(c"CoreEvents", c"Joy Mapping Stop", Value::Text(c"")),
     setting(c"Audio-SDL", c"PRIMARY_BUFFER_TARGET", Value::Number(4096)),
     setting(c"Core", c"OnScreenDisplay", OFF),
@@ -41,12 +41,6 @@ pub(super) const ALWAYS: [Setting<'static>; 8] = [
     setting(GENERAL, c"ScreenWidth", Value::Number(720)),
     setting(GENERAL, c"ScreenHeight", Value::Number(480)),
     setting(GENERAL, c"VerticalSync", OFF),
-    // Making smaller copies of textures stalls the graphics chip.
-    setting(c"Video-Rice", c"Mipmapping", Value::Number(0)),
-];
-
-/// For GLideN64, which draws on threads of its own.
-pub(super) const FOR_GLIDEN64: [Setting<'static>; 13] = [
     setting(c"Core", c"GraphicsThread", Value::Number(8500)),
     setting(GLIDEN64, c"ThreadedVideo", ON),
     setting(GLIDEN64, c"AsyncShaderCompilation", ON),
@@ -61,10 +55,6 @@ pub(super) const FOR_GLIDEN64: [Setting<'static>; 13] = [
     setting(GLIDEN64, c"MultiSampling", Value::Number(0)),
     setting(GLIDEN64, c"BufferSwapMode", Value::Number(1)),
 ];
-
-/// For Rice.
-pub(super) const FOR_RICE: [Setting<'static>; 1] =
-    [setting(c"Core", c"GraphicsThread", Value::Number(0))];
 
 /// Where the games' own saves go.
 pub(super) const fn saves_in(folder: &CStr) -> [Setting<'_>; 2] {

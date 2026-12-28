@@ -107,6 +107,9 @@ const fn libretro(name: &'static str, id: &'static str) -> Emulator {
     }
 }
 
+/// The emulator of the Nintendo 64. The names of save states contain it.
+pub(crate) const NINTENDO_64: &str = "n64_gliden64";
+
 const TELEVISION: f32 = 4.0 / 3.0;
 const GAME_BOY: f32 = 10.0 / 9.0;
 const GENESIS_PLUS_GX: Emulator = libretro("Genesis Plus GX", "genesis_plus_gx");
@@ -182,18 +185,11 @@ pub const CONSOLES: [Console; 18] = [
         media: Media::Cartridges,
         shape: TELEVISION,
         covers: "Nintendo_-_Nintendo_64",
-        emulators: &[
-            Emulator {
-                name: "Mupen64Plus GLideN64",
-                id: "n64_gliden64",
-                program: Program::Nintendo64,
-            },
-            Emulator {
-                name: "Mupen64Plus Rice",
-                id: "n64_rice",
-                program: Program::Nintendo64,
-            },
-        ],
+        emulators: &[Emulator {
+            name: "Mupen64Plus GLideN64",
+            id: NINTENDO_64,
+            program: Program::Nintendo64,
+        }],
         bios: None,
     },
     Console {

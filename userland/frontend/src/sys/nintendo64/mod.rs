@@ -21,7 +21,7 @@ use mupen::{
     Command, Core, HoldButtons, INPUT, SIGNALS, SOUND, VIDEO, c_path, hold_in, progress, wait_for,
     wait_until_over,
 };
-use settings::{ALWAYS, FOR_GLIDEN64, FOR_RICE, saves_in};
+use settings::{ALWAYS, saves_in};
 pub use video::{SharedScreen, lock, show_on};
 
 /// Where our build of Mupen64Plus is.
@@ -34,15 +34,6 @@ const STATE_LIMIT: Duration = Duration::from_secs(10);
 const STOP_AGAIN: Duration = Duration::from_millis(200);
 const STOP_TRIES: u32 = 20;
 
-/// How it draws.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Drawing {
-    /// With `GLideN64`.
-    Gliden64,
-    /// With Rice.
-    Rice,
-}
-
 /// A game in Mupen64Plus. Its pictures only show after [`Self::resume`].
 #[derive(Debug)]
 pub struct Nintendo64 {
@@ -53,14 +44,10 @@ pub struct Nintendo64 {
     state: PathBuf,
 }
 
-fn set_up(core: &Core, drawing: Drawing, saves: &Path) -> Result<(), Error> {
+fn set_up(core: &Core, saves: &Path) -> Result<(), Error> {
     let saves = c_path(saves)?;
-    let own: &[_] = match drawing {
-        Drawing::Gliden64 => &FOR_GLIDEN64,
-        Drawing::Rice => &FOR_RICE,
-    };
     let folders = saves_in(&saves);
-    let mut all = ALWAYS.iter().chain(own).chain(&folders);
+    let mut all = ALWAYS.iter().chain(&folders);
     all.try_for_each(|setting| core.set(setting))
 }
 
@@ -82,27 +69,23 @@ fn part(name: &str) -> PathBuf {
     Path::new(FOLDER).join(format!("bin/mupen64plus-{name}.so"))
 }
 
-fn start_core(drawing: Drawing, game: &Path, saves: &Path) -> Result<Core, Error> {
+fn start_core(game: &Path, saves: &Path) -> Result<Core, Error> {
     let folder = Path::new(FOLDER);
     fs::create_dir_all(OWN_FOLDER).map_err(Error::GameFile)?;
     let (core, handle) = Core::start(folder, Path::new(OWN_FOLDER))?;
     core.open_game(&mut load_game(game)?)?;
-    let video = match drawing {
-        Drawing::Gliden64 => "video-GLideN64",
-        Drawing::Rice => "video-rice",
-    };
     let parts = [
-        (VIDEO, video),
+        (VIDEO, "video-GLideN64"),
         (SOUND, "audio-sdl"),
         (INPUT, "input-rg"),
         (SIGNALS, "rsp-hle"),
     ];
     // Before the parts, which look at some settings as they start, and after, as they put in those they miss.
-    set_up(&core, drawing, saves)?;
+    set_up(&core, saves)?;
     for (kind, name) in parts {
         core.attach(handle, (kind, &part(name)))?;
     }
-    set_up(&core, drawing, saves)?;
+    set_up(&core, saves)?;
     Ok(core)
 }
 
@@ -112,8 +95,8 @@ impl Nintendo64 {
     /// # Errors
     ///
     /// When Mupen64Plus is not there or does not take the game.
-    pub fn start(drawing: Drawing, game: &Path, saves: &Path) -> Result<Self, Error> {
-        let core = start_core(drawing, game, saves)?;
+    pub fn start(game: &Path, saves: &Path) -> Result<Self, Error> {
+        let core = start_core(game, saves)?;
         let runner = core.clone();
         let game = thread::spawn(move || {
             if let Err(error) = runner.tell(Command::Execute) {

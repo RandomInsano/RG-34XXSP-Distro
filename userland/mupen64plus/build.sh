@@ -3,9 +3,12 @@
 # Runs inside an ubuntu:26.04 arm64 container as root; writes a self-contained folder to /out/n64.
 set -euo pipefail
 OPT="-O3 -mcpu=cortex-a53 -fno-plt -mno-outline-atomics"; J=$(nproc); P=/out/n64
-src() {	# src NAME REPO COMMIT
-	[ -d "/work/$1" ] && return; git init -q "/work/$1"; cd "/work/$1"
+src() {	# src NAME REPO COMMIT: get it, and apply patches/NAME/*.patch in order
+	local p; [ -f "/work/$1/.patched" ] && return
+	rm -rf "/work/$1"; git init -q "/work/$1"; cd "/work/$1"
 	git fetch -q --depth 1 "https://github.com/$2" "$3"; git checkout -q FETCH_HEAD
+	for p in /s/patches/"$1"/*.patch; do [ ! -f "$p" ] || git apply "$p"; done
+	touch .patched
 }
 deps() {
 	apt-get update -qq
@@ -15,7 +18,6 @@ deps() {
 }
 sources() {
 	src core mupen64plus/mupen64plus-core eb403312affbf1e17ad3338367e9a998b2dc90a0
-	src rice mupen64plus/mupen64plus-video-rice d59b63b2edf8a6946ec47be645ad62a75ad7b3aa
 	src ui mupen64plus/mupen64plus-ui-console 53926825bbefafa128e035e6ce05fb2f129065b4
 	src audio mupen64plus/mupen64plus-audio-sdl 2622ef76a67264c0576a5e7dd81d13a564937207
 	src input mupen64plus/mupen64plus-input-sdl 744d5c02840dbcaad2e8ebbd762409328fc536cd
@@ -28,7 +30,7 @@ buttons() {
 	gcc $OPT -shared -fPIC -Wall -Wextra -Werror -I/work/core/src/api /s/buttons.c -o "$P/bin/mupen64plus-input-rg.so"
 }
 build() {
-	# Profile-guided: the compiler uses recordings of real gameplay (profile.tgz, made by train.sh). With gliden64-speed.py
+	# Profile-guided: the compiler uses recordings of real gameplay (profile.tgz, made by train.sh). With patches/gliden64/0002-speed.patch
 	# +12% in Conker's inn, +1% in Perfect Dark, -5% in Harvest Moon's intro (which runs at twice real speed). "PGO=gen build.sh build" makes the version that records.
 	local d f PF=; mkdir -p "$P"/{bin,lib,data}
 	case "${PGO:-use}" in
@@ -37,23 +39,15 @@ build() {
 	esac
 	find /work/{core,rsp,gl-build} \( -name '*.o' -o -name '*.gcda' \) -delete 2>/dev/null || true
 	[ "${PGO:-use}" != use ] || [ -z "$PF" ] || tar xzf /s/profile.tgz -C /
-	python3 /s/patches/core-skip-repeat-checks.py /work/core/src/device/r4300/new_dynarec/new_dynarec.c
-	python3 /s/patches/core-sound-sets-pace.py /work/core/src/main/main.c
-	python3 /s/patches/core-graphics-thread.py /work/core/src
-	for d in core rice audio input rsp ui; do
+	for d in core audio input rsp ui; do
 		echo "= $d"; f="$OPT -flto=$J"; case $d in core|rsp) f="$f $PF" ;; esac
 		make -s -C "/work/$d/projects/unix" -j"$J" all OPTFLAGS="$f" USE_GLES=1 VULKAN=0 OSD=0 NETPLAY=0 \
 			APIDIR=/work/core/src/api COREDIR=./ PLUGINDIR=./ SHAREDIR=./ > "/work/$d.log" 2>&1 || { tail -25 "/work/$d.log"; return 1; }
 		cp /work/"$d"/projects/unix/{*.so*,mupen64plus} "$P/bin/" 2>/dev/null || true
 	done
 	buttons
-	cp -r /work/core/data/* /work/rice/data/* /work/input/data/* "$P/data/"; cp /work/core/roms/* "$P/data/" 2>/dev/null || true
+	cp -r /work/core/data/* /work/input/data/* "$P/data/"; cp /work/core/roms/* "$P/data/" 2>/dev/null || true
 	echo "= gliden64"
-	python3 /s/patches/gliden64-screenshot-gles.py /work/gliden64/src/Graphics/OpenGLContext/mupen64plus/mupen64plus_DisplayWindow.cpp
-	python3 /s/patches/gliden64-speed.py /work/gliden64/src
-	python3 /s/patches/gliden64-hardware-filter.py /work/gliden64/src
-	python3 /s/patches/gliden64-keep-shaders.py /work/gliden64/src
-	python3 /s/patches/gliden64-shader-threads.py /work/gliden64/src
 	cd /work/gliden64/src; bash getRevision.sh >/dev/null 2>&1 || true
 	cmake -S . -B /work/gl-build -DCMAKE_BUILD_TYPE=Release -DMUPENPLUSAPI=On -DUSE_SYSTEM_LIBS=On -DEGL=On -DMESA=On -DVEC4_OPT=On -DCRC_ARMV8=On \
 		-DCMAKE_AR=/usr/bin/gcc-ar -DCMAKE_RANLIB=/usr/bin/gcc-ranlib -DCMAKE_SHARED_LINKER_FLAGS="-flto=$J" \

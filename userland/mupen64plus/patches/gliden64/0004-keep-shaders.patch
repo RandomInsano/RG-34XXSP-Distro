@@ -1,0 +1,139 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+Subject: [PATCH] Build a game's shaders before it starts
+
+Instead of freezing it for about 70 ms for each new one.
+
+The list of shaders a game needs (12 bytes each) used to be saved only on a clean
+exit. Now it is saved whenever a shader is added, so switching the handheld off
+loses nothing. At start, lists that came with the emulator are used too:
+$N64_SHADERS/<game>.keys and $N64_SHADERS/common.keys.
+---
+ src/Combiner.cpp                                   |  4 ++
+ .../OpenGLContext/GLSL/glsl_ShaderStorage.cpp      | 61 ++++++++++++++++++++--
+ .../OpenGLContext/GLSL/glsl_ShaderStorage.h        |  2 +
+ 3 files changed, 63 insertions(+), 4 deletions(-)
+
+diff --git a/src/Combiner.cpp b/src/Combiner.cpp
+index c785837..576017c 100644
+--- a/src/Combiner.cpp
++++ b/src/Combiner.cpp
+@@ -316,6 +316,8 @@ void CombinerInfo::update()
+ //	}
+ }
+ 
++bool saveShaderKeys(const graphics::Combiners & _combiners, u32 m_keysFormatVersion = 0x05);
++
+ void CombinerInfo::setCombine(u64 _mux )
+ {
+ 	const CombinerKey key(_mux);
+@@ -347,6 +349,8 @@ void CombinerInfo::setCombine(u64 _mux )
+ 	m_pCurrent->update(true);
+ 	m_combiners[m_pCurrent->getKey()] = m_pCurrent;
+ 	m_bChanged = true;
++	if (config.generalEmulation.enableShadersStorage != 0)
++		saveShaderKeys(m_combiners);
+ }
+ 
+ void CombinerInfo::processPendingCombiners(bool _wait)
+diff --git a/src/Graphics/OpenGLContext/GLSL/glsl_ShaderStorage.cpp b/src/Graphics/OpenGLContext/GLSL/glsl_ShaderStorage.cpp
+index ba67180..2d3f58c 100644
+--- a/src/Graphics/OpenGLContext/GLSL/glsl_ShaderStorage.cpp
++++ b/src/Graphics/OpenGLContext/GLSL/glsl_ShaderStorage.cpp
+@@ -81,9 +81,14 @@ line_2 Hardware per pixel lighting support flag
+ line_3 Count - numbers of combiners keys in hex form
+ line_4..line_Count+3  combiners keys in hex form, one key per line
+ */
+-bool ShaderStorage::_saveCombinerKeys(const graphics::Combiners & _combiners) const
++static std::string s_keysFile;	// where this game's list goes
++
++bool saveShaderKeys(const graphics::Combiners & _combiners, u32 m_keysFormatVersion)
+ {
+-	std::string keysFileName = getStorageFileName(m_glinfo, "keys");
++	if (s_keysFile.empty())
++		return false;
++	// Written to a second file first: a power cut must not leave half a list.
++	const std::string keysFileName = s_keysFile + ".new";
+ 
+ #if defined(OS_WINDOWS) && !defined(MINGW)
+ 	std::ofstream keysOut(keysFileName, std::ofstream::trunc);
+@@ -107,9 +112,13 @@ bool ShaderStorage::_saveCombinerKeys(const graphics::Combiners & _combiners) co
+ 	for (u64 key : keysData)
+ 		keysOut << "0x" << std::hex << std::setfill('0') << std::setw(16) << key << "\n";
+ 
+-	keysOut.flush();
+ 	keysOut.close();
+-	return true;
++	return keysOut && std::rename(keysFileName.c_str(), s_keysFile.c_str()) == 0;
++}
++
++bool ShaderStorage::_saveCombinerKeys(const graphics::Combiners & _combiners) const
++{
++	return saveShaderKeys(_combiners, m_keysFormatVersion);
+ }
+ 
+ /*
+@@ -313,7 +322,51 @@ bool ShaderStorage::_loadFromCombinerKeys(graphics::Combiners & _combiners)
+ 	return true;
+ }
+ 
++bool ShaderStorage::_addMissing(graphics::Combiners & _combiners, const std::string & _keysFile) const
++{
++	std::ifstream fin(_keysFile.c_str());
++	u32 version = 0, count = 0;
++	fin >> std::hex >> version >> count;
++	if (!fin || version != m_keysFormatVersion)
++		return false;
++	const bool hwl = GBI.isHWLSupported();
++	bool added = false;
++	u64 mux;
++	while (count-- > 0 && fin >> std::hex >> mux) {
++		const CombinerKey key(mux, false);
++		if (_combiners.find(key) != _combiners.end())
++			continue;
++		GBI.setHWLSupported(key.isHWLSupported());
++		graphics::CombinerProgram * pCombiner = Combiner_Compile(key);
++		if (pCombiner == nullptr)
++			continue;
++		pCombiner->update(true);
++		_combiners[pCombiner->getKey()] = pCombiner;
++		added = true;
++	}
++	GBI.setHWLSupported(hwl);
++	return added;
++}
++
+ bool ShaderStorage::loadShadersStorage(graphics::Combiners & _combiners)
++{
++	s_keysFile = getStorageFileName(m_glinfo, "keys");
++	if (!_loadSaved(_combiners)) {
++		for (auto & c : _combiners)
++			delete c.second;
++		_combiners.clear();
++	}
++	bool added = _addMissing(_combiners, s_keysFile);
++	if (const char * dir = std::getenv("N64_SHADERS")) {
++		added |= _addMissing(_combiners, dir + s_keysFile.substr(s_keysFile.rfind('/')));
++		added |= _addMissing(_combiners, std::string(dir) + "/common.keys");
++	}
++	if (added)
++		saveShadersStorage(_combiners);
++	return !_combiners.empty();
++}
++
++bool ShaderStorage::_loadSaved(graphics::Combiners & _combiners)
+ {
+ 	if (!graphics::Context::ShaderProgramBinary)
+ 		// Shaders storage is not supported, load from combiners keys.
+diff --git a/src/Graphics/OpenGLContext/GLSL/glsl_ShaderStorage.h b/src/Graphics/OpenGLContext/GLSL/glsl_ShaderStorage.h
+index 876becf..7418be7 100644
+--- a/src/Graphics/OpenGLContext/GLSL/glsl_ShaderStorage.h
++++ b/src/Graphics/OpenGLContext/GLSL/glsl_ShaderStorage.h
+@@ -17,6 +17,8 @@ namespace glsl {
+ 		bool loadShadersStorage(graphics::Combiners & _combiners);
+ 
+ 	private:
++		bool _loadSaved(graphics::Combiners & _combiners);
++		bool _addMissing(graphics::Combiners & _combiners, const std::string & _keysFile) const;
+ 		bool _saveCombinerKeys(const graphics::Combiners & _combiners) const;
+ 		bool _loadFromCombinerKeys(graphics::Combiners & _combiners);
+ 

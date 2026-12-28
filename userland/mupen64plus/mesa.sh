@@ -1,5 +1,5 @@
 #!/bin/bash
-# EXPERIMENT: Mesa with only the Mali (panfrost) driver, tuned for the Cortex-A53 and without LLVM.
+# Mesa with only the Mali (panfrost) driver, tuned for the Cortex-A53 and without LLVM.
 # Same container as build.sh. LLVM is needed once, to compile the driver's built-in GPU programs.
 set -euo pipefail
 VER=26.3.3 SHA=36d5dd6f96244ceb3ab27e93cd20da63c8c57800151d032955d4d7adc81df025

@@ -12,7 +12,7 @@ use std::sync::{Arc, Mutex};
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
-use rg_front::sys::nintendo64::{Drawing, Nintendo64, SharedScreen, lock, show_on};
+use rg_front::sys::nintendo64::{Nintendo64, SharedScreen, lock, show_on};
 use rg_front::sys::screen::{Overlay, Screen};
 
 use crate::notice::{HEIGHT, WIDTH, below_squares, draw, squares};
@@ -100,7 +100,7 @@ fn run(
         overlay,
         notices,
     };
-    let mut game = Nintendo64::start(Drawing::Gliden64, game, saves)?;
+    let mut game = Nintendo64::start(game, saves)?;
     game.resume();
     // The game shows a logo first.
     sleep(Duration::from_secs(if phases.len() == 1 { 0 } else { 12 }));
