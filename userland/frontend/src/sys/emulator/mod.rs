@@ -84,6 +84,8 @@ pub enum Error {
     OtherVersion(u32),
     /// The game's name or file cannot be passed on.
     GameFile(io::Error),
+    /// The game's saves cannot be brought to its folder.
+    SaveFolder(io::Error),
     /// The emulator does not accept the game.
     GameRefused,
     /// The emulator does not accept the save state.
@@ -101,6 +103,9 @@ impl fmt::Display for Error {
                 write!(formatter, "the emulator uses libretro {version}, not 1")
             }
             Self::GameFile(error) => write!(formatter, "the game cannot be read: {error}"),
+            Self::SaveFolder(error) => {
+                write!(formatter, "the game's saves cannot be copied: {error}")
+            }
             Self::GameRefused => formatter.write_str("the emulator does not accept this game"),
             Self::StateRefused => formatter.write_str("the emulator does not accept this state"),
             Self::PartRefused(what, number) => {

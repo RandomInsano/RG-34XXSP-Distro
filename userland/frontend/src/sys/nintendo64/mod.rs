@@ -7,7 +7,7 @@ mod mupen;
 mod settings;
 mod video;
 
-use std::ffi::c_int;
+use std::ffi::{c_int, c_void};
 use std::fs::{self, File};
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
@@ -17,6 +17,7 @@ use std::time::Duration;
 use super::emulator::{Error, set_picture};
 use crate::limits::{EMULATOR_STATE_MAX_SIZE, NINTENDO_64_GAME_MAX_SIZE};
 use crate::seats::Player;
+use crate::shared_saves;
 use mupen::{
     Command, Core, HoldButtons, INPUT, SIGNALS, SOUND, VIDEO, c_path, hold_in, progress, wait_for,
     wait_until_over,
@@ -69,11 +70,29 @@ fn part(name: &str) -> PathBuf {
     Path::new(FOLDER).join(format!("bin/mupen64plus-{name}.so"))
 }
 
-fn start_core(game: &Path, saves: &Path) -> Result<Core, Error> {
-    let folder = Path::new(FOLDER);
+/// Starts the core with a game, and sees to it that the game's own folder has all its saves.
+fn open_game(game: &Path, saves: &Path) -> Result<(Core, *mut c_void), Error> {
     fs::create_dir_all(OWN_FOLDER).map_err(Error::GameFile)?;
-    let (core, handle) = Core::start(folder, Path::new(OWN_FOLDER))?;
+    let (core, handle) = Core::start(Path::new(FOLDER), Path::new(OWN_FOLDER))?;
     core.open_game(&mut load_game(game)?)?;
+    if let Some(shared) = saves.parent() {
+        let brought = shared_saves::bring(shared, saves, &core.cartridge()?);
+        brought.map_err(Error::SaveFolder)?;
+    }
+    Ok((core, handle))
+}
+
+/// Gets a game's folder for saves ready for the program `n64`, which plays without the menus.
+///
+/// # Errors
+///
+/// When Mupen64Plus is not there or does not take the game, or a save cannot be copied.
+pub fn prepare_saves(game: &Path, saves: &Path) -> Result<(), Error> {
+    open_game(game, saves).map(drop)
+}
+
+fn start_core(game: &Path, saves: &Path) -> Result<Core, Error> {
+    let (core, handle) = open_game(game, saves)?;
     let parts = [
         (VIDEO, "video-GLideN64"),
         (SOUND, "audio-sdl"),
@@ -90,7 +109,7 @@ fn start_core(game: &Path, saves: &Path) -> Result<Core, Error> {
 }
 
 impl Nintendo64 {
-    /// Starts a game. `saves` is the folder for what cartridges and memory cards keep.
+    /// Starts a game. `saves` is its own folder for what cartridges and memory cards keep.
     ///
     /// # Errors
     ///

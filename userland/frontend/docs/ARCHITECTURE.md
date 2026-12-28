@@ -28,6 +28,7 @@ from their design.
 | `text` | Numbers, sizes, and the order of names in a list | done |
 | `menu/` | What each screen shows and does, one module per screen. Button presses and events go in; a view, as plain data, and requests come out. Never uses `sys/` | done |
 | `saves` | Save states: their names, which there are, deleting one, and which one to go on from | done |
+| `shared_saves` | Bringing a Nintendo 64 game's own saves to its folder, from the one that all of them shared | done; tried with Mupen64Plus in QEMU, not yet on the handheld |
 | `draw/` | Shapes, text, pictures and enlarging a game's picture, into memory. Holds the fonts and the pictures of the consoles (`draw/consoles/`, with their sources and the script that made them). `draw/screens/` paints the menus' views | done |
 | `wifi` | Wi-Fi networks, and reading what `rg-wifi` says about them | done; joining one was never tried on the handheld |
 | `bluetooth` | Bluetooth devices, and reading what `rg-bluetooth` says about them | done |
@@ -97,6 +98,9 @@ checks, and that `menu/` stays away from the device.
     turns with the screen (`sys/nintendo64/video`), and the last picture is copied only for the pause menu and saves.
   - It only looks at save states while the game moves, so the game goes on for one picture, unseen.
   - It reads the buttons itself, so the pause menu goes when its button is up again, not when it is pressed.
+  - It writes the cartridge's saves itself, named after the game and its checksum, to the game's folder in `saves/n64/`.
+    Once every game wrote to `saves/n64/`. Mupen64Plus says what it knows a game by, so `shared_saves` finds its old files
+    and copies them before the game starts. The program `n64` uses the same code, with `prepare-n64`.
   - Its libraries come first for the whole program: the `frontend` script starts it with those of `/opt/n64/lib`.
   - Mesa's shader cache is off. With only some of a game's shaders in it, Mesa crashed when several threads built the rest.
 - The menus say which game to play through its program's arguments, and learn from the number it ends with why it did not

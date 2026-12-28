@@ -12,6 +12,7 @@ use libloading::Library;
 
 use super::settings::{Setting, Value};
 use super::video::{self, Functions};
+use crate::shared_saves::Cartridge;
 use crate::sys::emulator::Error;
 use crate::sys::library::{function, open, open_with_handle};
 
@@ -25,6 +26,7 @@ const WARNING: c_int = 2;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Command {
     OpenGame,
+    DescribeGame,
     Execute,
     Stop,
     Pause,
@@ -39,6 +41,7 @@ impl Command {
     const fn number(self) -> c_int {
         match self {
             Self::OpenGame => 1,
+            Self::DescribeGame => 4,
             Self::Execute => 5,
             Self::Stop => 6,
             Self::Pause => 7,
@@ -62,6 +65,10 @@ const STATE_LOADED: c_int = 10;
 const STATE_SAVED: c_int = 11;
 /// The game runs, in answer to [`EMULATION`].
 const RUNNING: c_int = 2;
+
+// How `m64p_rom_settings` starts: two texts, each with a zero at its end.
+const NAME_SIZE: usize = 256;
+const SUM_SIZE: usize = 33;
 
 /// What has happened in the core.
 #[derive(Debug)]
@@ -244,6 +251,25 @@ impl Core {
         let number = Command::OpenGame.number();
         let answer = (self.do_command)(number, size, game.as_mut_ptr().cast());
         check("open", answer).map_err(|_| Error::GameRefused)
+    }
+
+    /// What the core knows the open game by.
+    pub(super) fn cartridge(&self) -> Result<Cartridge, Error> {
+        let mut about = [0_u8; NAME_SIZE + SUM_SIZE];
+        // The core writes no more than it is told there is room for.
+        let size = c_int::try_from(about.len()).map_err(|_| Error::GameRefused)?;
+        let number = Command::DescribeGame.number();
+        let answer = (self.do_command)(number, size, about.as_mut_ptr().cast());
+        check("describe the game", answer)?;
+        let (name, sum) = about.split_at(NAME_SIZE);
+        let text = |bytes| {
+            let text = CStr::from_bytes_until_nul(bytes).unwrap_or_default();
+            text.to_string_lossy().into_owned()
+        };
+        Ok(Cartridge {
+            name: text(name),
+            sum: text(sum),
+        })
     }
 
     /// Tells the core to do something. [`Command::Execute`] only comes back when the game is over.

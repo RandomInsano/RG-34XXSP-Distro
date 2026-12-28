@@ -14,7 +14,7 @@ In an Ubuntu 26.04 arm64 container, with this folder at `/s` and an output folde
 
 ## Run
 
-The game menus load these files from `/opt/n64` themselves. Without the menus: `/opt/n64/n64 /games/roms/n64/ROM`; the Menu button exits. Both have the same settings, in `n64` and in `../frontend/src/sys/nintendo64/settings.rs`: change both. Saves go to `/games/saves/n64`; ones from before the games drive are copied there at the next start of a game with `n64`.
+The game menus load these files from `/opt/n64` themselves. Without the menus: `/opt/n64/n64 /games/roms/n64/ROM`; the Menu button exits. Both have the same settings, in `n64` and in `../frontend/src/sys/nintendo64/settings.rs`: change both. Saves go to `/games/saves/n64/GAME`, the same folder with and without the menus: `n64` asks the menus' program for it (`frontend prepare-n64 ROM`). Without the menus installed, they go to `/games/saves/n64` itself. A game's saves from when all games shared that folder are copied to its own at its next start, and never replace newer ones; if one can't be copied, the game doesn't start. Saves from before the games drive are copied at the next start of a game with `n64`.
 
 ## Speed
 

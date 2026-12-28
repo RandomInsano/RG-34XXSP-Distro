@@ -92,7 +92,7 @@ fn failed(error: &emulator::Error) -> Failure {
     eprintln!("rg-front: {error}");
     match error {
         emulator::Error::GameFile(_) | emulator::Error::GameRefused => Failure::NotAccepted,
-        emulator::Error::StateRefused => Failure::SaveUnreadable,
+        emulator::Error::StateRefused | emulator::Error::SaveFolder(_) => Failure::SaveUnreadable,
         emulator::Error::AlreadyLoaded
         | emulator::Error::NotAnEmulator(_)
         | emulator::Error::OtherVersion(_)

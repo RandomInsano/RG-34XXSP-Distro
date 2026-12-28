@@ -1,14 +1,15 @@
 #!/bin/sh
 # frontend     the menus. Everything they need is in this folder; games are on /games (see rg-games).
 # The menus run it too: "play" and what follows starts a game, "play-n64" one for the Nintendo 64.
+# "prepare-n64" is for /opt/n64/n64: it brings a game's saves to the game's folder and prints where that is.
 D=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
 export RG_ROOT=${RG_ROOT:-$D} ALSA_CONFIG_PATH=$D/data/alsa.conf
 L=$D/lib
-if [ "$1" = play-n64 ]; then
+case $1 in play-n64 | prepare-n64)
 	# Mupen64Plus is loaded into the same program, but brings its own libraries: see userland/mupen64plus
 	N=/opt/n64 L=/opt/n64/lib
 	[ -x $L/ld-linux-aarch64.so.1 ] || exit 3	# "the emulator is not there", as in src/player/session.rs
-	shift; set -- play "$@"
+	[ "$1" = prepare-n64 ] || { shift; set -- play "$@"; exec >&2; }
 	export GBM_BACKENDS_PATH=$L/gbm __EGL_VENDOR_LIBRARY_DIRS=$L/egl LD_LIBRARY_PATH=$L ALSA_CONFIG_PATH=$N/data/alsa.conf
 	export HOME=/root/.n64 XDG_RUNTIME_DIR=/run N64_SHADERS=$N/data/shaders
 	# Mesa crashes when several threads build shaders and its cache has only some of them, as after another game. Without
@@ -16,8 +17,8 @@ if [ "$1" = play-n64 ]; then
 	export MESA_SHADER_CACHE_DISABLE=true
 	# SDL only does sound and the gamepad here. It must leave SIGTERM to us: that is how a game is told to save.
 	export SDL_AUDIODRIVER=alsa SDL_NO_SIGNAL_HANDLERS=1 SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS=1
-	exec >&2
-fi
+	;;
+esac
 # With Bluetooth in the image, headphones can take the sound over.
 [ ! -r /opt/bluetooth/data/alsa.conf ] || export ALSA_CONFIG_PATH=/opt/bluetooth/data/alsa.conf
 exec "$L/ld-linux-aarch64.so.1" --library-path "$L" "$D/bin/rg-front" "$@"

@@ -33,9 +33,7 @@ impl Machine {
     pub(super) fn start(setup: &Setup, session: &Session) -> Result<Self, Error> {
         #[cfg(target_os = "linux")]
         if session.emulator == NINTENDO_64 {
-            // One folder for every game, as before there were menus: the names tell them apart.
-            let saves = session.saves.parent().unwrap_or(&session.saves);
-            return Nintendo64::start(&session.file, saves).map(Self::Nintendo64);
+            return Nintendo64::start(&session.file, &session.saves).map(Self::Nintendo64);
         }
         let library = setup.emulators().join(format!("{}.so", session.emulator));
         let folders = Folders::new(&setup.drive.bios(), &session.saves);

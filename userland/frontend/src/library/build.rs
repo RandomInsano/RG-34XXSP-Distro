@@ -3,12 +3,14 @@
 
 use std::mem;
 use std::panic::resume_unwind;
+use std::path::Path;
 use std::thread;
 
 use super::index::{Content, FoundFile, Member};
 use super::{Game, GameId, Initial, Library, Source, Version};
 use crate::archive::base_name;
 use crate::consoles::Console;
+use crate::drive::Drive;
 use crate::names::{self, Title};
 use crate::text::{self, NaturalKey};
 
@@ -34,6 +36,20 @@ fn folder_name(name: &str) -> String {
     } else {
         safe.to_owned()
     }
+}
+
+/// The game that a loose or unpacked file belongs to, by its name alone.
+#[must_use]
+pub fn game_of_file(drive: &Drive, console: &Console, path: &Path) -> GameId {
+    let unpacked = path.strip_prefix(drive.unpacked().join(console.id));
+    // `GAME/DISC/FILE`
+    let folder = unpacked.ok().and_then(|path| path.iter().next());
+    let folder = folder.map(|name| name.to_string_lossy().into_owned());
+    let folder = folder.unwrap_or_else(|| {
+        let name = path.file_name().unwrap_or_default().to_string_lossy();
+        folder_name(&names::read_title(stem(&name)).shown)
+    });
+    GameId(format!("{}/{folder}", console.id))
 }
 
 /// One disc or cartridge.
@@ -195,6 +211,21 @@ mod tests {
             ("..", "_"),
         ] {
             assert_eq!(folder_name(name), folder);
+        }
+    }
+
+    #[test]
+    fn a_file_alone_leads_to_the_same_game() {
+        let drive = Drive::on_card();
+        let console = crate::consoles::console("n64").unwrap();
+        let index = "library 1\nF\tn64\t1\t1\troms/n64/more/Pilot_ 2, The (U) [!].z64\n";
+        let library = build(crate::library::index::parse(index));
+        let id = &library.games()[0].id;
+        for path in [
+            "/games/roms/n64/more/Pilot_ 2, The (U) [!].z64".to_owned(),
+            format!("/games/cache/{id}/1/other name.v64"),
+        ] {
+            assert_eq!(game_of_file(&drive, console, Path::new(&path)), *id);
         }
     }
 

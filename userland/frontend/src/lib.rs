@@ -41,6 +41,7 @@ pub mod script;
 pub mod seats;
 pub mod settings;
 pub mod setup;
+pub mod shared_saves;
 pub mod sound;
 pub mod sys;
 mod test_folder;
