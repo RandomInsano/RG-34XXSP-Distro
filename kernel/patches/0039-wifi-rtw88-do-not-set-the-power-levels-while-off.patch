@@ -1,0 +1,35 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+Subject: [PATCH] wifi: rtw88: do not set the power levels while the chip is off
+
+Going to sleep disconnects from the network. cfg80211 then restores the rules
+of the country in a work of its own, and rtw_regd_notifier() writes the power
+levels to the chip. When that work runs late, the chip is off and the SDIO host
+suspended. The write never ends and the host stays claimed, so on waking
+mmc_sdio_resume() waits for it forever: the handheld hangs.
+
+Only write them while the driver runs. Both it and rtw_core_stop() hold
+rtwdev->mutex for the flag, so the chip cannot go off in between, and
+rtw_set_channel() sets the power levels after the next start.
+---
+ drivers/net/wireless/realtek/rtw88/regd.c | 9 ++++++++-
+ 1 file changed, 8 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/net/wireless/realtek/rtw88/regd.c b/drivers/net/wireless/realtek/rtw88/regd.c
+--- a/drivers/net/wireless/realtek/rtw88/regd.c
++++ b/drivers/net/wireless/realtek/rtw88/regd.c
+@@ -487,7 +487,14 @@
+ 			  request->initiator);
+ 
+ 	rtw_phy_adaptivity_set_mode(rtwdev);
+-	rtw_phy_set_tx_power_level(rtwdev, hal->current_channel);
++	/*
++	 * Going to sleep disconnects, and the hint that follows from it may come
++	 * when the chip is off already and its bus suspended. A write then never
++	 * ends and keeps the bus claimed, so that resuming waits for it forever.
++	 * The power levels are set along with the channel after the next start.
++	 */
++	if (test_bit(RTW_FLAG_RUNNING, rtwdev->flags))
++		rtw_phy_set_tx_power_level(rtwdev, hal->current_channel);
+ 	mutex_unlock(&rtwdev->mutex);
+ }
+ 
