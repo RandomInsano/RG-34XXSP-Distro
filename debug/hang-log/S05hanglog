@@ -25,11 +25,11 @@ old() {	# removes the oldest: first those that ended well
 	done
 }
 
-game() { pgrep -f '^/opt/frontend/.*bin/rg-front play ' | head -n 1; }
+game() { pgrep -f '^/opt/frontend/.*bin/rg-front play |^/opt/n64/lib/ld-linux' | head -n 1; }
 irqs() { awk -v w="$1" '$0 ~ w { for (i = 2; i <= 5; i++) n += $i } END { print n + 0 }' /proc/interrupts; }
 
 threads() {	# what each thread of the menus and the game waits for
-	for p in $(pgrep -f '^/opt/frontend/.*bin/rg-front'); do
+	for p in $(pgrep -f '^/opt/frontend/.*bin/rg-front|^/opt/n64/lib/ld-linux'); do
 		echo "== $(cut -d' ' -f1 /proc/uptime) process $p $(tr '\0' ' ' < /proc/$p/cmdline | cut -c1-200)"
 		for t in /proc/$p/task/*; do
 			echo "$(cat $t/comm) $(sed -n 's/^State:[[:space:]]*//p' $t/status) in $(cat $t/wchan) ticks $(sed 's/.*) //' $t/stat | cut -d' ' -f12,13)"
@@ -41,6 +41,10 @@ threads() {	# what each thread of the menus and the game waits for
 record() {
 	F=$1 still=0 seen= shots=0 log=0
 	stub > $F/last-wake.txt
+	# Only with a kernel that traces waking, which is not in this repository: the steps of sleeping and waking before this start, and a panic
+	[ -e /proc/rg-wake ] && tr -d '\000' < /proc/rg-wake | sort > $F/wake-steps.txt
+	mount -t pstore pstore /sys/fs/pstore 2>/dev/null
+	for p in /sys/fs/pstore/*; do [ -e "$p" ] && cp "$p" $F/ && rm "$p"; done
 	{ cat /proc/cmdline; uname -a; date; echo "dram $(i2cget -f -y 0 0x34 0x85) (0x46 is 1.2 V, 0x3c 1.1 V)"; } > $F/system.txt 2>&1
 	sync
 	cat /dev/kmsg >> $F/kernel.log & K=$!
@@ -48,7 +52,7 @@ record() {
 	while :; do
 		g=$(game) lcd=$(irqs 'lcd-controller') gpu=$(irqs 'panfrost')
 		{
-			echo "$(cut -d' ' -f1 /proc/uptime) $(date +%T) sleeps $(cat /sys/power/suspend_stats/success)/$(cat /sys/power/suspend_stats/fail) cable $(cat /sys/class/power_supply/axp20x-usb/online) battery $(cat /sys/class/power_supply/battery/capacity) load $(cut -d' ' -f1-4 /proc/loadavg) free $(sed -n 's/MemAvailable: *//p' /proc/meminfo) temps $(cat /sys/class/thermal/thermal_zone*/temp | tr '\n' ' ')cpu $(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq) lcd $lcd gpu $gpu wifi $(cat /sys/class/net/wlan0/operstate) bluetooth $(cat /run/rg-bluetooth/pid) game ${g:-none} $([ -n "$g" ] && tr '\0' ' ' < /proc/$g/cmdline | sed 's/.*rg-front play//' | cut -c1-120)"
+			echo "$(cut -d' ' -f1 /proc/uptime) $(date +%T) sleeps $(cat /sys/power/suspend_stats/success)/$(cat /sys/power/suspend_stats/fail) cable $(cat /sys/class/power_supply/axp20x-usb/online) battery $(cat /sys/class/power_supply/battery/capacity) load $(cut -d' ' -f1-4 /proc/loadavg) free $(sed -n 's/MemAvailable: *//p' /proc/meminfo) temps $(cat /sys/class/thermal/thermal_zone*/temp | tr '\n' ' ')cpu $(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq) lcd $lcd gpu $gpu wifi $(cat /sys/class/net/wlan0/operstate) bluetooth $(cat /run/rg-bluetooth/pid) game ${g:-none} $([ -n "$g" ] && tr '\0' ' ' < /proc/$g/cmdline | sed 's/.*rg-front play//;s,.*/games/,/games/,' | cut -c1-120)"
 		} 2>/dev/null | save $F/state.log
 		# The game's picture stands still: a pause, or frozen
 		if [ -n "$g" ] && [ "$lcd" = "$seen" ]; then still=$((still + 1)); else still=0; fi
