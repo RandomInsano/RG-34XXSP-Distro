@@ -83,7 +83,7 @@ Plug USB-C into a computer. The drive `RG34GAMES` appears, with `roms/`, `saves/
 2. Eject the drive. The handheld moves the file to its boot partition, in place of the one before.
 3. Restart the handheld. Later changes to the keys count at once.
 
-To see who can log in, or to delete the file so that nobody can, put the card in a computer and open its first partition, `RG34BOOT`. **Anyone who can plug in a cable can add a key this way**, so do not lend the handheld to someone who may not see your Wi-Fi passwords.
+To see who can log in, or to delete the file so that nobody can, put the card in a computer and open its first partition, `RG34BOOT`. Whoever has the handheld in hand can add a key too, over the cable or on the card. It takes the place of yours, so if your key stops working, look at what is in that file.
 
 Then plug USB-C into a computer and run `ssh root@10.34.34.1`. It is a USB network link (CDC-NCM); the computer gets its address from the handheld. SSH takes keys only and listens only on the USB link. Copy files with `scp -O` (there is no SFTP server). A newly written card has a new host key, so clear the old one with `ssh-keygen -R 10.34.34.1`.
 
