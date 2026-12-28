@@ -35,7 +35,7 @@ version above, all in the commit that changes the menus.
 
 ## Which screen is which mockup
 
-The pictures are in `approved-screens/`. Where there is none, only the text was looked up in the code.
+The mockups are in `design/source/`, a file for each; ours are the numbers in `approved-screens/`. Where there is none, only the text was looked up in the code.
 
 | Mockup | Ours |
 |---|---|

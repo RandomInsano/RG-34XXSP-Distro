@@ -131,7 +131,8 @@ Please report problems in the [issues](https://github.com/RandomInsano/RG-34XXSP
 | `bootloader/` | U-Boot and TF-A configs and patches, and the boot menu (`extlinux/`) |
 | `rootfs/overlay/` | Files copied as they are onto the root filesystem, including our `rg-*` scripts |
 | `userland/frontend/` | The game menus, in Rust, and the build of the libretro emulators |
-| `userland/frontend/design/` | The mockups of the menus, and the photos behind the pictures of the consoles |
+| `userland/frontend/design/` | The design of the menus, and the photos behind the pictures of the consoles |
+| `userland/frontend/approved-screens/` | [Pictures of the menus](userland/frontend/approved-screens/README.md), which the tests compare with |
 | `userland/mupen64plus/` | The Nintendo 64 emulator |
 | `userland/bluetooth/` | BlueZ, BlueALSA and the service that runs them |
 | `userland/` (the rest) | Build settings for BusyBox, wpa_supplicant and Dropbear |
