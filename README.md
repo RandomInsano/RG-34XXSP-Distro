@@ -10,7 +10,7 @@ A small Linux distribution for the Anbernic RG34XX SP that starts straight into 
 
 Inside: Linux 7.4, U-Boot 2026.01, TF-A 2.12 and a static BusyBox 1.38 userland. The original card is never touched: take ours out and the handheld is as it was.
 
-**Built on [ROCKNIX](https://github.com/ROCKNIX/distribution).** Nearly every kernel patch here comes from ROCKNIX, as do the gamepad driver, panel data, base kernel config, and the first U-Boot and TF-A patches. Thank you to its team and contributors. This is a separate project, not affiliated with or endorsed by ROCKNIX; please report problems here, not to them. See [Credits](#credits).
+**Built on [ROCKNIX](https://github.com/ROCKNIX/distribution).** Most of the kernel patches come from ROCKNIX, as do the gamepad driver, panel data, base kernel config, and the first U-Boot and TF-A patches. On top of those are kernel patches of our own, for LPDDR3 memory, the X and Y buttons and a hang on waking. Thank you to its team and contributors. This is a separate project, not affiliated with or endorsed by ROCKNIX; please report problems here, not to them. See [Credits](#credits).
 
 **Contents:** [Install](#install) · [Add games](#add-games) · [Use](#use) · [Update](#update) · [Problems](#problems) · [Develop](#develop) · [Credits](#credits) · [Licences](#licences)
 
@@ -223,7 +223,7 @@ From [ROCKNIX](https://github.com/ROCKNIX/distribution) at commit [6e1b1bf4](htt
 |---|---|
 | `kernel/patches/` 0001 to 0035 | ROCKNIX's patches, carried to Linux 7.4. Only 0127 and 0161 needed rebasing |
 | `kernel/patches/` 0036 | Two ROCKNIX device trees, plus our Makefile entries, video decoder and USB changes |
-| `kernel/patches/` from 0037 | Ours, not from ROCKNIX |
+| `kernel/patches/` from 0037 | Ours: the voltage LPDDR3 needs, X and Y on their own pins, and the Wi-Fi driver's hang on waking |
 | `kernel/configs/linux-rocknix-h700.config` | Unmodified; our changes are in `linux.fragment` |
 | `kernel/firmware/panels/` | Unmodified panel data. We have not found a stated licence for these two files |
 | `bootloader/uboot/`, `bootloader/atf/patches/` | Unmodified, except for what is ours: U-Boot patches from 0003 and `anbernic_rg35xx_h700_defconfig`, which adds finding out the memory and the LCD |
