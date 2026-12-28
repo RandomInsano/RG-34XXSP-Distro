@@ -1,6 +1,6 @@
 # Where the menus differ from the design
 
-The menus follow the mockups in the owner's design "Emulator Front End" on claude.ai. They were last compared with its
+The menus follow the mockups in the owner's design "Emulator Front End" on claude.ai, of which [`design/`](../design/README.md) has a copy. They were last compared with its
 version 1798403077-8327, of 2026-12-27, all 72 mockups. This page holds what still differs, and why.
 
 When the design or the menus change: compare them, bring the menus up to date or add the difference here, and change the

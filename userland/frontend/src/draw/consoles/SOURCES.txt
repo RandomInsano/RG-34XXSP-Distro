@@ -3,7 +3,8 @@ The pictures of the consoles on the home screen.
 Each was made from a photo that Wikimedia Commons listed as public domain on 2026-12-26. All
 the photos are by Evan Amos (one with changes by Gunnar.offel, one with the white background
 removed by someone else). They were cut out, reduced to a few tones and coloured for the
-design, and make.py turned the results into the pictures here.
+design, and make.py turned the results into the pictures here. design/ has the photos, the scripts
+and the steps in between.
 
 nes  NES-Console-Set.png
      https://commons.wikimedia.org/wiki/File:NES-Console-Set.png
