@@ -1,8 +1,7 @@
 ::sysinit:/etc/init.d/rcS
-# Physical consoles only: serial/QEMU console, USB-C serial, LCD menus or status page, USB-keyboard shell.
+# A shell only on the serial pads inside the handheld, which QEMU uses too. The LCD has the menus or the status page.
+# Everything else is SSH, with a key that was built in: see S30usb.
 ::respawn:-/bin/sh
-::respawn:/usr/sbin/rg-console
 tty1::respawn:/usr/sbin/rg-screen
-tty2::respawn:-/bin/sh
 ::ctrlaltdel:/sbin/reboot
 ::shutdown:/etc/init.d/rcK

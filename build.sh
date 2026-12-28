@@ -180,11 +180,10 @@ image() {
 	chmod 600 "$r/etc/shadow"
 	# Built apart, in a container (see the README); included when their folders are here
 	local p; for p in frontend n64 bluetooth; do [ ! -d "$OUT/$p" ] || { mkdir -p "$r/opt"; cp -a "$OUT/$p" "$r/opt/"; chmod -R go-w "$r/opt/$p"; }; done
-	# SSH keys allowed to log in: $SSH_AUTHORIZED_KEYS, else local/authorized_keys (not in git)
+	# The only way to log in: local/authorized_keys (not in git)
 	mkdir -p "$r/root/.ssh"
-	if [ -n "${SSH_AUTHORIZED_KEYS:-}" ]; then printf '%s\n' "$SSH_AUTHORIZED_KEYS" > "$r/root/.ssh/authorized_keys"
-	elif [ -f "$TOP/local/authorized_keys" ]; then cp "$TOP/local/authorized_keys" "$r/root/.ssh/"
-	else echo "note: no SSH key given, so this image has only the serial console"; : > "$r/root/.ssh/authorized_keys"; fi
+	if [ -f "$TOP/local/authorized_keys" ]; then cp "$TOP/local/authorized_keys" "$r/root/.ssh/"
+	else echo "note: no local/authorized_keys, so nobody can log in to this image"; : > "$r/root/.ssh/authorized_keys"; fi
 	chmod 700 "$r/root" "$r/root/.ssh"; chmod 600 "$r/root/.ssh/authorized_keys"
 
 	rm -f "$b" "$OUT/root.ext4" "$img"

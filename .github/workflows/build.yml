@@ -1,3 +1,5 @@
+# Builds the whole image, with the menus, the emulators and Bluetooth. A tag that starts with "v" also makes a draft
+# release. No SSH key goes in, so nobody can log in to these images: for that, build one yourself (see the README).
 name: Build image
 
 on:
@@ -13,7 +15,66 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  part:
+    strategy:
+      matrix:
+        include:
+          - name: frontend
+            folder: frontend
+            steps: build.sh:deps build.sh:sources build.sh:cores build.sh:front build.sh:bundle
+          - name: n64
+            folder: mupen64plus
+            steps: build.sh:deps build.sh:sources build.sh:build mesa.sh:deps mesa.sh:source_ mesa.sh:tools mesa.sh:driver build.sh:bundle
+          - name: bluetooth
+            folder: bluetooth
+            steps: build.sh:deps build.sh:build build.sh:bundle
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04-arm
+    container: ubuntu:26.04
+    timeout-minutes: 180
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # A release is always built afresh.
+      - name: Look for an earlier build of the same files
+        id: earlier
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: part-${{ matrix.name }}.tar
+          key: part-${{ matrix.name }}-${{ hashFiles(format('userland/{0}/**', matrix.folder), '.github/workflows/build.yml') }}
+
+      - name: Build
+        if: steps.earlier.outputs.cache-hit != 'true'
+        env:
+          FOLDER: ${{ matrix.folder }}
+          NAME: ${{ matrix.name }}
+          STEPS: ${{ matrix.steps }}
+        run: |
+          ln -s "$PWD/userland/$FOLDER" /s
+          mkdir -p /work /out
+          for step in $STEPS; do
+            echo "::group::$step"
+            "/s/${step%:*}" "${step#*:}"
+            echo "::endgroup::"
+          done
+          # Artifacts lose permissions and links, a tar does not
+          tar -cf "part-$NAME.tar" -C /out "$NAME"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: part-${{ matrix.name }}
+          path: part-${{ matrix.name }}.tar
+          if-no-files-found: error
+          retention-days: 7
+
   image:
+    needs: part
     runs-on: ubuntu-24.04-arm
     container: ubuntu:26.04
     timeout-minutes: 180
@@ -40,15 +101,28 @@ jobs:
           key: sources-${{ hashFiles('sources.txt') }}
           restore-keys: sources-
 
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: part-*
+          path: parts
+          merge-multiple: true
+
       - name: Build
-        env:
-          SSH_AUTHORIZED_KEYS: ${{ vars.SSH_AUTHORIZED_KEYS }}
         run: |
+          mkdir -p /work/out
+          for part in frontend n64 bluetooth; do tar -xf "parts/part-$part.tar" -C /work/out; done
           for step in fetch unpack atf uboot busybox wifi ssh kernel image; do
             echo "::group::$step"
             ./build.sh "$step"
             echo "::endgroup::"
           done
+
+      - name: Check that everything is in it, and no key
+        run: |
+          root=/work/out/rootfs
+          for part in frontend/bin/rg-front n64/bin/mupen64plus-video-GLideN64.so bluetooth/bin/rg-bt; do test -s "$root/opt/$part"; done
+          test -e "$root/root/.ssh/authorized_keys"
+          test ! -s "$root/root/.ssh/authorized_keys"
 
       - name: Test the game checker
         run: ./tests/test-rg-good.py
@@ -71,3 +145,25 @@ jobs:
           path: dist/
           compression-level: 0
           if-no-files-found: error
+
+  # Only a draft: someone has to start the image on real handhelds before it is published.
+  release:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: image
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: rg34xxsp-image
+          path: dist
+      - name: Make a draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          cd dist && sha256sum -c rg34xxsp.img.gz.sha256
+          gh release create "$TAG" --draft --verify-tag --title "rg34xxsp-linux $TAG" --generate-notes rg34xxsp.img.gz rg34xxsp.img.gz.sha256
