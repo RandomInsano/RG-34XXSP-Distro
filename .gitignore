@@ -1,6 +1,8 @@
 # Yours only: local/authorized_keys goes into the images you build
 /local/
 /.claude/
+# Where build.sh builds
+/build/
 # Built images, card-writing script and device logs from this machine
 /image/
 *.img

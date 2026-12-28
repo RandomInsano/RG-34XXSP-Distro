@@ -3,9 +3,9 @@
 # Checks the kernel, BusyBox userland and scripts, NOT the RG34XX SP's own hardware.
 # RG_SCREEN reaches rg-games, whose words for the person waiting then come out here.
 # Works on a copy, on a card of 4 GiB: the first start adds the games drive and restarts.
-#   tests/test-qemu.sh DIR      (DIR holds Image and rg34xxsp.img)
+#   tests/test-qemu.sh DIR      (DIR holds Image and rg34xxsp.img; default: build/out)
 set -euo pipefail
-D=${1:-$HOME/rg34xxsp-work/out}
+D=${1:-$(cd "$(dirname "$0")/.." && pwd)/build/out}
 ACCEL=(-cpu cortex-a53); [ "$(uname -s)" = Darwin ] && ACCEL=(-accel hvf -cpu host)
 cp "$D/rg34xxsp.img" "$D/test-card.img"
 python3 -c 'import os, sys; os.truncate(sys.argv[1], 4 << 30)' "$D/test-card.img"

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Boot the image with test-qemu.sh, run checks on its console, power off. Exit 0 if all pass.
-   tests/test-qemu.py DIR"""
+   tests/test-qemu.py [DIR]     (default: build/out)"""
 import os, re, select, subprocess, sys, time
 here = os.path.dirname(os.path.abspath(__file__))
 p = subprocess.Popen([os.path.join(here, "test-qemu.sh")] + sys.argv[1:], stdin=subprocess.PIPE,
@@ -107,5 +107,5 @@ try:
         check("power key shuts down cleanly", bool(until(rb"Power down|reboot: ", 15)), log.decode(errors="replace"))
 finally:
     p.kill()
-    open(os.path.join(sys.argv[1] if len(sys.argv) > 1 else ".", "qemu.log"), "wb").write(log)
+    open(os.path.join(sys.argv[1] if len(sys.argv) > 1 else os.path.join(here, "../build/out"), "qemu.log"), "wb").write(log)
 sys.exit(bool(bad))

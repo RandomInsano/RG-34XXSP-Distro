@@ -111,7 +111,7 @@ Write the new image to the same card, as in [Install](#install). Games, saves an
     ```sh
     d=$(mktemp -d); mkdir "$d/bin"
     cp debug/startup-log/* "$d/"; chmod 755 "$d/init"
-    cp ~/rg34xxsp-work/out/busybox-root/bin/busybox "$d/bin/"
+    cp build/out/busybox-root/bin/busybox "$d/bin/"
     (cd "$d" && find . | cpio -o -H newc | gzip) > rg-log.cpio.gz
     ```
 
@@ -139,25 +139,27 @@ Please report problems in the [issues](https://github.com/RandomInsano/RG-34XXSP
 | `tools/` | Our own compiled programs, one folder each, and scripts for a computer |
 | `tests/` | The image in QEMU, the game checker and the box art cache |
 | `debug/` | Recorders for starts and hangs, see [Problems](#problems) |
-| `local/`, `image/` | Your SSH key and built images; git ignores both |
+| `build/`, `local/`, `image/` | What `build.sh` makes, your SSH key, and images you keep; git ignores all three |
 
 `build.sh` builds the system; `sources.txt` pins each of its downloads by checksum.
 
 ### Build an image
 
-The system, on Debian or Ubuntu (arm64 or x86-64, a virtual machine will do), on a case-sensitive filesystem:
+The system, on Debian or Ubuntu (arm64 or x86-64, a virtual machine will do), in a folder whose path has no spaces, on a case-sensitive filesystem:
 
 ```sh
 ./build.sh deps    # once, uses sudo
-./build.sh         # -> ~/rg34xxsp-work/out/rg34xxsp.img
+./build.sh         # -> build/out/rg34xxsp.img
 ```
+
+Everything is built in `build/`, which git ignores and you can delete at any time. To build elsewhere, set `WORK` to that folder.
 
 With your public key in `local/authorized_keys`, `build.sh` puts it on the boot partition, so you can [log in](#a-shell-on-the-handheld) from the first start. **Keep such an image to yourself:** your key opens every handheld that runs it, until its owner deletes the file.
 
 That image has no menus, emulators or Bluetooth: it shows a status page. Those are built apart, each in an Ubuntu 26.04 **arm64** container that sees its folder as `/s` and the output folder as `/out`. With Docker, starting from the top of the repository:
 
 ```sh
-part() { docker run --rm --platform linux/arm64 -v "$PWD/userland/$1:/s" -v "$HOME/rg34xxsp-work/out:/out" ubuntu:26.04 bash -ec "$2"; }
+part() { docker run --rm --platform linux/arm64 -v "$PWD/userland/$1:/s" -v "$PWD/build/out:/out" ubuntu:26.04 bash -ec "$2"; }
 
 part frontend    'for step in deps sources cores front bundle; do /s/build.sh $step; done'
 part mupen64plus 'for step in deps sources build; do /s/build.sh $step; done
@@ -185,7 +187,7 @@ To ask GitHub only once for each picture of box art, run `tools/art-cache.py FOL
 ### Test
 
 ```sh
-tests/test-qemu.py ~/rg34xxsp-work/out    # the image in a virtual machine; needs qemu-system-aarch64
+tests/test-qemu.py                        # the image in a virtual machine; needs qemu-system-aarch64
 tests/test-rg-good.py
 tests/test-art-cache.py
 userland/frontend/ci/check-all.sh         # what a commit to the menus must pass
@@ -203,7 +205,7 @@ Every patch is a plain diff with a note at the top that says who wrote it, where
 | `kernel/patches/`, `bootloader/uboot/patches/`, `bootloader/atf/patches/` | `./build.sh unpack` |
 | `userland/mupen64plus/patches/core/`, `gliden64/` | `userland/mupen64plus/build.sh sources` |
 
-Sources that were unpacked before stay as they are: remove their folder in `~/rg34xxsp-work/src` (or the container's `/work`) after changing a patch.
+Sources that were unpacked before stay as they are: remove their folder in `build/src` (or the container's `/work`) after changing a patch.
 
 ### Make a release
 

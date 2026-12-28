@@ -1,19 +1,32 @@
 #!/bin/bash
 # Build the RG34XX SP SD card image on Debian/Ubuntu (arm64 or x86-64), as a normal user.
 #   ./build.sh deps      install build packages (uses sudo)
-#   ./build.sh           build everything -> $WORK/out/rg34xxsp.img
+#   ./build.sh           build everything -> build/out/rg34xxsp.img
 #   ./build.sh STEP...   fetch unpack atf uboot busybox wifi ssh kernel image
-# WORK (default ~/rg34xxsp-work) must be on a case-sensitive filesystem.
+# WORK is the folder to build in (default: build/, here). It needs a case-sensitive filesystem and a path without spaces.
 set -euo pipefail
 TOP=$(cd "$(dirname "$0")" && pwd)
-WORK=${WORK:-$HOME/rg34xxsp-work}
+WORK=${WORK:-$TOP/build}
 DL=$WORK/dl SRC=$WORK/src OUT=$WORK/out
 CROSS=${CROSS:-aarch64-linux-gnu-}
 JOBS=${JOBS:-$(nproc)}
 DISK_ID=34885350      # the root PARTUUID in extlinux.conf is derived from this
 BOOT_MB=128 ROOT_MB=512   # both must end below 2 GiB, where the games drive starts (rg-games)
 export KBUILD_BUILD_USER=build KBUILD_BUILD_HOST=rg34xxsp
-mkdir -p "$DL" "$SRC" "$OUT"
+# Some of the sources ask git for their version: they must not find this repository around them
+export GIT_CEILING_DIRECTORIES=$SRC
+
+check_folder() {
+	case $WORK in *[[:space:]:]*)
+		echo "Linux cannot be built in \"$WORK\": the path has a space or a colon. Move this folder, or set WORK to another one." >&2; exit 1 ;; esac
+	mkdir -p "$DL" "$SRC" "$OUT"
+	: > "$WORK/.case"
+	if [ -e "$WORK/.CASE" ]; then
+		rm "$WORK/.case"
+		echo "Linux cannot be built in $WORK: file names there do not tell a from A. Set WORK to a folder where they do." >&2; exit 1
+	fi
+	rm "$WORK/.case"
+}
 
 deps() {
 	local cross=(); [ "$(uname -m)" = aarch64 ] || cross=(gcc-aarch64-linux-gnu libc6-dev-arm64-cross)
@@ -209,5 +222,6 @@ image() {
 if [ $# -eq 0 ]; then set -- fetch unpack atf uboot busybox wifi ssh kernel image; fi
 for step in "$@"; do
 	case $step in deps|fetch|unpack|atf|uboot|busybox|wifi|ssh|kernel|image) ;; *) sed -n 2,6p "$0"; exit 64 ;; esac
+	[ "$step" = deps ] || check_folder
 	echo "== $step"; ( "$step" )
 done
