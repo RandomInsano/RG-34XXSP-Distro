@@ -1,1 +1,859 @@
-{"v": 3, "createdOnFiles": {"v": 1, "at": "2026-12-25T04:27:31Z"}, "title": "Emulator Front End", "launch": {"view": "canvas"}, "pages": [{"id": "games", "name": "Games"}, {"id": "system", "name": "Settings, Wi-Fi, Bluetooth, problems and power"}], "boards": {"Main.dc.html": {"x": 0, "y": 0, "w": 720, "h": 480, "title": "1.1 Pick a console", "is_interactive": true, "page": "games"}, "Console.dc.html": {"x": 800, "y": 0, "w": 720, "h": 480, "title": "1.2 Pick a game", "is_interactive": true, "page": "games"}, "ConsoleFilter.dc.html": {"x": 1600, "y": 0, "w": 720, "h": 480, "title": "1.3 Filter by letter", "is_interactive": true, "page": "games"}, "Library.dc.html": {"x": 2400, "y": 0, "w": 720, "h": 480, "title": "1.4 Every PlayStation game", "is_interactive": true, "page": "games"}, "Search.dc.html": {"x": 3200, "y": 0, "w": 720, "h": 480, "title": "1.5 Search by name", "is_interactive": true, "page": "games"}, "Game.dc.html": {"x": 0, "y": 900, "w": 720, "h": 480, "title": "2.1 Game that needs unpacking", "is_interactive": true, "page": "games"}, "GameNoCover.dc.html": {"x": 800, "y": 900, "w": 720, "h": 480, "title": "2.2 No cover art found", "is_interactive": true, "page": "games"}, "Unpacking.dc.html": {"x": 1600, "y": 900, "w": 720, "h": 480, "title": "2.3 Unpacking", "is_interactive": true, "page": "games"}, "ReadyNotice.dc.html": {"x": 2400, "y": 900, "w": 720, "h": 480, "title": "2.4 Ready notice while browsing", "is_interactive": true, "page": "games"}, "MakeRoom.dc.html": {"x": 3200, "y": 900, "w": 720, "h": 480, "title": "2.5 Asking before clearing games", "is_interactive": true, "page": "games"}, "Storage.dc.html": {"x": 4000, "y": 900, "w": 720, "h": 480, "title": "2.6 Storage", "is_interactive": true, "page": "games"}, "PickVersion.dc.html": {"x": 0, "y": 1800, "w": 720, "h": 480, "title": "3.1 Official releases", "is_interactive": true, "page": "games"}, "PickTranslation.dc.html": {"x": 800, "y": 1800, "w": 720, "h": 480, "title": "3.2 Fan translation as best match", "is_interactive": true, "page": "games"}, "PickModified.dc.html": {"x": 1600, "y": 1800, "w": 720, "h": 480, "title": "3.3 Hacks, cheats and fixes", "is_interactive": true, "page": "games"}, "ReplaceVersion.dc.html": {"x": 2400, "y": 1800, "w": 720, "h": 480, "title": "3.4 Warning before replacing a version", "is_interactive": true, "page": "games"}, "PickDisc.dc.html": {"x": 0, "y": 2700, "w": 720, "h": 480, "title": "4.1 Choosing a disc", "is_interactive": true, "page": "games"}, "Discs.dc.html": {"x": 800, "y": 2700, "w": 720, "h": 480, "title": "4.2 Unpacking the next disc", "is_interactive": true, "page": "games"}, "Emulator.dc.html": {"x": 2400, "y": 2700, "w": 720, "h": 480, "title": "4.4 Emulator for one game", "is_interactive": true, "page": "games"}, "EmulatorDefault.dc.html": {"x": 3200, "y": 2700, "w": 720, "h": 480, "title": "4.5 Making an emulator the default", "is_interactive": true, "page": "games"}, "ReadyGame.dc.html": {"x": 0, "y": 3600, "w": 720, "h": 480, "title": "5.1 Game that is ready", "is_interactive": true, "page": "games"}, "Paused.dc.html": {"x": 800, "y": 3600, "w": 720, "h": 480, "title": "5.2 Pause menu", "is_interactive": true, "page": "games"}, "Volume.dc.html": {"x": 3200, "y": 3600, "w": 720, "h": 480, "title": "5.5 Volume while playing", "is_interactive": true, "page": "games"}, "LowBattery.dc.html": {"x": 4000, "y": 3600, "w": 720, "h": 480, "title": "5.6 Battery at 5% while playing", "is_interactive": true, "page": "games"}, "SwitchingOff.dc.html": {"x": 1600, "y": 3600, "w": 720, "h": 480, "title": "11.3 Hibernating", "is_interactive": true, "page": "system"}, "BatteryEmpty.dc.html": {"x": 2400, "y": 3600, "w": 720, "h": 480, "title": "11.4 Battery empty", "is_interactive": true, "page": "system"}, "Continue.dc.html": {"x": 0, "y": 4500, "w": 720, "h": 480, "title": "6.1 Game with saves", "is_interactive": true, "page": "games"}, "Saves.dc.html": {"x": 800, "y": 4500, "w": 720, "h": 480, "title": "6.2 Choosing a save", "is_interactive": true, "page": "games"}, "ContinueCleared.dc.html": {"x": 1600, "y": 4500, "w": 720, "h": 480, "title": "6.3 Continue a cleared game", "is_interactive": true, "page": "games"}, "SaveNoPicture.dc.html": {"x": 4800, "y": 4500, "w": 720, "h": 480, "title": "6.7 Save without a picture", "is_interactive": true, "page": "games"}, "DeleteSave.dc.html": {"x": 5600, "y": 4500, "w": 720, "h": 480, "title": "6.8 Deleting a save", "is_interactive": true, "page": "games"}, "VersionSettings.dc.html": {"x": 0, "y": 0, "w": 720, "h": 480, "title": "7.1 Settings", "is_interactive": true, "page": "system"}, "Languages.dc.html": {"x": 2400, "y": 0, "w": 720, "h": 480, "title": "7.4 Languages, from a game list or Settings", "is_interactive": true, "page": "system"}, "Clock.dc.html": {"x": 3200, "y": 0, "w": 720, "h": 480, "title": "7.5 Date and time", "is_interactive": true, "page": "system"}, "ClockByHand.dc.html": {"x": 4000, "y": 0, "w": 720, "h": 480, "title": "7.6 Setting the clock by hand", "is_interactive": true, "page": "system"}, "TimeZone.dc.html": {"x": 4800, "y": 0, "w": 720, "h": 480, "title": "7.7 Time zone", "is_interactive": true, "page": "system"}, "Wifi.dc.html": {"x": 0, "y": 900, "w": 720, "h": 480, "title": "8.1 Choosing a network", "is_interactive": true, "page": "system"}, "WifiPassword.dc.html": {"x": 800, "y": 900, "w": 720, "h": 480, "title": "8.2 Typing the password", "is_interactive": true, "page": "system"}, "WifiJoining.dc.html": {"x": 1600, "y": 900, "w": 720, "h": 480, "title": "8.3 Joining", "is_interactive": true, "page": "system"}, "WifiWrong.dc.html": {"x": 2400, "y": 900, "w": 720, "h": 480, "title": "8.4 Wrong password", "is_interactive": true, "page": "system"}, "WifiFailed.dc.html": {"x": 3200, "y": 900, "w": 720, "h": 480, "title": "8.5 Network that doesn’t answer", "is_interactive": true, "page": "system"}, "NoGames.dc.html": {"x": 0, "y": 2700, "w": 720, "h": 480, "title": "10.1 No games yet", "is_interactive": true, "page": "system"}, "ComputerHasGames.dc.html": {"x": 800, "y": 2700, "w": 720, "h": 480, "title": "10.2 A computer is using the games", "is_interactive": true, "page": "system"}, "NoGamesDrive.dc.html": {"x": 1600, "y": 2700, "w": 720, "h": 480, "title": "10.3 Games can’t be read", "is_interactive": true, "page": "system"}, "DamagedArchive.dc.html": {"x": 2400, "y": 2700, "w": 720, "h": 480, "title": "10.4 Damaged archive", "is_interactive": true, "page": "system"}, "NoRoom.dc.html": {"x": 3200, "y": 2700, "w": 720, "h": 480, "title": "10.5 Not enough room", "is_interactive": true, "page": "system"}, "UnpackFailed.dc.html": {"x": 4000, "y": 2700, "w": 720, "h": 480, "title": "10.6 Failure notice while browsing", "is_interactive": true, "page": "system"}, "NeedsFile.dc.html": {"x": 4800, "y": 2700, "w": 720, "h": 480, "title": "10.7 Game that needs a BIOS file", "is_interactive": true, "page": "system"}, "GameStopped.dc.html": {"x": 5600, "y": 2700, "w": 720, "h": 480, "title": "10.8 Game that stopped by itself", "is_interactive": true, "page": "system"}, "ContinueNoRoom.dc.html": {"x": 3200, "y": 4500, "w": 720, "h": 480, "title": "6.5 No room for the disc", "is_interactive": true, "page": "games"}, "MakingRoom.dc.html": {"x": 4000, "y": 4500, "w": 720, "h": 480, "title": "6.6 Making room for it", "is_interactive": true, "page": "games"}, "GamesLeaving.dc.html": {"x": 2400, "y": 4500, "w": 720, "h": 480, "title": "6.4 Games that make room", "is_interactive": true, "page": "games"}, "LessSpace.dc.html": {"x": 1600, "y": 0, "w": 720, "h": 480, "title": "7.3 Less space for unpacked games", "is_interactive": true, "page": "system"}, "RemoveGame.dc.html": {"x": 4800, "y": 900, "w": 720, "h": 480, "title": "2.7 Removing a game", "is_interactive": true, "page": "games"}, "ChooseRemove.dc.html": {"x": 5600, "y": 900, "w": 720, "h": 480, "title": "2.8 Choosing what to remove", "is_interactive": true, "page": "games"}, "PlaysAsIs.dc.html": {"x": 6400, "y": 900, "w": 720, "h": 480, "title": "2.9 Game that needs no unpacking", "is_interactive": true, "page": "games"}, "RemoveDisc.dc.html": {"x": 1600, "y": 2700, "w": 720, "h": 480, "title": "4.3 Removing a single disc", "is_interactive": true, "page": "games"}, "Bluetooth.dc.html": {"x": 0, "y": 1800, "w": 720, "h": 480, "title": "9.1 Finding a device", "is_interactive": true, "page": "system"}, "BluetoothPairing.dc.html": {"x": 800, "y": 1800, "w": 720, "h": 480, "title": "9.2 Pairing", "is_interactive": true, "page": "system"}, "BluetoothDevices.dc.html": {"x": 1600, "y": 1800, "w": 720, "h": 480, "title": "9.3 Your devices", "is_interactive": true, "page": "system"}, "BluetoothController.dc.html": {"x": 2400, "y": 1800, "w": 720, "h": 480, "title": "9.4 A connected controller", "is_interactive": true, "page": "system"}, "BluetoothFailed.dc.html": {"x": 3200, "y": 1800, "w": 720, "h": 480, "title": "9.5 Device that doesn’t answer", "is_interactive": true, "page": "system"}, "BluetoothLost.dc.html": {"x": 4000, "y": 1800, "w": 720, "h": 480, "title": "9.6 Controller lost while playing", "is_interactive": true, "page": "system"}, "BluetoothVolume.dc.html": {"x": 4800, "y": 1800, "w": 720, "h": 480, "title": "9.7 Volume on headphones", "is_interactive": true, "page": "system"}, "WifiTour.dc.html": {"x": 4000, "y": 900, "w": 720, "h": 480, "title": "8.6 The whole flow, playing by itself", "is_interactive": true, "page": "system"}, "PowerMenu.dc.html": {"x": 0, "y": 3600, "w": 720, "h": 480, "title": "11.1 Power button during a game", "is_interactive": true, "page": "system"}, "PowerElsewhere.dc.html": {"x": 800, "y": 3600, "w": 720, "h": 480, "title": "11.2 Power button in the menus", "is_interactive": true, "page": "system"}, "CheckingCopy.dc.html": {"x": 7200, "y": 900, "w": 720, "h": 480, "title": "2.10 Checking a game", "is_interactive": true, "page": "games"}, "Resting.dc.html": {"x": 5600, "y": 0, "w": 720, "h": 480, "title": "7.8 Resting", "is_interactive": true, "page": "system"}, "SystemInfo.dc.html": {"x": 6400, "y": 0, "w": 720, "h": 480, "title": "7.9 System information", "is_interactive": true, "page": "system"}, "SystemInfoOther.dc.html": {"x": 7200, "y": 0, "w": 720, "h": 480, "title": "7.10 The same, on another handheld", "is_interactive": true, "page": "system"}, "SpaceSizes.dc.html": {"x": 800, "y": 0, "w": 720, "h": 480, "title": "7.2 Choosing the space for unpacked games", "is_interactive": true, "page": "system"}, "LoadState.dc.html": {"x": 1600, "y": 3600, "w": 720, "h": 480, "title": "5.3 Loading a save state", "is_interactive": true, "page": "games"}, "LoadStateOther.dc.html": {"x": 2400, "y": 3600, "w": 720, "h": 480, "title": "5.4 A state on a disc that isn’t unpacked", "is_interactive": true, "page": "games"}}, "order": ["Main.dc.html", "Console.dc.html", "ConsoleFilter.dc.html", "Library.dc.html", "Search.dc.html", "Game.dc.html", "GameNoCover.dc.html", "Unpacking.dc.html", "ReadyNotice.dc.html", "MakeRoom.dc.html", "Storage.dc.html", "RemoveGame.dc.html", "ChooseRemove.dc.html", "PlaysAsIs.dc.html", "CheckingCopy.dc.html", "PickVersion.dc.html", "PickTranslation.dc.html", "PickModified.dc.html", "ReplaceVersion.dc.html", "PickDisc.dc.html", "Discs.dc.html", "RemoveDisc.dc.html", "Emulator.dc.html", "EmulatorDefault.dc.html", "ReadyGame.dc.html", "Paused.dc.html", "LoadState.dc.html", "LoadStateOther.dc.html", "Volume.dc.html", "LowBattery.dc.html", "Continue.dc.html", "Saves.dc.html", "ContinueCleared.dc.html", "GamesLeaving.dc.html", "ContinueNoRoom.dc.html", "MakingRoom.dc.html", "SaveNoPicture.dc.html", "DeleteSave.dc.html", "VersionSettings.dc.html", "SpaceSizes.dc.html", "LessSpace.dc.html", "Languages.dc.html", "Clock.dc.html", "ClockByHand.dc.html", "TimeZone.dc.html", "Resting.dc.html", "SystemInfo.dc.html", "SystemInfoOther.dc.html", "Wifi.dc.html", "WifiPassword.dc.html", "WifiJoining.dc.html", "WifiWrong.dc.html", "WifiFailed.dc.html", "WifiTour.dc.html", "Bluetooth.dc.html", "BluetoothPairing.dc.html", "BluetoothDevices.dc.html", "BluetoothController.dc.html", "BluetoothFailed.dc.html", "BluetoothLost.dc.html", "BluetoothVolume.dc.html", "NoGames.dc.html", "ComputerHasGames.dc.html", "NoGamesDrive.dc.html", "DamagedArchive.dc.html", "NoRoom.dc.html", "UnpackFailed.dc.html", "NeedsFile.dc.html", "GameStopped.dc.html", "PowerMenu.dc.html", "PowerElsewhere.dc.html", "SwitchingOff.dc.html", "BatteryEmpty.dc.html"], "notes": {"row1": {"x": 0, "y": -270, "text": "1. Browse", "kind": "title1", "maxW": 3920, "page": "games"}, "row2": {"x": 0, "y": 630, "text": "2. Unpack a game", "kind": "title1", "maxW": 7920, "page": "games"}, "row3": {"x": 0, "y": 1530, "text": "3. Choose a version", "kind": "title1", "maxW": 3120, "page": "games"}, "row4": {"x": 0, "y": 2430, "text": "4. Choose a disc or an emulator", "kind": "title1", "maxW": 3920, "page": "games"}, "row5": {"x": 0, "y": 3330, "text": "5. Play", "kind": "title1", "maxW": 4720, "page": "games"}, "row6": {"x": 0, "y": 4230, "text": "6. Continue", "kind": "title1", "maxW": 6320, "page": "games"}, "row7": {"x": 0, "y": -270, "text": "7. Settings", "kind": "title1", "maxW": 7920, "page": "system"}, "row8": {"x": 0, "y": 630, "text": "8. Wi-Fi", "kind": "title1", "maxW": 4720, "page": "system"}, "row9": {"x": 0, "y": 1530, "text": "9. Bluetooth", "kind": "title1", "maxW": 5520, "page": "system"}, "row10": {"x": 0, "y": 2430, "text": "10. When something goes wrong", "kind": "title1", "maxW": 6320, "page": "system"}, "row11": {"x": 0, "y": 3330, "text": "11. Power button and battery", "kind": "title1", "maxW": 3120, "page": "system"}}, "designSystems": []}
+{
+  "artboards": [
+    {
+      "file": "Main.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 720,
+      "h": 480,
+      "title": "1.1 Pick a console",
+      "page": "games",
+      "is_interactive": true
+    },
+    {
+      "file": "Console.dc.html",
+      "x": 800,
+      "y": 0,
+      "w": 720,
+      "h": 480,
+      "title": "1.2 Pick a game",
+      "page": "games",
+      "is_interactive": true
+    },
+    {
+      "file": "ConsoleFilter.dc.html",
+      "x": 1600,
+      "y": 0,
+      "w": 720,
+      "h": 480,
+      "title": "1.3 Filter by letter",
+      "page": "games",
+      "is_interactive": true
+    },
+    {
+      "file": "Library.dc.html",
+      "x": 2400,
+      "y": 0,
+      "w": 720,
+      "h": 480,
+      "title": "1.4 Every PlayStation game",
+      "page": "games",
+      "is_interactive": true
+    },
+    {
+      "file": "Search.dc.html",
+      "x": 3200,
+      "y": 0,
+      "w": 720,
+      "h": 480,
+      "title": "1.5 Search by name",
+      "page": "games",
+      "is_interactive": true
+    },
+    {
+      "file": "Game.dc.html",
+      "x": 0,
+      "y": 900,
+      "w": 720,
+      "h": 480,
+      "title": "2.1 Game that needs unpacking",
+      "page": "games",
+      "is_interactive": true
+    },
+    {
+      "file": "GameNoCover.dc.html",
+      "x": 800,
+      "y": 900,
+      "w": 720,
+      "h": 480,
+      "title": "2.2 No cover art found",
+      "page": "games",
+      "is_interactive": true
+    },
+    {
+      "file": "Unpacking.dc.html",
+      "x": 1600,
+      "y": 900,
+      "w": 720,
+      "h": 480,
+      "title": "2.3 Unpacking",
+      "page": "games",
+      "is_interactive": true
+    },
+    {
+      "file": "ReadyNotice.dc.html",
+      "x": 2400,
+      "y": 900,
+      "w": 720,
+      "h": 480,
+      "title": "2.4 Ready notice while browsing",
+      "page": "games",
+      "is_interactive": true
+    },
+    {
+      "file": "MakeRoom.dc.html",
+      "x": 3200,
+      "y": 900,
+      "w": 720,
+      "h": 480,
+      "title": "2.5 Asking before clearing games",
+      "page": "games",
+      "is_interactive": true
+    },
+    {
+      "file": "Storage.dc.html",
+      "x": 4000,
+      "y": 900,
+      "w": 720,
+      "h": 480,
+      "title": "2.6 Storage",
+      "page": "games",
+      "is_interactive": true
+    },
+    {
+      "file": "RemoveGame.dc.html",
+      "x": 4800,
+      "y": 900,
+      "w": 720,
+      "h": 480,
+      "title": "2.7 Removing a game",
+      "page": "games",
+      "is_interactive": true
+    },
+    {
+      "file": "ChooseRemove.dc.html",
+      "x": 5600,
+      "y": 900,
+      "w": 720,
+      "h": 480,
+      "title": "2.8 Choosing what to remove",
+      "page": "games",
+      "is_interactive": true
+    },
+    {
+      "file": "PlaysAsIs.dc.html",
+      "x": 6400,
+      "y": 900,
+      "w": 720,
+      "h": 480,
+      "title": "2.9 Game that needs no unpacking",
+      "page": "games",
+      "is_interactive": true
+    },
+    {
+      "file": "CheckingCopy.dc.html",
+      "x": 7200,
+      "y": 900,
+      "w": 720,
+      "h": 480,
+      "title": "2.10 Checking a game",
+      "page": "games",
+      "is_interactive": true
+    },
+    {
+      "file": "PickVersion.dc.html",
+      "x": 0,
+      "y": 1800,
+      "w": 720,
+      "h": 480,
+      "title": "3.1 Official releases",
+      "page": "games",
+      "is_interactive": true
+    },
+    {
+      "file": "PickTranslation.dc.html",
+      "x": 800,
+      "y": 1800,
+      "w": 720,
+      "h": 480,
+      "title": "3.2 Fan translation as best match",
+      "page": "games",
+      "is_interactive": true
+    },
+    {
+      "file": "PickModified.dc.html",
+      "x": 1600,
+      "y": 1800,
+      "w": 720,
+      "h": 480,
+      "title": "3.3 Hacks, cheats and fixes",
+      "page": "games",
+      "is_interactive": true
+    },
+    {
+      "file": "ReplaceVersion.dc.html",
+      "x": 2400,
+      "y": 1800,
+      "w": 720,
+      "h": 480,
+      "title": "3.4 Warning before replacing a version",
+      "page": "games",
+      "is_interactive": true
+    },
+    {
+      "file": "PickDisc.dc.html",
+      "x": 0,
+      "y": 2700,
+      "w": 720,
+      "h": 480,
+      "title": "4.1 Choosing a disc",
+      "page": "games",
+      "is_interactive": true
+    },
+    {
+      "file": "Discs.dc.html",
+      "x": 800,
+      "y": 2700,
+      "w": 720,
+      "h": 480,
+      "title": "4.2 Unpacking the next disc",
+      "page": "games",
+      "is_interactive": true
+    },
+    {
+      "file": "RemoveDisc.dc.html",
+      "x": 1600,
+      "y": 2700,
+      "w": 720,
+      "h": 480,
+      "title": "4.3 Removing a single disc",
+      "page": "games",
+      "is_interactive": true
+    },
+    {
+      "file": "Emulator.dc.html",
+      "x": 2400,
+      "y": 2700,
+      "w": 720,
+      "h": 480,
+      "title": "4.4 Emulator for one game",
+      "page": "games",
+      "is_interactive": true
+    },
+    {
+      "file": "EmulatorDefault.dc.html",
+      "x": 3200,
+      "y": 2700,
+      "w": 720,
+      "h": 480,
+      "title": "4.5 Making an emulator the default",
+      "page": "games",
+      "is_interactive": true
+    },
+    {
+      "file": "ReadyGame.dc.html",
+      "x": 0,
+      "y": 3600,
+      "w": 720,
+      "h": 480,
+      "title": "5.1 Game that is ready",
+      "page": "games",
+      "is_interactive": true
+    },
+    {
+      "file": "Paused.dc.html",
+      "x": 800,
+      "y": 3600,
+      "w": 720,
+      "h": 480,
+      "title": "5.2 Pause menu",
+      "page": "games",
+      "is_interactive": true
+    },
+    {
+      "file": "LoadState.dc.html",
+      "x": 1600,
+      "y": 3600,
+      "w": 720,
+      "h": 480,
+      "title": "5.3 Loading a save state",
+      "page": "games",
+      "is_interactive": true
+    },
+    {
+      "file": "LoadStateOther.dc.html",
+      "x": 2400,
+      "y": 3600,
+      "w": 720,
+      "h": 480,
+      "title": "5.4 A state on a disc that isn’t unpacked",
+      "page": "games",
+      "is_interactive": true
+    },
+    {
+      "file": "Volume.dc.html",
+      "x": 3200,
+      "y": 3600,
+      "w": 720,
+      "h": 480,
+      "title": "5.5 Volume while playing",
+      "page": "games",
+      "is_interactive": true
+    },
+    {
+      "file": "LowBattery.dc.html",
+      "x": 4000,
+      "y": 3600,
+      "w": 720,
+      "h": 480,
+      "title": "5.6 Battery at 5% while playing",
+      "page": "games",
+      "is_interactive": true
+    },
+    {
+      "file": "Continue.dc.html",
+      "x": 0,
+      "y": 4500,
+      "w": 720,
+      "h": 480,
+      "title": "6.1 Game with saves",
+      "page": "games",
+      "is_interactive": true
+    },
+    {
+      "file": "Saves.dc.html",
+      "x": 800,
+      "y": 4500,
+      "w": 720,
+      "h": 480,
+      "title": "6.2 Choosing a save",
+      "page": "games",
+      "is_interactive": true
+    },
+    {
+      "file": "ContinueCleared.dc.html",
+      "x": 1600,
+      "y": 4500,
+      "w": 720,
+      "h": 480,
+      "title": "6.3 Continue a cleared game",
+      "page": "games",
+      "is_interactive": true
+    },
+    {
+      "file": "GamesLeaving.dc.html",
+      "x": 2400,
+      "y": 4500,
+      "w": 720,
+      "h": 480,
+      "title": "6.4 Games that make room",
+      "page": "games",
+      "is_interactive": true
+    },
+    {
+      "file": "ContinueNoRoom.dc.html",
+      "x": 3200,
+      "y": 4500,
+      "w": 720,
+      "h": 480,
+      "title": "6.5 No room for the disc",
+      "page": "games",
+      "is_interactive": true
+    },
+    {
+      "file": "MakingRoom.dc.html",
+      "x": 4000,
+      "y": 4500,
+      "w": 720,
+      "h": 480,
+      "title": "6.6 Making room for it",
+      "page": "games",
+      "is_interactive": true
+    },
+    {
+      "file": "SaveNoPicture.dc.html",
+      "x": 4800,
+      "y": 4500,
+      "w": 720,
+      "h": 480,
+      "title": "6.7 Save without a picture",
+      "page": "games",
+      "is_interactive": true
+    },
+    {
+      "file": "DeleteSave.dc.html",
+      "x": 5600,
+      "y": 4500,
+      "w": 720,
+      "h": 480,
+      "title": "6.8 Deleting a save",
+      "page": "games",
+      "is_interactive": true
+    },
+    {
+      "file": "VersionSettings.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 720,
+      "h": 480,
+      "title": "7.1 Settings",
+      "page": "system",
+      "is_interactive": true
+    },
+    {
+      "file": "SpaceSizes.dc.html",
+      "x": 800,
+      "y": 0,
+      "w": 720,
+      "h": 480,
+      "title": "7.2 Choosing the space for unpacked games",
+      "page": "system",
+      "is_interactive": true
+    },
+    {
+      "file": "LessSpace.dc.html",
+      "x": 1600,
+      "y": 0,
+      "w": 720,
+      "h": 480,
+      "title": "7.3 Less space for unpacked games",
+      "page": "system",
+      "is_interactive": true
+    },
+    {
+      "file": "Languages.dc.html",
+      "x": 2400,
+      "y": 0,
+      "w": 720,
+      "h": 480,
+      "title": "7.4 Languages, from a game list or Settings",
+      "page": "system",
+      "is_interactive": true
+    },
+    {
+      "file": "Clock.dc.html",
+      "x": 3200,
+      "y": 0,
+      "w": 720,
+      "h": 480,
+      "title": "7.5 Date and time",
+      "page": "system",
+      "is_interactive": true
+    },
+    {
+      "file": "ClockByHand.dc.html",
+      "x": 4000,
+      "y": 0,
+      "w": 720,
+      "h": 480,
+      "title": "7.6 Setting the clock by hand",
+      "page": "system",
+      "is_interactive": true
+    },
+    {
+      "file": "TimeZone.dc.html",
+      "x": 4800,
+      "y": 0,
+      "w": 720,
+      "h": 480,
+      "title": "7.7 Time zone",
+      "page": "system",
+      "is_interactive": true
+    },
+    {
+      "file": "Resting.dc.html",
+      "x": 5600,
+      "y": 0,
+      "w": 720,
+      "h": 480,
+      "title": "7.8 Resting",
+      "page": "system",
+      "is_interactive": true
+    },
+    {
+      "file": "SystemInfo.dc.html",
+      "x": 6400,
+      "y": 0,
+      "w": 720,
+      "h": 480,
+      "title": "7.9 System information",
+      "page": "system",
+      "is_interactive": true
+    },
+    {
+      "file": "SystemInfoOther.dc.html",
+      "x": 7200,
+      "y": 0,
+      "w": 720,
+      "h": 480,
+      "title": "7.10 The same, on another handheld",
+      "page": "system",
+      "is_interactive": true
+    },
+    {
+      "file": "Wifi.dc.html",
+      "x": 0,
+      "y": 900,
+      "w": 720,
+      "h": 480,
+      "title": "8.1 Choosing a network",
+      "page": "system",
+      "is_interactive": true
+    },
+    {
+      "file": "WifiPassword.dc.html",
+      "x": 800,
+      "y": 900,
+      "w": 720,
+      "h": 480,
+      "title": "8.2 Typing the password",
+      "page": "system",
+      "is_interactive": true
+    },
+    {
+      "file": "WifiJoining.dc.html",
+      "x": 1600,
+      "y": 900,
+      "w": 720,
+      "h": 480,
+      "title": "8.3 Joining",
+      "page": "system",
+      "is_interactive": true
+    },
+    {
+      "file": "WifiWrong.dc.html",
+      "x": 2400,
+      "y": 900,
+      "w": 720,
+      "h": 480,
+      "title": "8.4 Wrong password",
+      "page": "system",
+      "is_interactive": true
+    },
+    {
+      "file": "WifiFailed.dc.html",
+      "x": 3200,
+      "y": 900,
+      "w": 720,
+      "h": 480,
+      "title": "8.5 Network that doesn’t answer",
+      "page": "system",
+      "is_interactive": true
+    },
+    {
+      "file": "WifiTour.dc.html",
+      "x": 4000,
+      "y": 900,
+      "w": 720,
+      "h": 480,
+      "title": "8.6 The whole flow, playing by itself",
+      "page": "system",
+      "is_interactive": true
+    },
+    {
+      "file": "Bluetooth.dc.html",
+      "x": 0,
+      "y": 1800,
+      "w": 720,
+      "h": 480,
+      "title": "9.1 Finding a device",
+      "page": "system",
+      "is_interactive": true
+    },
+    {
+      "file": "BluetoothPairing.dc.html",
+      "x": 800,
+      "y": 1800,
+      "w": 720,
+      "h": 480,
+      "title": "9.2 Pairing",
+      "page": "system",
+      "is_interactive": true
+    },
+    {
+      "file": "BluetoothDevices.dc.html",
+      "x": 1600,
+      "y": 1800,
+      "w": 720,
+      "h": 480,
+      "title": "9.3 Your devices",
+      "page": "system",
+      "is_interactive": true
+    },
+    {
+      "file": "BluetoothController.dc.html",
+      "x": 2400,
+      "y": 1800,
+      "w": 720,
+      "h": 480,
+      "title": "9.4 A connected controller",
+      "page": "system",
+      "is_interactive": true
+    },
+    {
+      "file": "BluetoothFailed.dc.html",
+      "x": 3200,
+      "y": 1800,
+      "w": 720,
+      "h": 480,
+      "title": "9.5 Device that doesn’t answer",
+      "page": "system",
+      "is_interactive": true
+    },
+    {
+      "file": "BluetoothLost.dc.html",
+      "x": 4000,
+      "y": 1800,
+      "w": 720,
+      "h": 480,
+      "title": "9.6 Controller lost while playing",
+      "page": "system",
+      "is_interactive": true
+    },
+    {
+      "file": "BluetoothVolume.dc.html",
+      "x": 4800,
+      "y": 1800,
+      "w": 720,
+      "h": 480,
+      "title": "9.7 Volume on headphones",
+      "page": "system",
+      "is_interactive": true
+    },
+    {
+      "file": "NoGames.dc.html",
+      "x": 0,
+      "y": 2700,
+      "w": 720,
+      "h": 480,
+      "title": "10.1 No games yet",
+      "page": "system",
+      "is_interactive": true
+    },
+    {
+      "file": "ComputerHasGames.dc.html",
+      "x": 800,
+      "y": 2700,
+      "w": 720,
+      "h": 480,
+      "title": "10.2 A computer is using the games",
+      "page": "system",
+      "is_interactive": true
+    },
+    {
+      "file": "NoGamesDrive.dc.html",
+      "x": 1600,
+      "y": 2700,
+      "w": 720,
+      "h": 480,
+      "title": "10.3 Games can’t be read",
+      "page": "system",
+      "is_interactive": true
+    },
+    {
+      "file": "DamagedArchive.dc.html",
+      "x": 2400,
+      "y": 2700,
+      "w": 720,
+      "h": 480,
+      "title": "10.4 Damaged archive",
+      "page": "system",
+      "is_interactive": true
+    },
+    {
+      "file": "NoRoom.dc.html",
+      "x": 3200,
+      "y": 2700,
+      "w": 720,
+      "h": 480,
+      "title": "10.5 Not enough room",
+      "page": "system",
+      "is_interactive": true
+    },
+    {
+      "file": "UnpackFailed.dc.html",
+      "x": 4000,
+      "y": 2700,
+      "w": 720,
+      "h": 480,
+      "title": "10.6 Failure notice while browsing",
+      "page": "system",
+      "is_interactive": true
+    },
+    {
+      "file": "NeedsFile.dc.html",
+      "x": 4800,
+      "y": 2700,
+      "w": 720,
+      "h": 480,
+      "title": "10.7 Game that needs a BIOS file",
+      "page": "system",
+      "is_interactive": true
+    },
+    {
+      "file": "GameStopped.dc.html",
+      "x": 5600,
+      "y": 2700,
+      "w": 720,
+      "h": 480,
+      "title": "10.8 Game that stopped by itself",
+      "page": "system",
+      "is_interactive": true
+    },
+    {
+      "file": "PowerMenu.dc.html",
+      "x": 0,
+      "y": 3600,
+      "w": 720,
+      "h": 480,
+      "title": "11.1 Power button during a game",
+      "page": "system",
+      "is_interactive": true
+    },
+    {
+      "file": "PowerElsewhere.dc.html",
+      "x": 800,
+      "y": 3600,
+      "w": 720,
+      "h": 480,
+      "title": "11.2 Power button in the menus",
+      "page": "system",
+      "is_interactive": true
+    },
+    {
+      "file": "SwitchingOff.dc.html",
+      "x": 1600,
+      "y": 3600,
+      "w": 720,
+      "h": 480,
+      "title": "11.3 Hibernating",
+      "page": "system",
+      "is_interactive": true
+    },
+    {
+      "file": "BatteryEmpty.dc.html",
+      "x": 2400,
+      "y": 3600,
+      "w": 720,
+      "h": 480,
+      "title": "11.4 Battery empty",
+      "page": "system",
+      "is_interactive": true
+    }
+  ],
+  "annotations": [
+    {
+      "id": "row1",
+      "x": 0,
+      "y": -270,
+      "w": 240,
+      "maxW": 3920,
+      "text": "1. Browse",
+      "kind": "title1",
+      "page": "games"
+    },
+    {
+      "id": "row2",
+      "x": 0,
+      "y": 630,
+      "w": 240,
+      "maxW": 7920,
+      "text": "2. Unpack a game",
+      "kind": "title1",
+      "page": "games"
+    },
+    {
+      "id": "row3",
+      "x": 0,
+      "y": 1530,
+      "w": 240,
+      "maxW": 3120,
+      "text": "3. Choose a version",
+      "kind": "title1",
+      "page": "games"
+    },
+    {
+      "id": "row4",
+      "x": 0,
+      "y": 2430,
+      "w": 240,
+      "maxW": 3920,
+      "text": "4. Choose a disc or an emulator",
+      "kind": "title1",
+      "page": "games"
+    },
+    {
+      "id": "row5",
+      "x": 0,
+      "y": 3330,
+      "w": 240,
+      "maxW": 4720,
+      "text": "5. Play",
+      "kind": "title1",
+      "page": "games"
+    },
+    {
+      "id": "row6",
+      "x": 0,
+      "y": 4230,
+      "w": 240,
+      "maxW": 6320,
+      "text": "6. Continue",
+      "kind": "title1",
+      "page": "games"
+    },
+    {
+      "id": "row7",
+      "x": 0,
+      "y": -270,
+      "w": 240,
+      "maxW": 7920,
+      "text": "7. Settings",
+      "kind": "title1",
+      "page": "system"
+    },
+    {
+      "id": "row8",
+      "x": 0,
+      "y": 630,
+      "w": 240,
+      "maxW": 4720,
+      "text": "8. Wi-Fi",
+      "kind": "title1",
+      "page": "system"
+    },
+    {
+      "id": "row9",
+      "x": 0,
+      "y": 1530,
+      "w": 240,
+      "maxW": 5520,
+      "text": "9. Bluetooth",
+      "kind": "title1",
+      "page": "system"
+    },
+    {
+      "id": "row10",
+      "x": 0,
+      "y": 2430,
+      "w": 240,
+      "maxW": 6320,
+      "text": "10. When something goes wrong",
+      "kind": "title1",
+      "page": "system"
+    },
+    {
+      "id": "row11",
+      "x": 0,
+      "y": 3330,
+      "w": 240,
+      "maxW": 3120,
+      "text": "11. Power button and battery",
+      "kind": "title1",
+      "page": "system"
+    }
+  ],
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [
+    {
+      "id": "games",
+      "name": "Games"
+    },
+    {
+      "id": "system",
+      "name": "Settings, Wi-Fi, Bluetooth, problems and power"
+    }
+  ]
+}

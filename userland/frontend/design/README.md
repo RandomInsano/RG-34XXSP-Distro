@@ -5,11 +5,21 @@ What the menus were made from: the owner's mockups and the photos of the console
 | Folder | What it holds |
 |---|---|
 | `mockups/` | A picture of every mockup, 720x480 like the screen. Below, too |
-| `source/` | The design itself, "Emulator Front End" on claude.ai, version 1798484225-cc03 of 2026-12-27. `Main.dc.html` holds every screen, the other files each start it at one of them, and `canvas.json` has their titles and order. They only run in Claude's design editor |
+| `source/` | The design itself, clickable: "Emulator Front End" on claude.ai, version 1798484225-cc03 of 2026-12-27, as Claude exports it |
 | `photos/` | The photos of the consoles, in the public domain. `SOURCES.txt` says where each is from |
 | `tiles/` | The consoles as they are in the design, 320x176 |
 
-These are copies: when the design changes on claude.ai, replace `source/` and `mockups/`, and the version above.
+## Click through the design
+
+In this folder:
+
+```sh
+python3 -I -m http.server --bind 127.0.0.1 --directory source
+```
+
+Then open <http://127.0.0.1:8000/Main.dc.html>, or another file that [`source/README.md`](source/README.md) lists. Opened straight from the folder, or on GitHub, they look empty: `Main.dc.html` holds every screen, the others only say at which one to start, and a script in `source/_runtime/` draws them. That script is Claude's, and React; Claude puts both in the export.
+
+`source/` is what **Share › Export › ZIP** ("Entire project") makes. When the design changes on claude.ai, replace it with a new export, and `mockups/` and the version above too.
 
 ## From photo to console tile
 
