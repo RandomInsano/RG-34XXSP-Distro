@@ -7,7 +7,7 @@ set -euo pipefail
 S=$(cd "$(dirname "$0")" && pwd); P=${OUT:-/out}/frontend; W=${WORK:-/work}; J=${JOBS:-$(nproc)}
 OPT="-O2 -mcpu=cortex-a53 -mno-outline-atomics"
 
-# name, repository, commit, folder with the makefile, makefile, extra make options
+# name, repository, commit, folder with the makefile, makefile, extra make options. patches/NAME/*.patch go on top.
 CORES="
 fceumm       libretro/libretro-fceumm          341f269794fb59d29f195f33fd256482e3232db4 . Makefile.libretro
 snes9x       libretro/snes9x                   af870e0e46e02c64818d02db221040cc06d4aafc libretro Makefile
@@ -24,12 +24,13 @@ handy        libretro/libretro-handy           bc55d462f0b2d6b073ea93dc552ebd73c
 mednafen_ngp libretro/beetle-ngp-libretro      a50d5ac288a81f2104ddf43195a4efdd15c72227 . Makefile
 mednafen_wswan libretro/beetle-wswan-libretro  77d26500ac23f7d30ecfd4014a9ce2bdcbe67963 . Makefile
 mednafen_vb  libretro/beetle-vb-libretro       3d8052cfee21bf3987545edc684c37f150155d4f . Makefile
+n64_gliden64 libretro/mupen64plus-libretro-nx  8623e490a8773fcb6c10f424cebbdb0ac44e88ea . Makefile ARCH=aarch64 WITH_DYNAREC=aarch64 FORCE_GLES3=1 HAVE_THR_AL=0
 "
 
 deps() {
 	apt-get update -qq
 	DEBIAN_FRONTEND=noninteractive apt-get install -yqq --no-install-recommends build-essential cmake git ca-certificates pkg-config \
-		python3 cargo libasound2-dev zlib1g-dev zip 7zip >/dev/null
+		python3 cargo libasound2-dev zlib1g-dev libgles-dev libegl-dev zip 7zip >/dev/null
 }
 
 each() {	# each FUNCTION [NAME...]: run it for every core, or for those named
@@ -45,7 +46,9 @@ fetch_core() {
 	[ -f "$W/$1/.fetched" ] && return
 	rm -rf "${W:?}/$1"; git init -q "$W/$1"; cd "$W/$1"
 	git fetch -q --depth 1 "https://github.com/$2" "$3"; git checkout -q FETCH_HEAD
-	git submodule update -q --init --recursive --depth 1
+	# Mupen64Plus-Next names a part that it has no address for, and doesn't need it
+	[ ! -f .gitmodules ] || git submodule update -q --init --recursive --depth 1
+	local p; for p in "$S/patches/$1"/*.patch; do [ ! -f "$p" ] || git apply "$p"; done
 	touch .fetched
 }
 sources() { mkdir -p "$W"; each fetch_core "$@"; }

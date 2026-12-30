@@ -139,12 +139,6 @@ impl Face {
         self.level.level(now)
     }
 
-    /// When that ends.
-    #[cfg(target_os = "linux")]
-    pub(super) fn level_end(&self, now: Duration) -> Option<Duration> {
-        self.level.end(now)
-    }
-
     /// The same as a picture for a layer above the game's.
     #[cfg(target_os = "linux")]
     pub(super) fn level_picture(&mut self, level: Level) -> Vec<Pixel> {

@@ -1,7 +1,5 @@
 //! Plays one game in an emulator, in a program of its own.
 
-#[cfg(any(target_os = "linux", test))]
-mod controller64;
 mod face;
 mod game;
 #[cfg(target_os = "linux")]
@@ -84,7 +82,7 @@ pub fn play(setup: &Setup, session: Session) -> Result<Left, Error> {
     let _held = setup.drive.hold()?;
     let (sender, messages): (_, Receiver<Message>) = channel();
     if setup.shots.is_some() {
-        let game = Game::start(setup, session, sender)?;
+        let game = Game::start(setup, session, (sender, None))?;
         return Ok(scripted::run(setup, game, &messages)?);
     }
     #[cfg(target_os = "linux")]

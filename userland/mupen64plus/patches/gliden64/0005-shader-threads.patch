@@ -13,6 +13,9 @@ instead, because a game may draw that only once and reuse it.
 Loading or saving GLideN64's own binaries takes 16 ms each, and compiling from
 the list with Mesa's cache takes 2 ms, so they are only used without threads.
 
+A vertex shader has to be compiled, not only queued, before the threads link with it:
+what they link without it never works, and nothing is drawn with it for the whole game.
+
 Needs the patch before it.
 ---
  src/CMakeLists.txt                                 |   1 +
@@ -20,16 +23,17 @@ Needs the patch before it.
  src/Combiner.h                                     |   3 +
  .../GLSL/glsl_CombinerProgramBuilder.cpp           |  45 +++-
  .../GLSL/glsl_CombinerProgramBuilder.h             |   4 +-
+ .../GLSL/glsl_CombinerProgramBuilderCommon.cpp     |   2 +
  .../glsl_CombinerProgramUniformFactoryCommon.cpp   |   4 +-
  .../glsl_CombinerProgramUniformFactoryCommon.h     |   3 +-
  .../OpenGLContext/GLSL/glsl_ShaderStorage.cpp      |  28 ++-
- .../OpenGLContext/GLSL/glsl_ShaderThreads.cpp      | 227 +++++++++++++++++++++
+ .../OpenGLContext/GLSL/glsl_ShaderThreads.cpp      | 226 +++++++++++++++++++++
  .../OpenGLContext/GLSL/glsl_ShaderThreads.h        |  34 +++
  .../ThreadedOpenGl/opengl_WrappedFunctions.h       |   2 +
  src/Graphics/OpenGLContext/opengl_ContextImpl.cpp  |   2 +-
  src/GraphicsDrawer.cpp                             |  29 ++-
  src/GraphicsDrawer.h                               |   1 +
- 14 files changed, 401 insertions(+), 31 deletions(-)
+ 15 files changed, 402 insertions(+), 31 deletions(-)
  create mode 100644 src/Graphics/OpenGLContext/GLSL/glsl_ShaderThreads.cpp
  create mode 100644 src/Graphics/OpenGLContext/GLSL/glsl_ShaderThreads.h
 
@@ -290,6 +294,18 @@ index a307dab..3c133ce 100644
  	graphics::CombinerProgram * _finishProgram(GLuint _program, const CombinerKey & _key, const CombinerInputs & _inputs);
  
  	CombinerInputs compileCombiner(const CombinerKey & _key, Combiner & _color, Combiner & _alpha, std::string & _strShader);
+diff --git a/src/Graphics/OpenGLContext/GLSL/glsl_CombinerProgramBuilderCommon.cpp b/src/Graphics/OpenGLContext/GLSL/glsl_CombinerProgramBuilderCommon.cpp
+--- a/src/Graphics/OpenGLContext/GLSL/glsl_CombinerProgramBuilderCommon.cpp
++++ b/src/Graphics/OpenGLContext/GLSL/glsl_CombinerProgramBuilderCommon.cpp
+@@ -1419,6 +1419,8 @@ GLuint _createVertexShader(const ShaderPart* _header, const ShaderPart* _body, c
+ 	glCompileShader(shader_object);
+ 	if (!Utils::checkShaderCompileStatus(shader_object))
+ 		Utils::logErrorShader(GL_VERTEX_SHADER, strShaderData);
++	// It is only queued yet, but the compile threads link with it. What they link without it never works.
++	glFinish();
+ 	return shader_object;
+ }
+ 
 diff --git a/src/Graphics/OpenGLContext/GLSL/glsl_CombinerProgramUniformFactoryCommon.cpp b/src/Graphics/OpenGLContext/GLSL/glsl_CombinerProgramUniformFactoryCommon.cpp
 index 05f5892..2099f25 100644
 --- a/src/Graphics/OpenGLContext/GLSL/glsl_CombinerProgramUniformFactoryCommon.cpp
@@ -402,7 +418,7 @@ new file mode 100644
 index 0000000..6c56ace
 --- /dev/null
 +++ b/src/Graphics/OpenGLContext/GLSL/glsl_ShaderThreads.cpp
-@@ -0,0 +1,227 @@
+@@ -0,0 +1,226 @@
 +#include <condition_variable>
 +#include <deque>
 +#include <mutex>
@@ -556,7 +572,6 @@ index 0000000..6c56ace
 +{
 +	if (!s_threads.empty() || s_context == EGL_NO_CONTEXT)
 +		return;
-+	glGetError();	// waits until the vertex shaders, which are queued, are compiled
 +	std::unique_lock<std::mutex> lock(s_mutex);
 +	s_stop = false;
 +	s_running = 0;

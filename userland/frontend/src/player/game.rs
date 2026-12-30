@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use super::face::{Face, save_picture};
 use super::keeper::{Job, Keeper, Kept, NewState};
-use super::machine::{Held, Machine};
+use super::machine::{self, Card, Held};
 use super::memory::OnCard;
 use super::pause::{Answer, Choice, Page, Pause, Wish};
 use super::saved::{Saved as SavedStates, Way};
@@ -28,7 +28,9 @@ use crate::power::{Off, PowerMenu, Pressed, Situation};
 use crate::saves::{self, SaveReason};
 use crate::seats::Player;
 use crate::setup::Setup;
-use crate::sys::emulator;
+use crate::sys::emulator::{self, Emulator};
+#[cfg(target_os = "linux")]
+use crate::sys::screen::Screen;
 
 const NOT_SAVED: &str = "Could not save";
 /// How long controllers and headphones take to come back after sleeping.
@@ -58,7 +60,7 @@ pub(super) struct Game {
     setup: Setup,
     session: Session,
     place: Place,
-    machine: Machine,
+    emulator: Emulator,
     keeper: Keeper,
     /// How many things the keeper still has to do.
     being_kept: u32,
@@ -92,51 +94,56 @@ fn failed(error: &emulator::Error) -> Failure {
     eprintln!("rg-front: {error}");
     match error {
         emulator::Error::GameFile(_) | emulator::Error::GameRefused => Failure::NotAccepted,
-        emulator::Error::StateRefused | emulator::Error::SaveFolder(_) => Failure::SaveUnreadable,
+        emulator::Error::StateRefused => Failure::SaveUnreadable,
         emulator::Error::AlreadyLoaded
         | emulator::Error::NotAnEmulator(_)
         | emulator::Error::OtherVersion(_)
-        | emulator::Error::PartRefused(..) => Failure::NoEmulator,
+        | emulator::Error::NoChip(_) => Failure::NoEmulator,
     }
 }
 
 /// Goes on from a save state.
-fn restore(machine: &mut Machine, path: &Path) -> Result<(), Failure> {
+fn restore(emulator: &mut Emulator, path: &Path) -> Result<(), Failure> {
     let state = states::load(path).map_err(|error| {
         eprintln!("rg-front: the save state: {error}");
         Failure::SaveUnreadable
     })?;
-    if machine.restore(&state).is_err() {
+    if emulator.restore(&state).is_err() {
         // Some emulators only take a state once the game has started.
-        machine.step();
-        machine.restore(&state).map_err(|error| failed(&error))?;
+        drop(emulator.step());
+        emulator.restore(&state).map_err(|error| failed(&error))?;
     }
     Ok(())
 }
 
 /// Puts the game's memory in, and goes to where the user left it.
-fn prepare(machine: &mut Machine, place: &Place, state: Option<&Path>) -> Result<OnCard, Failure> {
-    let on_card = OnCard::load(place, machine).map_err(|error| {
+fn prepare(
+    emulator: &mut Emulator,
+    place: &Place,
+    state: Option<&Path>,
+) -> Result<OnCard, Failure> {
+    let on_card = OnCard::load(place, emulator).map_err(|error| {
         eprintln!("rg-front: the game's memory: {error}");
         Failure::SaveUnreadable
     })?;
     if let Some(state) = state {
-        restore(machine, state)?;
+        restore(emulator, state)?;
     }
     Ok(on_card)
 }
 
 /// Starts the emulator with the game, where the user left it.
-fn load(setup: &Setup, session: &Session, place: &Place) -> Result<(Machine, OnCard), Failure> {
-    let mut machine = Machine::start(setup, session).map_err(|error| failed(&error))?;
-    match prepare(&mut machine, place, session.state.as_deref()) {
-        Ok(on_card) => {
-            machine.resume();
-            Ok((machine, on_card))
-        }
+fn load(
+    setup: &Setup,
+    session: &Session,
+    (place, card): (&Place, Card),
+) -> Result<(Emulator, OnCard), Failure> {
+    let mut emulator = machine::start(setup, session, card).map_err(|error| failed(&error))?;
+    match prepare(&mut emulator, place, session.state.as_deref()) {
+        Ok(on_card) => Ok((emulator, on_card)),
         Err(failure) => {
             // The program is about to end, and must not do so under a running game.
-            machine.stop();
+            emulator.stop();
             Err(failure)
         }
     }
@@ -147,13 +154,13 @@ impl Game {
     pub(super) fn start(
         setup: &Setup,
         session: Session,
-        messages: Sender<Message>,
+        (messages, card): (Sender<Message>, Card),
     ) -> Result<Self, Error> {
         fs::create_dir_all(&session.saves)?;
         let place = Place::of(&session);
-        let (machine, on_card) = load(setup, &session, &place)?;
+        let (emulator, on_card) = load(setup, &session, (&place, card))?;
         for player in &session.players {
-            machine.hold(*player, &Held::default());
+            machine::hold(*player, &Held::default());
         }
         Ok(Self {
             setup: setup.clone(),
@@ -162,7 +169,7 @@ impl Game {
             idle: Idle::new(session.patience),
             session,
             place,
-            machine,
+            emulator,
             being_kept: 0,
             on_card,
             pause: None,
@@ -232,13 +239,10 @@ impl Game {
         self.rest.look(now, battery, None)
     }
 
-    /// How long there is nothing to do, if the game itself does not move.
+    /// How long there is nothing to do, while the game stands still.
     #[cfg(target_os = "linux")]
     pub(super) fn wait(&self) -> Option<Duration> {
         let left = |due: Duration| due.saturating_sub(self.now);
-        if self.moves() {
-            return self.face.level_end(self.now).map(left);
-        }
         let moves = self.face.due(self.now).map(left);
         let goes_on = self.is_resuming.then_some(Duration::ZERO);
         let clock = self.idle.is_resting().then(|| self.setup.until_minute());
@@ -262,16 +266,22 @@ impl Game {
         }
     }
 
-    /// Whether it goes on and shows its pictures without [`Self::step`].
+    /// Whether [`Self::show`] puts the game on the screen while it is played, in place of [`Self::paint`].
     #[cfg(target_os = "linux")]
-    pub(super) const fn runs_itself(&self) -> bool {
-        self.machine.runs_itself()
+    pub(super) const fn paints_itself(&self) -> bool {
+        self.emulator.paints_itself()
+    }
+
+    /// Shows the picture of the last step.
+    #[cfg(target_os = "linux")]
+    pub(super) fn show(&mut self, screen: &mut Screen) -> std::io::Result<()> {
+        self.emulator.show(screen)
     }
 
     /// The volume or brightness to show over a game that paints its own pictures.
     #[cfg(target_os = "linux")]
     pub(super) fn level_above(&self) -> Option<Level> {
-        let is_seen = self.runs_itself() && self.moves();
+        let is_seen = self.paints_itself() && self.moves();
         self.face.level(self.now).filter(|_| is_seen)
     }
 
@@ -297,7 +307,7 @@ impl Game {
 
     /// Lets the game go on for one picture.
     pub(super) fn step(&mut self) {
-        self.machine.step();
+        drop(self.emulator.step());
         if self.on_card.is_due(self.now) {
             self.keep_memory();
         }
@@ -329,7 +339,6 @@ impl Game {
             Message::SwitchOff if self.is_switching_off() => {}
             Message::SwitchOff => {
                 self.stage = Stage::SwitchingOff(None);
-                self.machine.pause();
                 self.save(SaveReason::Left);
             }
         }
@@ -390,13 +399,12 @@ impl Game {
     /// Tells the game what a player holds.
     fn hold(&self, player: Player) {
         if let Some(held) = self.held.get(player.place()) {
-            self.machine.hold(player, held);
+            machine::hold(player, held);
         }
     }
 
     fn pause(&mut self) {
         self.pause = Some(Pause::new());
-        self.machine.pause();
         self.face.notices.pause();
         self.keep_memory();
     }
@@ -406,7 +414,6 @@ impl Game {
         let Some(power) = &mut self.power else {
             self.is_unpacking = self.is_something_unpacked();
             self.power = Some(PowerMenu::default());
-            self.machine.pause();
             self.face.notices.pause();
             return;
         };
@@ -481,7 +488,7 @@ impl Game {
     }
 
     fn resume(&mut self) {
-        if self.machine.runs_itself() {
+        if self.emulator.paints_itself() {
             self.is_resuming = true;
             self.face.notices.resume(self.now);
         } else {
@@ -494,7 +501,6 @@ impl Game {
         self.pause = None;
         self.lost = None;
         self.saved.forget_pictures();
-        self.machine.resume();
         self.face.notices.resume(self.now);
     }
 
@@ -513,7 +519,7 @@ impl Game {
         let is_done = if way == Way::Here {
             // The game stands still, so the file can be read here and now.
             let state = states::load(&save.path);
-            state.is_ok_and(|state| self.machine.restore(&state).is_ok())
+            state.is_ok_and(|state| self.emulator.restore(&state).is_ok())
         } else {
             saves::choose(&self.place.folder, &save).is_ok()
         };
@@ -550,10 +556,11 @@ impl Game {
 
     fn save(&mut self, reason: SaveReason) {
         self.keep_memory();
-        let Some(state) = self.machine.state() else {
+        let Some(state) = self.emulator.state() else {
             self.note_state(Saved::No);
             return;
         };
+        self.emulator.copy_picture();
         let picture = save_picture(&emulator::output(), self.session.shape);
         self.keep(Job::State(NewState {
             state,
@@ -566,7 +573,7 @@ impl Game {
     fn keep_memory(&mut self) {
         let changes = self
             .on_card
-            .changes(&self.place, &mut self.machine, self.now);
+            .changes(&self.place, &mut self.emulator, self.now);
         for job in changes {
             self.keep(job);
         }
@@ -650,6 +657,7 @@ impl Game {
     }
 
     fn paint_game(&mut self) {
+        self.emulator.copy_picture();
         let pause = self.pause.as_ref();
         let pause = pause.filter(|_| !self.is_resuming);
         let pause = pause.map(|pause| self.pause_view(pause));
@@ -712,6 +720,6 @@ impl Game {
     /// Waits until everything is on the card, then stops the emulator.
     pub(super) fn finish(self) {
         self.keeper.finish();
-        self.machine.stop();
+        self.emulator.stop();
     }
 }

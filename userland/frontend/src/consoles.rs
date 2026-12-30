@@ -16,8 +16,8 @@ pub struct Emulator {
 pub enum Program {
     /// By this program, from the shared library in `cores/` with the emulator's id as its name.
     Libretro,
-    /// By this program too, with our build of Mupen64Plus in `/opt/n64`.
-    Nintendo64,
+    /// The same, for one that draws with the graphics chip: it needs the chip's libraries.
+    LibretroOnChip,
 }
 
 /// Whether a game is one file or may be several discs.
@@ -107,8 +107,8 @@ const fn libretro(name: &'static str, id: &'static str) -> Emulator {
     }
 }
 
-/// The emulator of the Nintendo 64. The names of save states contain it.
-pub(crate) const NINTENDO_64: &str = "n64_gliden64";
+/// The emulator of the Nintendo 64. The names of save states contain it, and those from before it used libretro load too.
+pub const NINTENDO_64: &str = "n64_gliden64";
 
 const TELEVISION: f32 = 4.0 / 3.0;
 const GAME_BOY: f32 = 10.0 / 9.0;
@@ -186,9 +186,9 @@ pub const CONSOLES: [Console; 18] = [
         shape: TELEVISION,
         covers: "Nintendo_-_Nintendo_64",
         emulators: &[Emulator {
-            name: "Mupen64Plus GLideN64",
+            name: "Mupen64Plus-Next",
             id: NINTENDO_64,
-            program: Program::Nintendo64,
+            program: Program::LibretroOnChip,
         }],
         bios: None,
     },

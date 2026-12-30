@@ -70,13 +70,6 @@ impl LevelBar {
         shown.map(|shown| shown.level)
     }
 
-    /// When [`Self::level`] ends.
-    #[must_use]
-    pub fn end(&self, now: Duration) -> Option<Duration> {
-        self.level(now)?;
-        self.shown.map(|shown| shown.changed + STAYS)
-    }
-
     /// When there is something else to paint: while it moves, as soon as the screen can.
     #[must_use]
     pub fn due(&self, now: Duration) -> Option<Duration> {

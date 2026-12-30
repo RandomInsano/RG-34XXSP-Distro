@@ -41,8 +41,8 @@ by itself on the battery. Remove an item when it is done, and never report a che
 - One module per screen. Commands apart from queries: drawing never changes state.
 - One crate, with `std`. Screen, buttons and sound each have a module in `src/sys/`; menu logic never calls them, so
   it runs without a device.
-- Nintendo 64 games run in our tuned Mupen64Plus, loaded from `/opt/n64` through its own interface, not libretro. Read
-  `m64p_types.h` and `m64p_frontend.h` at the commit in `../mupen64plus/build.sh` before writing anything about it.
+- Every emulator is a libretro core. Our patches for one are in `patches/NAME/`, and `build.sh` applies them. Those for the Nintendo 64
+  have counterparts in `../mupen64plus/patches/`, the same emulator without the menus: a fix may be needed in both.
 - `unsafe` belongs only in the small modules of `src/sys/` that wrap C libraries or the hardware. If it seems needed
   anywhere else, stop and ask.
 - Smallest visibility that works, borrowed arguments, no duplication, but no abstraction before a second use.
@@ -61,7 +61,9 @@ by itself on the battery. Remove an item when it is done, and never report a che
 - Its screenshots are compared with approved ones in the repository. For an intended change, look at the new picture
   and approve it in the same commit (`ci/compare-screens.py`).
 - Scripts wait for events with `settle`, such as the end of unpacking, not for fixed times.
-- Neither kind of test covers the real screen, buttons, sound or speed, nor a Nintendo 64 game. After changing those modules, run
+- Neither kind of test covers the real screen, buttons, sound or speed, nor an emulator that draws with
+  the graphics chip. `test-n64.py` plays a Nintendo 64 game of our own in the real emulator, on arm64 Linux with a `/dev/dri/card*`, such as
+  a virtual machine: run it after changing `sys/emulator/`, `emulator_settings` or that emulator's patches. It says nothing about speed. After changing the modules for the hardware, run
   `ci/try-hardware.sh` or say plainly that it was not done.
 
 ## Performance and memory

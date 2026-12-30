@@ -15,6 +15,9 @@ pub struct Setup {
     pub drive: Drive,
     /// The folder of the menus, with the program and the emulators. `RG_ROOT`.
     pub root: PathBuf,
+    /// Where emulators look for files of the consoles themselves, and may keep their own. `RG_SYSTEM`, or the drive's
+    /// `bios/`.
+    pub system: PathBuf,
     /// The program that keeps unpacked games within their limit. `RG_CACHE`.
     pub storage_tool: PathBuf,
     /// The program that fetches a web address, used like `wget`. `RG_WGET`.
@@ -77,10 +80,13 @@ impl Setup {
             (None, Some(_)) => Fetching::Never,
             (None, None) => Fetching::WithNetwork,
         };
+        let drive = games.map_or_else(Drive::on_card, Drive::in_folder);
+        let system = env::var_os("RG_SYSTEM").map_or_else(|| drive.bios(), PathBuf::from);
         let is_still = env::var_os("RG_SHOTS").is_some() && env::var_os("RG_MOTION").is_none();
         Self {
             pace: if is_still { Pace::Still } else { Pace::Moving },
-            drive: games.map_or_else(Drive::on_card, Drive::in_folder),
+            drive,
+            system,
             root: path("RG_ROOT", "/opt/frontend"),
             storage_tool: path("RG_CACHE", "rg-cache"),
             fetch_tool: path("RG_WGET", "wget"),

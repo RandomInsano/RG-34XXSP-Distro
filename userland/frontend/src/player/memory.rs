@@ -5,10 +5,9 @@ use std::io;
 use std::time::Duration;
 
 use super::keeper::Job;
-use super::machine::Machine;
 use super::states::Place;
 use crate::files;
-use crate::sys::emulator::Memory;
+use crate::sys::emulator::{Emulator, Memory};
 
 /// How often it is looked at: the battery may run out before the game is left.
 const LOOK_AGAIN: Duration = Duration::from_secs(10);
@@ -17,6 +16,8 @@ const LOOK_AGAIN: Duration = Duration::from_secs(10);
 #[derive(Debug, Default)]
 pub(super) struct OnCard {
     content: [Vec<u8>; 2],
+    /// What was found last, only to compare: looking happens while the game is played.
+    now: Vec<u8>,
     looked_at: Duration,
 }
 
@@ -29,18 +30,14 @@ const fn ending(kind: Memory) -> &'static str {
 
 impl OnCard {
     /// Puts what is on the card into the console.
-    pub(super) fn load(place: &Place, machine: &mut Machine) -> io::Result<Self> {
+    pub(super) fn load(place: &Place, emulator: &mut Emulator) -> io::Result<Self> {
         let mut on_card = Self::default();
         for (kind, content) in Memory::ALL.into_iter().zip(&mut on_card.content) {
-            let memory = machine.memory(kind);
             if let Some(file) = files::load(&place.memory(ending(kind)))? {
                 // Another emulator may have written a longer or shorter one.
-                memory
-                    .iter_mut()
-                    .zip(file)
-                    .for_each(|(to, from)| *to = from);
+                emulator.fill_memory(kind, &file);
             }
-            *content = memory.to_vec();
+            emulator.copy_memory(kind, content);
         }
         Ok(on_card)
     }
@@ -53,15 +50,15 @@ impl OnCard {
     pub(super) fn changes(
         &mut self,
         place: &Place,
-        machine: &mut Machine,
+        emulator: &mut Emulator,
         now: Duration,
     ) -> Vec<Job> {
         self.looked_at = now;
         let mut jobs = Vec::new();
         for (kind, content) in Memory::ALL.into_iter().zip(&mut self.content) {
-            let memory = machine.memory(kind);
-            if memory != content.as_slice() {
-                *content = memory.to_vec();
+            emulator.copy_memory(kind, &mut self.now);
+            if self.now != *content {
+                content.clone_from(&self.now);
                 jobs.push(Job::Memory(place.memory(ending(kind)), content.clone()));
             }
         }

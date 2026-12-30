@@ -1,0 +1,1741 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+Subject: [PATCH] The speed patches for GLideN64
+
+userland/mupen64plus/patches/gliden64/ 0002 to 0005 carried over to this version, where the reasons and measurements are.
+A mistake in one is probably in the other too.
+
+Only here: one call of retro_run is one refresh of the N64, with a new picture or without. The threaded renderer
+used to come back only when there was a new picture, so nothing but the sound knew the time. Two threads may add to
+the queue of drawing commands. And games that need N64 depth compare get it, as with the standalone emulator.
+---
+diff --git a/GLideN64/src/CMakeLists.txt b/GLideN64/src/CMakeLists.txt
+index e6b6590..064757f 100644
+--- a/GLideN64/src/CMakeLists.txt
++++ b/GLideN64/src/CMakeLists.txt
+@@ -114,6 +114,7 @@ set(GLideN64_SOURCES
+   Graphics/OpenGLContext/GLSL/glsl_CombinerProgramUniformFactoryFast.cpp
+   Graphics/OpenGLContext/GLSL/glsl_FXAA.cpp
+   Graphics/OpenGLContext/GLSL/glsl_ShaderStorage.cpp
++  Graphics/OpenGLContext/GLSL/glsl_ShaderThreads.cpp
+   Graphics/OpenGLContext/GLSL/glsl_SpecialShadersFactory.cpp
+   Graphics/OpenGLContext/GLSL/glsl_Utils.cpp
+   uCodes/F3D.cpp
+diff --git a/GLideN64/src/Combiner.cpp b/GLideN64/src/Combiner.cpp
+index 7cadc5e..804fd20 100644
+--- a/GLideN64/src/Combiner.cpp
++++ b/GLideN64/src/Combiner.cpp
+@@ -5,6 +5,8 @@
+ #include <osal_files.h>
+ 
+ #include "Combiner.h"
++#include "FrameBuffer.h"
++#include "Graphics/OpenGLContext/GLSL/glsl_ShaderThreads.h"
+ #include "DebugDump.h"
+ #include "gDP.h"
+ #include "Config.h"
+@@ -82,6 +84,8 @@ void Combiner_Destroy() {
+ 	CombinerInfo::get().destroy();
+ }
+ 
++bool saveShaderKeys(const graphics::Combiners & _combiners, u32 m_keysFormatVersion = 0x05);
++
+ /*---------------CombinerInfo-------------*/
+ 
+ CombinerInfo & CombinerInfo::get()
+@@ -95,6 +99,10 @@ void CombinerInfo::init()
+ 	gfxContext.resetCombinerProgramBuilder();
+ 	m_pCurrent = nullptr;
+ 
++	// Base combiners below must be compiled synchronously.
++	m_bAsyncCompilation = false;
++	m_pendingCombiners.clear();
++
+ 	m_shadersLoaded = 0;
+ 	if (config.generalEmulation.enableShadersStorage != 0 && !_loadShadersStorage()) {
+ 		for (auto cur = m_combiners.begin(); cur != m_combiners.end(); ++cur)
+@@ -115,10 +123,29 @@ void CombinerInfo::init()
+ 	m_texrectColorAndDepthUpscaleCopyProgram.reset(gfxContext.createTexrectColorAndDepthUpscaleCopyShader());
+ 	m_texrectDownscaleCopyProgram.reset(gfxContext.createTexrectDownscaleCopyShader());
+ 	m_texrectColorAndDepthDownscaleCopyProgram.reset(gfxContext.createTexrectColorAndDepthDownscaleCopyShader());
++
++	m_bAsyncCompilation = config.video.asyncShaderCompilation != 0 &&
++		Context::AsyncShaderCompilation;
++	if (m_bAsyncCompilation) {
++		glsl::ShaderThreads::start();
++		m_bAsyncCompilation = glsl::ShaderThreads::running();
++	} else
++		glsl::ShaderThreads::stop();
+ }
+ 
+ void CombinerInfo::destroy()
+ {
++	m_bAsyncCompilation = false;
++	if (!m_pendingCombiners.empty()) {
++		if (config.generalEmulation.enableShadersStorage != 0) {
++			// Finalize pending programs, so they can be saved to the shaders storage.
++			processPendingCombiners(true);
++		} else
++			gfxContext.dropPendingCombinerPrograms();
++		m_pendingCombiners.clear();
++	}
++	glsl::ShaderThreads::stop();
++
+ 	m_shadowmapProgram.reset();
+ 	m_texrectUpscaleCopyProgram.reset();
+ 	m_texrectColorAndDepthUpscaleCopyProgram.reset();
+@@ -194,14 +221,13 @@ void SimplifyCycle( CombineCycle *cc, CombinerStage *stage )
+ 	}
+ }
+ 
+-graphics::CombinerProgram * Combiner_Compile(CombinerKey key)
++static
++void Combiner_GetStages(const CombinerKey & key, Combiner & color, Combiner & alpha)
+ {
+ 	gDPCombine combine;
+ 
+ 	combine.mux = key.getMux();
+ 
+-	Combiner color, alpha;
+-
+ 	const u32 cycleType = key.getCycleType();
+ 	const u32 numCycles = cycleType + 1;
+ 	color.numStages = numCycles;
+@@ -270,10 +296,46 @@ graphics::CombinerProgram * Combiner_Compile(CombinerKey key)
+ 			alpha.numStages = 1;
+ 		}
+ 	}
++}
+ 
++graphics::CombinerProgram * Combiner_Compile(CombinerKey key)
++{
++	Combiner color, alpha;
++	Combiner_GetStages(key, color, alpha);
+ 	return gfxContext.createCombinerProgram(color, alpha, key);
+ }
+ 
++void Combiner_Compile_Async(CombinerKey key)
++{
++	Combiner color, alpha;
++	Combiner_GetStages(key, color, alpha);
++	gfxContext.createCombinerProgramAsync(color, alpha, key);
++}
++
++bool CombinerInfo::skipDraw(DrawingState _drawingState)
++{
++	if (!m_bAsyncCompilation || m_pCurrent == nullptr)
++		return false;
++	setPolygonMode(_drawingState);
++	u64 mux = gDP.combine.mux;
++	if (gDP.otherMode.cycleType == G_CYC_COPY)
++		mux = EncodeCombineMode(0, 0, 0, TEXEL0, 0, 0, 0, TEXEL0, 0, 0, 0, TEXEL0, 0, 0, 0, TEXEL0);
++	else if (gDP.otherMode.cycleType == G_CYC_FILL)
++		mux = EncodeCombineMode(0, 0, 0, SHADE, 0, 0, 0, SHADE, 0, 0, 0, SHADE, 0, 0, 0, SHADE);
++	const CombinerKey key(mux);
++	if (m_pCurrent->getKey() == key || m_combiners.find(key) != m_combiners.end())
++		return false;
++	if (m_pendingCombiners.insert(key).second)
++		Combiner_Compile_Async(key);
++	if (config.frameBufferEmulation.enable != 0) {
++		const FrameBuffer * pBuffer = frameBufferList().getCurrent();
++		if (pBuffer == nullptr || pBuffer->isAuxiliary() || pBuffer->m_isDepthBuffer)
++			return false;	// setCombine waits for it
++	}
++	processPendingCombiners();
++	return m_combiners.find(key) == m_combiners.end();
++}
++
+ void CombinerInfo::update()
+ {
+ 	// TODO: find, why gDP.changed & CHANGED_COMBINE not always works (e.g. Mario Tennis).
+@@ -288,6 +350,7 @@ void CombinerInfo::update()
+ //	}
+ }
+ 
++
+ void CombinerInfo::setCombine(u64 _mux )
+ {
+ 	const CombinerKey key(_mux);
+@@ -295,15 +358,45 @@ void CombinerInfo::setCombine(u64 _mux )
+ 		m_bChanged = false;
+ 		return;
+ 	}
+-	auto iter = m_combiners.find(key);
++	const auto iter = m_combiners.find(key);
+ 	if (iter != m_combiners.end()) {
+ 		m_pCurrent = iter->second;
+-	} else {
+-		m_pCurrent = Combiner_Compile(key);
+-		m_pCurrent->update(true);
+-		m_combiners[m_pCurrent->getKey()] = m_pCurrent;
++		m_bChanged = true;
++		return;
++	}
++
++	if (m_bAsyncCompilation && m_pCurrent != nullptr) {
++		// Program for this mux is not compiled yet.
++		// Draws that can be left out don't get here, see skipDraw(). This one can't, so wait.
++		if (m_pendingCombiners.insert(key).second)
++			Combiner_Compile_Async(key);
++		processPendingCombiners(true);
++		m_pCurrent = m_combiners[key];
++		m_bChanged = true;
++		return;
+ 	}
++
++	m_pCurrent = Combiner_Compile(key);
++	m_pCurrent->update(true);
++	m_combiners[m_pCurrent->getKey()] = m_pCurrent;
+ 	m_bChanged = true;
++	if (config.generalEmulation.enableShadersStorage != 0)
++		saveShaderKeys(m_combiners);
++}
++
++void CombinerInfo::processPendingCombiners(bool _wait)
++{
++	if (m_pendingCombiners.empty())
++		return;
++
++	graphics::Combiners compiled;
++	gfxContext.getCompiledCombinerPrograms(compiled, _wait);
++	for (auto & item : compiled) {
++		m_combiners[item.first] = item.second;
++		m_pendingCombiners.erase(item.first);
++	}
++	if (!compiled.empty() && config.generalEmulation.enableShadersStorage != 0)
++		saveShaderKeys(m_combiners);
+ }
+ 
+ void CombinerInfo::updateParameters()
+diff --git a/GLideN64/src/Combiner.h b/GLideN64/src/Combiner.h
+index a33cf27..42f520c 100644
+--- a/GLideN64/src/Combiner.h
++++ b/GLideN64/src/Combiner.h
+@@ -3,6 +3,7 @@
+ 
+ #include <map>
+ #include <memory>
++#include <set>
+ 
+ #include "GLideN64.h"
+ #include "GraphicsDrawer.h"
+@@ -128,6 +129,14 @@ public:
+ 	void setCombine(u64 _mux);
+ 	void updateParameters();
+ 
++	// Collect combiner programs, which were scheduled for asynchronous compilation,
++	// and add ready ones to the combiners map. If _wait is true, wait for compilation
++	// of all pending programs to complete.
++	void processPendingCombiners(bool _wait = false);
++
++	// True if the shader for what is about to be drawn is still being compiled. Then don't draw it, and leave all changed flags alone.
++	bool skipDraw(DrawingState _drawingState);
++
+ 	void setDepthFogCombiner();
+ 	graphics::ShaderProgram * getTexrectUpscaleCopyProgram();
+ 	graphics::ShaderProgram * getTexrectColorAndDepthUpscaleCopyProgram();
+@@ -147,6 +156,7 @@ private:
+ 	CombinerInfo()
+ 		: m_bChanged(false)
+ 		, m_rectMode(true)
++		, m_bAsyncCompilation(false)
+ 		, m_shadersLoaded(0)
+ 		, m_configOptionsBitSet(0)
+ 		, m_pCurrent(nullptr) {}
+@@ -157,11 +167,13 @@ private:
+ 
+ 	bool m_bChanged;
+ 	bool m_rectMode;
++	bool m_bAsyncCompilation;
+ 	u32 m_shadersLoaded;
+ 	u32 m_configOptionsBitSet;
+ 
+ 	graphics::CombinerProgram * m_pCurrent;
+ 	graphics::Combiners m_combiners;
++	std::set<CombinerKey> m_pendingCombiners;
+ 
+ 	std::unique_ptr<graphics::ShaderProgram> m_shadowmapProgram;
+ 	std::unique_ptr<graphics::ShaderProgram> m_texrectUpscaleCopyProgram;
+@@ -178,6 +190,7 @@ graphics::CombinerProgram * currentCombiner() {
+ void Combiner_Init();
+ void Combiner_Destroy();
+ graphics::CombinerProgram * Combiner_Compile(CombinerKey key);
++void Combiner_Compile_Async(CombinerKey key);
+ 
+ #endif
+ 
+diff --git a/GLideN64/src/Config.cpp b/GLideN64/src/Config.cpp
+index 819743d..58bc17a 100644
+--- a/GLideN64/src/Config.cpp
++++ b/GLideN64/src/Config.cpp
+@@ -31,6 +31,7 @@ void Config::resetToDefaults()
+ 	video.deviceName[0] = L'\0';
+ 
+ 	video.threadedVideo = 0;
++	video.asyncShaderCompilation = 0;
+ 
+ 	texture.anisotropy = 0;
+ 	texture.maxAnisotropy = 0;
+diff --git a/GLideN64/src/Config.h b/GLideN64/src/Config.h
+index 81508d7..52d2eab 100644
+--- a/GLideN64/src/Config.h
++++ b/GLideN64/src/Config.h
+@@ -30,6 +30,7 @@ struct Config
+ 		u32 multisampling, maxMultiSampling;
+ 		u32 verticalSync;
+ 		u32 threadedVideo;
++		u32 asyncShaderCompilation;
+ 		wchar_t deviceName[32];
+ 	} video;
+ 
+diff --git a/GLideN64/src/FrameBuffer.cpp b/GLideN64/src/FrameBuffer.cpp
+index 68cf2bf..56c7b13 100644
+--- a/GLideN64/src/FrameBuffer.cpp
++++ b/GLideN64/src/FrameBuffer.cpp
+@@ -273,13 +273,14 @@ bool FrameBuffer::isValid(bool _forceCheck) const
+ 		const u32 * dst = pData + start;
+ 		u32 wrongPixels = 0;
+ 		for (s32 y = m_clearParams.uly; y < lry; ++y) {
+-			for (s32 x = m_clearParams.ulx; x < m_clearParams.lrx; ++x) {
+-				if ((dst[x] & 0xFFFEFFFE) != testColor)
+-					++wrongPixels;
++			for (s32 first = m_clearParams.ulx + ((y * 5) & 7) * 16; first < m_clearParams.lrx; first += 128) {
++				const s32 last = min(first + 16, static_cast<s32>(m_clearParams.lrx));
++				for (s32 x = first; x < last; ++x)
++					wrongPixels += (dst[x] & 0xFFFEFFFE) != testColor;
+ 			}
+ 			dst += ci_width_in_dwords;
+ 		}
+-		return wrongPixels < (m_endAddress - m_startAddress) / 400; // threshold level 1% of dwords
++		return wrongPixels * 8 < (m_endAddress - m_startAddress) / 400; // threshold level 1% of dwords
+ 	} else if (m_fingerprint) {
+ 			//check if our fingerprint is still there
+ 			u32 start = m_startAddress >> 2;
+@@ -293,11 +294,15 @@ bool FrameBuffer::isValid(bool _forceCheck) const
+ 		const u32 size_dwords = size >> 2;
+ 		u32 start = m_startAddress >> 2;
+ 		u32 wrongPixels = 0;
+-		for (u32 i = 0; i < size_dwords; ++i) {
+-			if ((pData[start++] & 0xFFFEFFFE) != (pCopy[i] & 0xFFFEFFFE))
+-				++wrongPixels;
++		// Lines of 7 blocks apart, not 8: rows are often a multiple of 8 blocks, and this must not become a column.
++		u32 checked = 0;
++		for (u32 first = 0; first < size_dwords; first += 7 * 16) {
++			const u32 last = min(first + 16, size_dwords);
++			for (u32 i = first; i < last; ++i)
++				wrongPixels += (pData[start + i] & 0xFFFEFFFE) != (pCopy[i] & 0xFFFEFFFE);
++			checked += last - first;
+ 		}
+-		return wrongPixels < size / 400; // threshold level 1% of dwords
++		return wrongPixels < max(1U, checked / 100); // threshold level 1% of dwords
+ 	}
+ 	return true; // No data to decide
+ }
+diff --git a/GLideN64/src/Graphics/Context.cpp b/GLideN64/src/Graphics/Context.cpp
+index 9d268e9..a8c508f 100644
+--- a/GLideN64/src/Graphics/Context.cpp
++++ b/GLideN64/src/Graphics/Context.cpp
+@@ -18,6 +18,7 @@ bool Context::TextureBarrier = false;
+ bool Context::EglImage = false;
+ bool Context::EglImageFramebuffer = false;
+ bool Context::DualSourceBlending = false;
++bool Context::AsyncShaderCompilation = false;
+ 
+ Context::Context() {}
+ 
+@@ -44,6 +45,7 @@ void Context::init()
+ 	EglImage = m_impl->isSupported(SpecialFeatures::EglImage);
+ 	EglImageFramebuffer = m_impl->isSupported(SpecialFeatures::EglImageFramebuffer);
+ 	DualSourceBlending = m_impl->isSupported(SpecialFeatures::DualSourceBlending);
++	AsyncShaderCompilation = m_impl->isSupported(SpecialFeatures::AsyncShaderCompilation);
+ }
+ 
+ void Context::destroy()
+@@ -267,6 +269,21 @@ CombinerProgram * Context::createCombinerProgram(Combiner & _color, Combiner & _
+ 	return m_impl->createCombinerProgram(_color, _alpha, _key);
+ }
+ 
++void Context::createCombinerProgramAsync(Combiner & _color, Combiner & _alpha, const CombinerKey & _key)
++{
++	m_impl->createCombinerProgramAsync(_color, _alpha, _key);
++}
++
++void Context::getCompiledCombinerPrograms(Combiners & _compiled, bool _wait)
++{
++	m_impl->getCompiledCombinerPrograms(_compiled, _wait);
++}
++
++void Context::dropPendingCombinerPrograms()
++{
++	m_impl->dropPendingCombinerPrograms();
++}
++
+ bool Context::saveShadersStorage(const Combiners & _combiners)
+ {
+ 	return m_impl->saveShadersStorage(_combiners);
+diff --git a/GLideN64/src/Graphics/Context.h b/GLideN64/src/Graphics/Context.h
+index 2041bac..5fca88f 100644
+--- a/GLideN64/src/Graphics/Context.h
++++ b/GLideN64/src/Graphics/Context.h
+@@ -34,7 +34,8 @@ namespace graphics {
+ 		TextureBarrier,
+ 		EglImage,
+ 		EglImageFramebuffer,
+-		DualSourceBlending
++		DualSourceBlending,
++		AsyncShaderCompilation
+ 	};
+ 
+ 	enum class ClampMode {
+@@ -234,6 +235,16 @@ namespace graphics {
+ 
+ 		CombinerProgram * createCombinerProgram(Combiner & _color, Combiner & _alpha, const CombinerKey & _key);
+ 
++		// Issue compilation of a combiner program without waiting for the result.
++		void createCombinerProgramAsync(Combiner & _color, Combiner & _alpha, const CombinerKey & _key);
++
++		// Collect asynchronously compiled combiner programs, which are ready
++		// (or all pending ones if _wait is true).
++		void getCompiledCombinerPrograms(Combiners & _compiled, bool _wait);
++
++		// Delete pending combiner programs without finalizing them.
++		void dropPendingCombinerPrograms();
++
+ 		bool saveShadersStorage(const Combiners & _combiners);
+ 
+ 		bool loadShadersStorage(Combiners & _combiners);
+@@ -311,6 +322,7 @@ namespace graphics {
+ 		static bool EglImage;
+ 		static bool EglImageFramebuffer;
+ 		static bool DualSourceBlending;
++		static bool AsyncShaderCompilation;
+ 
+ 	private:
+ 		std::unique_ptr<ContextImpl> m_impl;
+diff --git a/GLideN64/src/Graphics/ContextImpl.h b/GLideN64/src/Graphics/ContextImpl.h
+index fa60608..e026586 100644
+--- a/GLideN64/src/Graphics/ContextImpl.h
++++ b/GLideN64/src/Graphics/ContextImpl.h
+@@ -54,6 +54,9 @@ namespace graphics {
+ 		virtual bool isCombinerProgramBuilderObsolete() = 0;
+ 		virtual void resetCombinerProgramBuilder() = 0;
+ 		virtual CombinerProgram * createCombinerProgram(Combiner & _color, Combiner & _alpha, const CombinerKey & _key) = 0;
++		virtual void createCombinerProgramAsync(Combiner & _color, Combiner & _alpha, const CombinerKey & _key) = 0;
++		virtual void getCompiledCombinerPrograms(Combiners & _compiled, bool _wait) = 0;
++		virtual void dropPendingCombinerPrograms() = 0;
+ 		virtual bool saveShadersStorage(const Combiners & _combiners) = 0;
+ 		virtual bool loadShadersStorage(Combiners & _combiners) = 0;
+ 		virtual ShaderProgram * createDepthFogShader() = 0;
+diff --git a/GLideN64/src/Graphics/OpenGLContext/GLFunctions.cpp b/GLideN64/src/Graphics/OpenGLContext/GLFunctions.cpp
+index 7102eea..66d73f6 100644
+--- a/GLideN64/src/Graphics/OpenGLContext/GLFunctions.cpp
++++ b/GLideN64/src/Graphics/OpenGLContext/GLFunctions.cpp
+@@ -1,5 +1,6 @@
+ #ifdef __LIBRETRO__
+ #include <glsm/glsmsym.h>
++#include "GLSL/glsl_ShaderThreads.h"
+ #define NO_GL_WRAP 1
+ #endif
+ 
+@@ -222,6 +223,7 @@ PFNGLEGLIMAGETARGETRENDERBUFFERSTORAGEOESPROC ptrEGLImageTargetRenderbufferStora
+ 
+ extern "C" void initGLFunctions()
+ {
++	glsl::ShaderThreads::captureContext();
+ #if 0
+ #ifdef VC
+ 	void *gles2so = dlopen("/opt/vc/lib/libbrcmGLESv2.so", RTLD_NOW);
+diff --git a/GLideN64/src/Graphics/OpenGLContext/GLSL/glsl_CombinerProgramBuilder.cpp b/GLideN64/src/Graphics/OpenGLContext/GLSL/glsl_CombinerProgramBuilder.cpp
+index f0552f9..b04554f 100644
+--- a/GLideN64/src/Graphics/OpenGLContext/GLSL/glsl_CombinerProgramBuilder.cpp
++++ b/GLideN64/src/Graphics/OpenGLContext/GLSL/glsl_CombinerProgramBuilder.cpp
+@@ -2,6 +2,7 @@
+ #include <assert.h>
+ #include <Log.h>
+ #include <Config.h>
++#include <Graphics/OpenGLContext/opengl_Attributes.h>
+ #include "glsl_Utils.h"
+ #include "glsl_CombinerInputs.h"
+ #include "glsl_CombinerProgramImpl.h"
+@@ -342,9 +343,11 @@ CombinerInputs CombinerProgramBuilder::compileCombiner(const CombinerKey & _key,
+ 	return inputs;
+ }
+ 
+-graphics::CombinerProgram * CombinerProgramBuilder::buildCombinerProgram(Combiner & _color,
+-																		Combiner & _alpha,
+-																		const CombinerKey & _key)
++GLuint CombinerProgramBuilder::_createProgram(Combiner & _color,
++											Combiner & _alpha,
++											const CombinerKey & _key,
++											CombinerInputs & _inputs,
++											ShaderJob * _job)
+ {
+ 	CombinerProgramBuilder::s_cycleType = _key.getCycleType();
+ 	CombinerProgramBuilder::s_textureConvert.setMode(_key.getBilerp());
+@@ -490,6 +493,23 @@ graphics::CombinerProgram * CombinerProgramBuilder::buildCombinerProgram(Combine
+ 
+ 	const std::string strFragmentShader(ssShader.str());
+ 
++	if (_job != nullptr) {
++		static GLint maxVertexAttribs = 0;
++		if (maxVertexAttribs == 0)
++			glGetIntegerv(GL_MAX_VERTEX_ATTRIBS, &maxVertexAttribs);
++		_job->source = strFragmentShader;
++		_job->rect = bIsRect;
++		_job->textures = bUseTextures;
++		_job->baryCoords = (bIsRect ? opengl::rectAttrib::barycoords : opengl::triangleAttrib::barycoords) < static_cast<GLuint>(maxVertexAttribs);
++		_job->keepBinary = CombinerInfo::get().isShaderCacheSupported();
++		if (bIsRect)
++			_job->vertexShader = bUseTextures ? _getVertexShaderTexturedRect() : _getVertexShaderRect();
++		else
++			_job->vertexShader = bUseTextures ? _getVertexShaderTexturedTriangle() : _getVertexShaderTriangle();
++		_inputs = combinerInputs;
++		return 0;
++	}
++
+ 	/* Create shader program */
+ 
+ 	GLuint fragmentShader = glCreateShader(GL_FRAGMENT_SHADER);
+@@ -511,13 +531,75 @@ graphics::CombinerProgram * CombinerProgramBuilder::buildCombinerProgram(Combine
+ 			glProgramParameteri(program, GL_PROGRAM_BINARY_RETRIEVABLE_HINT, GL_TRUE);
+ 	}
+ 	glLinkProgram(program);
+-	assert(Utils::checkProgramLinkStatus(program));
+ 	glDeleteShader(fragmentShader);
+ 
++	_inputs = combinerInputs;
++	return program;
++}
++
++graphics::CombinerProgram * CombinerProgramBuilder::_finishProgram(GLuint _program,
++																const CombinerKey & _key,
++																const CombinerInputs & _inputs)
++{
++	assert(Utils::checkProgramLinkStatus(_program));
++
+ 	UniformGroups uniforms;
+-	m_uniformFactory->buildUniforms(program, combinerInputs, _key, uniforms);
++	m_uniformFactory->buildUniforms(_program, _inputs, _key, uniforms);
++
++	return new CombinerProgramImpl(_key, _program, m_useProgram, _inputs, std::move(uniforms));
++}
++
++graphics::CombinerProgram * CombinerProgramBuilder::buildCombinerProgram(Combiner & _color,
++																		Combiner & _alpha,
++																		const CombinerKey & _key)
++{
++	CombinerInputs inputs;
++	const GLuint program = _createProgram(_color, _alpha, _key, inputs);
++	return _finishProgram(program, _key, inputs);
++}
+ 
+-	return new CombinerProgramImpl(_key, program, m_useProgram, combinerInputs, std::move(uniforms));
++void CombinerProgramBuilder::beginCombinerProgram(Combiner & _color, Combiner & _alpha, const CombinerKey & _key)
++{
++	m_pendingPrograms.emplace_back(_key);
++	PendingCombinerProgram & pending = m_pendingPrograms.back();
++	if (ShaderThreads::running()) {
++		pending.job = std::make_shared<ShaderJob>();
++		_createProgram(_color, _alpha, _key, pending.inputs, pending.job.get());
++		ShaderThreads::add(pending.job);
++	} else
++		pending.program = _createProgram(_color, _alpha, _key, pending.inputs);
++}
++
++void CombinerProgramBuilder::getCompiledCombinerPrograms(graphics::Combiners & _compiled, bool _wait)
++{
++	auto it = m_pendingPrograms.begin();
++	while (it != m_pendingPrograms.end()) {
++		bool ready = true;
++		if (it->job) {
++			if (_wait)
++				ShaderThreads::wait(it->job);
++			ready = ShaderThreads::isDone(it->job);
++			if (ready)
++				it->program = it->job->program;
++		}
++		if (ready) {
++			ShaderThreads::answerFrom(it->job.get());
++			_compiled[it->key] = _finishProgram(it->program, it->key, it->inputs);
++			ShaderThreads::answerFrom(nullptr);
++			it = m_pendingPrograms.erase(it);
++		} else
++			++it;
++	}
++}
++
++void CombinerProgramBuilder::dropPendingCombinerPrograms()
++{
++	for (const PendingCombinerProgram & pending : m_pendingPrograms) {
++		if (pending.job)
++			ShaderThreads::wait(pending.job);
++		glDeleteProgram(pending.job ? pending.job->program : pending.program);
++	}
++	m_pendingPrograms.clear();
+ }
+ 
+ CombinerProgramBuilder::CombinerProgramBuilder(const opengl::GLInfo & _glinfo, opengl::CachedUseProgram * _useProgram,
+@@ -530,6 +612,7 @@ CombinerProgramBuilder::CombinerProgramBuilder(const opengl::GLInfo & _glinfo, o
+ 
+ CombinerProgramBuilder::~CombinerProgramBuilder()
+ {
++	dropPendingCombinerPrograms();
+ }
+ 
+ }
+diff --git a/GLideN64/src/Graphics/OpenGLContext/GLSL/glsl_CombinerProgramBuilder.h b/GLideN64/src/Graphics/OpenGLContext/GLSL/glsl_CombinerProgramBuilder.h
+index a981f68..33dcf8e 100644
+--- a/GLideN64/src/Graphics/OpenGLContext/GLSL/glsl_CombinerProgramBuilder.h
++++ b/GLideN64/src/Graphics/OpenGLContext/GLSL/glsl_CombinerProgramBuilder.h
+@@ -1,9 +1,11 @@
+ #pragma once
+ #include <memory>
++#include <vector>
+ #include <Combiner.h>
+ #include <Graphics/OpenGLContext/opengl_GLInfo.h>
+ #include "glsl_CombinerProgramUniformFactory.h"
+ #include "glsl_ShaderPart.h"
++#include "glsl_ShaderThreads.h"
+ 
+ namespace graphics {
+ 	class CombinerProgram;
+@@ -56,6 +58,17 @@ public:
+ 
+ 	graphics::CombinerProgram * buildCombinerProgram(Combiner & _color, Combiner & _alpha, const CombinerKey & _key);
+ 
++	// Asynchronous compilation:
++	// beginCombinerProgram issues shader compilation and program linking without waiting
++	// for the result. With GL_ARB/KHR_parallel_shader_compile the driver performs
++	// compilation in background threads.
++	void beginCombinerProgram(Combiner & _color, Combiner & _alpha, const CombinerKey & _key);
++	// Finalizes pending programs whose compilation is complete (or all of them if _wait is true)
++	// and moves them into _compiled.
++	void getCompiledCombinerPrograms(graphics::Combiners & _compiled, bool _wait);
++	// Deletes pending programs without finalizing them.
++	void dropPendingCombinerPrograms();
++
+ 	virtual const ShaderPart * getVertexShaderHeader() const = 0;
+ 
+ 	virtual const ShaderPart * getFragmentShaderHeader() const = 0;
+@@ -72,6 +85,18 @@ protected:
+ 	virtual const ShaderPart * getVertexShaderTexturedTriangle() const = 0;
+ 
+ private:
++	struct PendingCombinerProgram
++	{
++		PendingCombinerProgram(const CombinerKey & _key) : key(_key) {}
++		CombinerKey key;
++		GLuint program = 0;
++		CombinerInputs inputs;
++		std::shared_ptr<ShaderJob> job;	// set if a compile thread makes the program
++	};
++
++	GLuint _createProgram(Combiner & _color, Combiner & _alpha, const CombinerKey & _key, CombinerInputs & _inputs, ShaderJob * _job = nullptr);
++	graphics::CombinerProgram * _finishProgram(GLuint _program, const CombinerKey & _key, const CombinerInputs & _inputs);
++
+ 	CombinerInputs compileCombiner(const CombinerKey & _key, Combiner & _color, Combiner & _alpha, std::string & _strShader);
+ 
+ 	virtual void _writeSignExtendAlphaC(std::stringstream& ssShader) const = 0;
+@@ -130,6 +155,7 @@ private:
+ 
+ 	std::unique_ptr<CombinerProgramUniformFactory> m_uniformFactory;
+ 	opengl::CachedUseProgram * m_useProgram;
++	std::vector<PendingCombinerProgram> m_pendingPrograms;
+ 	bool m_useCoverage = false;
+ };
+ 
+diff --git a/GLideN64/src/Graphics/OpenGLContext/GLSL/glsl_CombinerProgramBuilderCommon.cpp b/GLideN64/src/Graphics/OpenGLContext/GLSL/glsl_CombinerProgramBuilderCommon.cpp
+index a4c52ed..700ebb0 100644
+--- a/GLideN64/src/Graphics/OpenGLContext/GLSL/glsl_CombinerProgramBuilderCommon.cpp
++++ b/GLideN64/src/Graphics/OpenGLContext/GLSL/glsl_CombinerProgramBuilderCommon.cpp
+@@ -1418,6 +1418,8 @@ GLuint _createVertexShader(const ShaderPart* _header, const ShaderPart* _body, c
+ 	glCompileShader(shader_object);
+ 	if (!Utils::checkShaderCompileStatus(shader_object))
+ 		Utils::logErrorShader(GL_VERTEX_SHADER, strShaderData);
++	// It is only queued yet, but the compile threads link with it. What they link without it never works.
++	glFinish();
+ 	return shader_object;
+ }
+ 
+diff --git a/GLideN64/src/Graphics/OpenGLContext/GLSL/glsl_CombinerProgramBuilderFast.cpp b/GLideN64/src/Graphics/OpenGLContext/GLSL/glsl_CombinerProgramBuilderFast.cpp
+index bb8eaf1..1fda537 100644
+--- a/GLideN64/src/Graphics/OpenGLContext/GLSL/glsl_CombinerProgramBuilderFast.cpp
++++ b/GLideN64/src/Graphics/OpenGLContext/GLSL/glsl_CombinerProgramBuilderFast.cpp
+@@ -340,6 +340,11 @@ public:
+ 						;
+ 				break;
+ 				case BILINEAR_STANDARD:
++					if (config.texture.anisotropy <= 1) {
++						// The sampler is linear or nearest as the filter mode asks: see TextureCache::activateTexture
++						shaderPart += "#define TEX_FILTER(name, tex, texCoord) name = texture(tex, texCoord)	\n";
++						break;
++					}
+ 					shaderPart +=
+ 						"#define TEX_OFFSET(off, tex, texCoord) texture(tex, texCoord - (off)/texSize)									\n"
+ 						"#define TEX_FILTER(name, tex, texCoord)																		\\\n"
+@@ -894,6 +899,54 @@ public:
+ 					"uniform lowp int uTextureDetail;	\n"
+ 					"																		\n"
+ 					"mediump float mipmap(out lowp vec4 readtex0, out lowp vec4 readtex1) {	\n"
++					;
++				if (config.texture.anisotropy <= 1 && config.texture.bilinearMode != BILINEAR_3POINT && config.texture.enableHalosRemoval == 0) {
++					m_part +=
++					"  mediump float fMaxTile = float(uMaxTile);\n"
++					"  mediump vec2 dx = abs(dFdx(vLodTexCoord));\n"
++					"  dx *= uScreenScale;\n"
++					"  mediump float lod = max(dx.x, dx.y);\n"
++					"  bool magnify = lod < 1.0;\n"
++					"  mediump float lod_tile = magnify ? 0.0 : floor(log2(floor(lod)));\n"
++					"  bool distant = lod > 128.0 || lod_tile >= fMaxTile;\n"
++					"  mediump float lod_frac = fract(lod/pow(2.0, lod_tile));\n"
++					"  if (magnify) lod_frac = max(lod_frac, uMinLod);\n"
++					"  if (uTextureDetail == 0) {\n"
++					"    if (distant) lod_frac = 1.0;\n"
++					"    else if (magnify) lod_frac = 0.0;\n"
++					"  }\n"
++					"  if (magnify && ((uTextureDetail & 1) != 0)) lod_frac = 1.0 - lod_frac;\n"
++					"  bool detail = (uTextureDetail & 2) != 0;\n"
++					"  bool first1 = false;	// readtex0 comes from uTex1, level0\n"
++					"  bool second0 = false;	// readtex1 is the same as readtex0\n"
++					"  mediump float level0 = 0.0;\n"
++					"  mediump float level1 = 0.0;\n"
++					"  if (uEnableLod != 0) {\n"
++					"    if (uMaxTile == 0) {\n"
++					"      second0 = !detail;\n"
++					"      first1 = detail && !magnify;\n"
++					"    } else {\n"
++					"      lod_tile = min(lod_tile, fMaxTile - 1.0);\n"
++					"      if (lod_tile < 1.0 && magnify) second0 = uTextureDetail == 0;\n"
++					"      else if (detail) {\n"
++					"        first1 = true;\n"
++					"        level0 = lod_tile;\n"
++					"        level1 = min(fMaxTile - 1.0, lod_tile + 1.0);\n"
++					"      } else if (lod_tile >= 1.0) {\n"
++					"        first1 = true;\n"
++					"        level0 = max(0.0, lod_tile - 1.0);\n"
++					"        level1 = lod_tile;\n"
++					"      }\n"
++					"    }\n"
++					"  }\n"
++					"  readtex0 = first1 ? textureLod(uTex1, texCoord1, level0) : textureLod(uTex0, texCoord0, 0.0);\n"
++					"  readtex1 = second0 ? readtex0 : textureLod(uTex1, texCoord1, level1);\n"
++					"  return lod_frac;\n"
++					"}\n"
++					;
++					return;
++				}
++				m_part +=
+ 					"  READ_TEX_NORMAL(readtex0, uTex0, texCoord0, 0.0);					\n"
+ 					"  READ_TEX_MIPMAP(readtex1, uTex1, texCoord1, 0.0);					\n"
+ 					"																		\n"
+diff --git a/GLideN64/src/Graphics/OpenGLContext/GLSL/glsl_CombinerProgramUniformFactoryCommon.cpp b/GLideN64/src/Graphics/OpenGLContext/GLSL/glsl_CombinerProgramUniformFactoryCommon.cpp
+index d9cb8f3..7428d51 100644
+--- a/GLideN64/src/Graphics/OpenGLContext/GLSL/glsl_CombinerProgramUniformFactoryCommon.cpp
++++ b/GLideN64/src/Graphics/OpenGLContext/GLSL/glsl_CombinerProgramUniformFactoryCommon.cpp
+@@ -739,9 +739,9 @@ public:
+ 		char buf[32];
+ 		for (s32 i = 0; i < 8; ++i) {
+ 			sprintf(buf, "uLightDirection[%d]", i);
+-			uLightDirection[i].loc = glGetUniformLocation(_program, buf);
++			uLightDirection[i].loc = ShaderThreads::uniformLocation(_program, buf);
+ 			sprintf(buf, "uLightColor[%d]", i);
+-			uLightColor[i].loc = glGetUniformLocation(_program, buf);
++			uLightColor[i].loc = ShaderThreads::uniformLocation(_program, buf);
+ 		}
+ 	}
+ 
+diff --git a/GLideN64/src/Graphics/OpenGLContext/GLSL/glsl_CombinerProgramUniformFactoryCommon.h b/GLideN64/src/Graphics/OpenGLContext/GLSL/glsl_CombinerProgramUniformFactoryCommon.h
+index c9176f0..0d7a8f2 100644
+--- a/GLideN64/src/Graphics/OpenGLContext/GLSL/glsl_CombinerProgramUniformFactoryCommon.h
++++ b/GLideN64/src/Graphics/OpenGLContext/GLSL/glsl_CombinerProgramUniformFactoryCommon.h
+@@ -1,4 +1,5 @@
+ #pragma once
++#include "glsl_ShaderThreads.h"
+ #include "glsl_CombinerProgramUniformFactory.h"
+ 
+ namespace glsl {
+@@ -92,7 +93,7 @@ struct i4Uniform {
+ };
+ 
+ #define LocateUniform(A) \
+-A.loc = glGetUniformLocation(_program, #A);
++A.loc = ShaderThreads::uniformLocation(_program, #A);
+ 
+ class CombinerProgramUniformFactoryCommon : public CombinerProgramUniformFactory
+ {
+diff --git a/GLideN64/src/Graphics/OpenGLContext/GLSL/glsl_ShaderStorage.cpp b/GLideN64/src/Graphics/OpenGLContext/GLSL/glsl_ShaderStorage.cpp
+index d60050d..a22578b 100644
+--- a/GLideN64/src/Graphics/OpenGLContext/GLSL/glsl_ShaderStorage.cpp
++++ b/GLideN64/src/Graphics/OpenGLContext/GLSL/glsl_ShaderStorage.cpp
+@@ -17,6 +17,8 @@
+ #include <Config.h>
+ #include "glsl_Utils.h"
+ #include "glsl_ShaderStorage.h"
++#include "glsl_ShaderThreads.h"
++#include <set>
+ #include "glsl_CombinerProgramImpl.h"
+ #include "glsl_CombinerProgramUniformFactoryAccurate.h"
+ #include "glsl_CombinerProgramUniformFactoryFast.h"
+@@ -80,9 +82,14 @@ line_2 Hardware per pixel lighting support flag
+ line_3 Count - numbers of combiners keys in hex form
+ line_4..line_Count+3  combiners keys in hex form, one key per line
+ */
+-bool ShaderStorage::_saveCombinerKeys(const graphics::Combiners & _combiners) const
++static std::string s_keysFile;	// where this game's list goes
++
++bool saveShaderKeys(const graphics::Combiners & _combiners, u32 m_keysFormatVersion)
+ {
+-	std::string keysFileName = getStorageFileName(m_glinfo, "keys");
++	if (s_keysFile.empty())
++		return false;
++	// Written to a second file first: a power cut must not leave half a list.
++	const std::string keysFileName = s_keysFile + ".new";
+ 
+ #if defined(OS_WINDOWS) && !defined(MINGW)
+ 	std::ofstream keysOut(keysFileName, std::ofstream::trunc);
+@@ -106,9 +113,13 @@ bool ShaderStorage::_saveCombinerKeys(const graphics::Combiners & _combiners) co
+ 	for (u64 key : keysData)
+ 		keysOut << "0x" << std::hex << std::setfill('0') << std::setw(16) << key << "\n";
+ 
+-	keysOut.flush();
+ 	keysOut.close();
+-	return true;
++	return keysOut && std::rename(keysFileName.c_str(), s_keysFile.c_str()) == 0;
++}
++
++bool ShaderStorage::_saveCombinerKeys(const graphics::Combiners & _combiners) const
++{
++	return saveShaderKeys(_combiners, m_keysFormatVersion);
+ }
+ 
+ /*
+@@ -127,6 +138,9 @@ bool ShaderStorage::saveShadersStorage(const graphics::Combiners & _combiners) c
+ 	if (!_saveCombinerKeys(_combiners))
+ 		return false;
+ 
++	if (ShaderThreads::worked())
++		return true;
++
+ 	if (gfxContext.isCombinerProgramBuilderObsolete())
+ 		// Created shaders are obsolete due to changes in config, but we saved combiners keys.
+ 		return true;
+@@ -235,6 +249,7 @@ CombinerProgramImpl * _readCombinerProgramFromStream(std::istream & _is,
+ 
+ bool ShaderStorage::_loadFromCombinerKeys(graphics::Combiners & _combiners)
+ {
++	return false;	// _addMissing does this, on several cores
+ 	std::string keysFileName = getStorageFileName(m_glinfo, "keys");
+ #if defined(OS_WINDOWS) && !defined(MINGW)
+ 	std::ifstream fin(keysFileName);
+@@ -293,7 +308,53 @@ bool ShaderStorage::_loadFromCombinerKeys(graphics::Combiners & _combiners)
+ 	return true;
+ }
+ 
++bool ShaderStorage::_addMissing(graphics::Combiners & _combiners, const std::string & _keysFile) const
++{
++	std::ifstream fin(_keysFile.c_str());
++	u32 version = 0, count = 0;
++	fin >> std::hex >> version >> count;
++	if (!fin || version != m_keysFormatVersion)
++		return false;
++	const bool hwl = GBI.isHWLSupported();
++	graphics::Combiners compiled;
++	std::set<CombinerKey> asked;
++	u64 mux;
++	while (count-- > 0 && fin >> std::hex >> mux) {
++		const CombinerKey key(mux, false);
++		if (_combiners.find(key) != _combiners.end() || !asked.insert(key).second)
++			continue;
++		GBI.setHWLSupported(key.isHWLSupported());
++		Combiner_Compile_Async(key);
++	}
++	GBI.setHWLSupported(hwl);
++	gfxContext.getCompiledCombinerPrograms(compiled, true);
++	for (auto & c : compiled) {
++		c.second->update(true);
++		_combiners[c.first] = c.second;
++	}
++	return !compiled.empty();
++}
++
+ bool ShaderStorage::loadShadersStorage(graphics::Combiners & _combiners)
++{
++	s_keysFile = getStorageFileName(m_glinfo, "keys");
++	ShaderThreads::start();
++	if (!ShaderThreads::running() && !_loadSaved(_combiners)) {
++		for (auto & c : _combiners)
++			delete c.second;
++		_combiners.clear();
++	}
++	bool added = _addMissing(_combiners, s_keysFile);
++	if (const char * dir = std::getenv("N64_SHADERS")) {
++		added |= _addMissing(_combiners, dir + s_keysFile.substr(s_keysFile.rfind('/')));
++		added |= _addMissing(_combiners, std::string(dir) + "/common.keys");
++	}
++	if (added)
++		saveShadersStorage(_combiners);
++	return !_combiners.empty();
++}
++
++bool ShaderStorage::_loadSaved(graphics::Combiners & _combiners)
+ {
+ 	if (!graphics::Context::ShaderProgramBinary)
+ 		// Shaders storage is not supported, load from combiners keys.
+diff --git a/GLideN64/src/Graphics/OpenGLContext/GLSL/glsl_ShaderStorage.h b/GLideN64/src/Graphics/OpenGLContext/GLSL/glsl_ShaderStorage.h
+index 56bd845..db64ac3 100644
+--- a/GLideN64/src/Graphics/OpenGLContext/GLSL/glsl_ShaderStorage.h
++++ b/GLideN64/src/Graphics/OpenGLContext/GLSL/glsl_ShaderStorage.h
+@@ -17,10 +17,12 @@ namespace glsl {
+ 		bool loadShadersStorage(graphics::Combiners & _combiners);
+ 
+ 	private:
++		bool _loadSaved(graphics::Combiners & _combiners);
++		bool _addMissing(graphics::Combiners & _combiners, const std::string & _keysFile) const;
+ 		bool _saveCombinerKeys(const graphics::Combiners & _combiners) const;
+ 		bool _loadFromCombinerKeys(graphics::Combiners & _combiners);
+ 
+-		const u32 m_formatVersion = 0x3BU;
++		const u32 m_formatVersion = 0x34003bU;
+ 		const u32 m_keysFormatVersion = 0x05;
+ 		const opengl::GLInfo & m_glinfo;
+ 		opengl::CachedUseProgram * m_useProgram;
+diff --git a/GLideN64/src/Graphics/OpenGLContext/GLSL/glsl_ShaderThreads.cpp b/GLideN64/src/Graphics/OpenGLContext/GLSL/glsl_ShaderThreads.cpp
+new file mode 100644
+index 0000000..516f8aa
+--- /dev/null
++++ b/GLideN64/src/Graphics/OpenGLContext/GLSL/glsl_ShaderThreads.cpp
+@@ -0,0 +1,226 @@
++#include <condition_variable>
++#include <deque>
++#include <mutex>
++#include <thread>
++#include <vector>
++#include <EGL/egl.h>
++#include <sys/resource.h>
++#include <sys/syscall.h>
++#include <unistd.h>
++#include <Log.h>
++#include <Graphics/OpenGLContext/GLFunctions.h>
++#include <Graphics/OpenGLContext/opengl_Attributes.h>
++#include "glsl_ShaderThreads.h"
++
++// The gl... names go through the emulator's command queue. These threads have their own context, so they use the ptr... ones.
++namespace glsl {
++
++static const unsigned kThreads = 4;
++static EGLDisplay s_display = EGL_NO_DISPLAY;
++static EGLContext s_context = EGL_NO_CONTEXT;
++static EGLint s_config = 0, s_version = 3;
++static EGLenum s_api = EGL_OPENGL_ES_API;
++
++static std::mutex s_mutex;
++static std::condition_variable s_wake, s_finished;
++static std::deque<std::shared_ptr<ShaderJob>> s_jobs;
++static std::vector<std::thread> s_threads;
++static unsigned s_starting = 0, s_running = 0;
++static bool s_stop = false, s_worked = false;
++static PFNGLGETACTIVEUNIFORMPROC ptrGetActiveUniform = nullptr;
++
++void ShaderThreads::captureContext()
++{
++	s_display = eglGetCurrentDisplay();
++	s_context = eglGetCurrentContext();
++	if (s_context == EGL_NO_CONTEXT)
++		return;
++	s_api = eglQueryAPI();
++	ptrGetActiveUniform = reinterpret_cast<PFNGLGETACTIVEUNIFORMPROC>(eglGetProcAddress("glGetActiveUniform"));
++	eglQueryContext(s_display, s_context, EGL_CONFIG_ID, &s_config);
++	eglQueryContext(s_display, s_context, EGL_CONTEXT_CLIENT_VERSION, &s_version);
++}
++
++static EGLContext makeContext()
++{
++	eglBindAPI(s_api);
++	const EGLint configAttribs[] = { EGL_CONFIG_ID, s_config, EGL_NONE };
++	EGLConfig config = nullptr;
++	EGLint count = 0;
++	if (s_config != 0 && (!eglChooseConfig(s_display, configAttribs, &config, 1, &count) || count == 0))
++		return EGL_NO_CONTEXT;
++	const EGLint contextAttribs[] = { EGL_CONTEXT_CLIENT_VERSION, s_version, EGL_NONE };
++	EGLContext context = eglCreateContext(s_display, config, s_context, contextAttribs);
++	if (context != EGL_NO_CONTEXT && !eglMakeCurrent(s_display, EGL_NO_SURFACE, EGL_NO_SURFACE, context)) {
++		eglDestroyContext(s_display, context);
++		context = EGL_NO_CONTEXT;
++	}
++	return context;
++}
++
++static void build(ShaderJob & _job)
++{
++	const GLuint program = ptrCreateProgram();
++	_job.program = program;
++	GLint status = GL_FALSE;
++	const GLchar * source = _job.source.c_str();
++	const GLuint shader = ptrCreateShader(GL_FRAGMENT_SHADER);
++	ptrShaderSource(shader, 1, &source, nullptr);
++	ptrCompileShader(shader);
++	// the same as Utils::locateAttributes
++	using namespace opengl;
++	if (_job.rect) {
++		ptrBindAttribLocation(program, rectAttrib::position, "aRectPosition");
++		if (_job.baryCoords)
++			ptrBindAttribLocation(program, rectAttrib::barycoords, "aBaryCoords");
++		if (_job.textures) {
++			ptrBindAttribLocation(program, rectAttrib::texcoord0, "aTexCoord0");
++			ptrBindAttribLocation(program, rectAttrib::texcoord1, "aTexCoord1");
++		}
++	} else {
++		ptrBindAttribLocation(program, triangleAttrib::position, "aPosition");
++		ptrBindAttribLocation(program, triangleAttrib::color, "aColor");
++		ptrBindAttribLocation(program, triangleAttrib::numlights, "aNumLights");
++		ptrBindAttribLocation(program, triangleAttrib::modify, "aModify");
++		if (_job.baryCoords)
++			ptrBindAttribLocation(program, triangleAttrib::barycoords, "aBaryCoords");
++		if (_job.textures)
++			ptrBindAttribLocation(program, triangleAttrib::texcoord, "aTexCoord");
++	}
++	ptrAttachShader(program, _job.vertexShader);
++	ptrAttachShader(program, shader);
++	if (_job.keepBinary && ptrProgramParameteri != nullptr)
++		ptrProgramParameteri(program, GL_PROGRAM_BINARY_RETRIEVABLE_HINT, GL_TRUE);
++	ptrLinkProgram(program);
++	ptrGetProgramiv(program, GL_LINK_STATUS, &status);
++	if (status == GL_FALSE)
++		LOG(LOG_ERROR, "A shader failed to link in a compile thread");
++	ptrDeleteShader(shader);
++	GLint count = 0;
++	ptrGetProgramiv(program, GL_ACTIVE_UNIFORMS, &count);
++	for (GLint i = 0; i < count; ++i) {
++		char name[256];
++		GLint size = 0;
++		GLenum type;
++		ptrGetActiveUniform(program, static_cast<GLuint>(i), sizeof(name), nullptr, &size, &type, name);
++		std::string base(name);
++		_job.uniforms[base] = ptrGetUniformLocation(program, name);
++		if (base.size() > 3 && base.compare(base.size() - 3, 3, "[0]") == 0) {
++			base.resize(base.size() - 3);
++			_job.uniforms[base] = _job.uniforms[name];
++			for (GLint j = 1; j < size; ++j) {
++				const std::string element = base + "[" + std::to_string(j) + "]";
++				_job.uniforms[element] = ptrGetUniformLocation(program, element.c_str());
++			}
++		}
++	}
++	ptrFlush();
++}
++
++static void work()
++{
++	setpriority(PRIO_PROCESS, static_cast<id_t>(syscall(SYS_gettid)), 10);	// the emulator goes first
++	const EGLContext context = makeContext();
++	std::unique_lock<std::mutex> lock(s_mutex);
++	--s_starting;
++	if (context == EGL_NO_CONTEXT) {
++		s_finished.notify_all();
++		return;
++	}
++	++s_running;
++	s_finished.notify_all();
++	for (;;) {
++		s_wake.wait(lock, [] { return s_stop || !s_jobs.empty(); });
++		if (s_jobs.empty())
++			break;
++		const std::shared_ptr<ShaderJob> job = s_jobs.front();
++		s_jobs.pop_front();
++		lock.unlock();
++		build(*job);
++		lock.lock();
++		job->done = true;
++		s_finished.notify_all();
++	}
++	lock.unlock();
++	eglMakeCurrent(s_display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
++	eglDestroyContext(s_display, context);
++	eglReleaseThread();
++}
++
++void ShaderThreads::start()
++{
++	if (!s_threads.empty() || s_context == EGL_NO_CONTEXT)
++		return;
++	std::unique_lock<std::mutex> lock(s_mutex);
++	s_stop = false;
++	s_running = 0;
++	s_starting = kThreads;
++	for (unsigned i = 0; i < kThreads; ++i)
++		s_threads.emplace_back(work);
++	s_finished.wait(lock, [] { return s_running != 0 || s_starting == 0; });
++	s_worked = s_running != 0;
++	if (!s_worked)
++		LOG(LOG_WARNING, "No context for the shader compile threads: shaders are compiled one at a time");
++}
++
++void ShaderThreads::stop()
++{
++	{
++		std::lock_guard<std::mutex> lock(s_mutex);
++		s_stop = true;
++	}
++	s_wake.notify_all();
++	for (std::thread & t : s_threads)
++		t.join();
++	s_threads.clear();
++	s_running = 0;
++}
++
++static const ShaderJob * s_answers = nullptr;	// only for the emulator's thread
++
++void ShaderThreads::answerFrom(const ShaderJob * _job)
++{
++	s_answers = _job;
++}
++
++int ShaderThreads::uniformLocation(unsigned _program, const char * _name)
++{
++	if (s_answers == nullptr)
++		return glGetUniformLocation(_program, _name);
++	const auto it = s_answers->uniforms.find(_name);
++	return it == s_answers->uniforms.end() ? -1 : it->second;
++}
++
++bool ShaderThreads::running()
++{
++	std::lock_guard<std::mutex> lock(s_mutex);
++	return s_running != 0;
++}
++
++bool ShaderThreads::worked()
++{
++	return s_worked;
++}
++
++void ShaderThreads::add(const std::shared_ptr<ShaderJob> & _job)
++{
++	{
++		std::lock_guard<std::mutex> lock(s_mutex);
++		s_jobs.push_back(_job);
++	}
++	s_wake.notify_one();
++}
++
++bool ShaderThreads::isDone(const std::shared_ptr<ShaderJob> & _job)
++{
++	std::lock_guard<std::mutex> lock(s_mutex);
++	return _job->done;
++}
++
++void ShaderThreads::wait(const std::shared_ptr<ShaderJob> & _job)
++{
++	std::unique_lock<std::mutex> lock(s_mutex);
++	s_finished.wait(lock, [&] { return _job->done; });
++}
++
++}
+diff --git a/GLideN64/src/Graphics/OpenGLContext/GLSL/glsl_ShaderThreads.h b/GLideN64/src/Graphics/OpenGLContext/GLSL/glsl_ShaderThreads.h
+new file mode 100644
+index 0000000..9aaf654
+--- /dev/null
++++ b/GLideN64/src/Graphics/OpenGLContext/GLSL/glsl_ShaderThreads.h
+@@ -0,0 +1,34 @@
++#pragma once
++#include <memory>
++#include <string>
++#include <unordered_map>
++
++namespace glsl {
++
++struct ShaderJob {
++	std::string source;	// fragment shader
++	unsigned vertexShader = 0;
++	bool rect = false, textures = false, baryCoords = false, keepBinary = false;
++	unsigned program = 0;	// the result
++	bool done = false;
++	std::unordered_map<std::string, int> uniforms;	// where each one is
++};
++
++class ShaderThreads {
++public:
++	static void captureContext();	// on the thread that owns the emulator's context, right after that was made
++	static void start();	// does nothing if they run already
++	static void stop();	// finishes the jobs that were added
++	static bool running();
++	static bool worked();	// running, or was until stop()
++	static void add(const std::shared_ptr<ShaderJob> & _job);
++	static bool isDone(const std::shared_ptr<ShaderJob> & _job);
++	static void wait(const std::shared_ptr<ShaderJob> & _job);
++
++	// Each question to the emulator's own context waits for another thread, and every shader needs over 100 of these answers
++	// (16 ms). While a job is set here, they come from what its compile thread wrote down.
++	static void answerFrom(const ShaderJob * _job);
++	static int uniformLocation(unsigned _program, const char * _name);
++};
++
++}
+diff --git a/GLideN64/src/Graphics/OpenGLContext/ThreadedOpenGl/RingBufferPool.cpp b/GLideN64/src/Graphics/OpenGLContext/ThreadedOpenGl/RingBufferPool.cpp
+index 586ddf8..bff478f 100644
+--- a/GLideN64/src/Graphics/OpenGLContext/ThreadedOpenGl/RingBufferPool.cpp
++++ b/GLideN64/src/Graphics/OpenGLContext/ThreadedOpenGl/RingBufferPool.cpp
+@@ -177,7 +177,7 @@ const char* RingBufferPool::getBufferFromPool(PoolBufferPointer _poolBufferPoint
+ 	if (!_poolBufferPointer.isValid()) {
+ 		return nullptr;
+ 	} else {
+-		std::unique_lock<std::mutex> lock(m_mutex);
++		// no lock: the buffer only moves while nothing in it is in use
+ 		return m_poolBuffer.data() + _poolBufferPointer.m_offset;
+ 	}
+ }
+diff --git a/GLideN64/src/Graphics/OpenGLContext/ThreadedOpenGl/opengl_Command.cpp b/GLideN64/src/Graphics/OpenGLContext/ThreadedOpenGl/opengl_Command.cpp
+index f8241fc..39fd2a6 100644
+--- a/GLideN64/src/Graphics/OpenGLContext/ThreadedOpenGl/opengl_Command.cpp
++++ b/GLideN64/src/Graphics/OpenGLContext/ThreadedOpenGl/opengl_Command.cpp
+@@ -33,6 +33,11 @@ namespace opengl {
+ 
+ 	void OpenGlCommand::performCommand()
+ 	{
++		if (!m_synced) {
++			// Nobody waits for it. It may be reused as soon as it has run, so leave it alone after that.
++			performCommandSingleThreaded();
++			return;
++		}
+ 		std::unique_lock<std::mutex> lock(m_condvarMutex);
+ 		performCommandSingleThreaded();
+ 		if (m_synced) {
+@@ -50,6 +55,8 @@ namespace opengl {
+ 
+ 	void OpenGlCommand::waitOnCommand()
+ 	{
++		if (!m_synced)
++			return;
+ 		std::unique_lock<std::mutex> lock(m_condvarMutex);
+ 
+ 		if (m_synced && !m_executed) {
+diff --git a/GLideN64/src/Graphics/OpenGLContext/ThreadedOpenGl/opengl_ObjectPool.cpp b/GLideN64/src/Graphics/OpenGLContext/ThreadedOpenGl/opengl_ObjectPool.cpp
+index e8b402a..1f2b773 100644
+--- a/GLideN64/src/Graphics/OpenGLContext/ThreadedOpenGl/opengl_ObjectPool.cpp
++++ b/GLideN64/src/Graphics/OpenGLContext/ThreadedOpenGl/opengl_ObjectPool.cpp
+@@ -7,16 +7,6 @@ namespace opengl {
+ 		m_inUse(false), m_poolId(0), m_objectId(0) {
+ 	}
+ 
+-	bool PoolObject::isInUse()
+-	{
+-		return m_inUse;
+-	}
+-
+-	void PoolObject::setInUse(bool _inUse)
+-	{
+-		m_inUse = _inUse;
+-	}
+-
+ 	int PoolObject::getPoolId()
+ 	{
+ 		return m_poolId;
+@@ -45,6 +35,10 @@ namespace opengl {
+ 
+ 	int OpenGlCommandPool::getNextAvailablePool()
+ 	{
++		// The end of a step is announced from the emulator's thread, while another one may draw. There is a pool for each
++		// kind of command, about 150, so with this the lists never move while the other thread reads them.
++		m_objectPool.reserve(1024);
++		m_objectPoolIndex.reserve(1024);
+ 		m_objectPool.push_back(std::vector<std::shared_ptr<PoolObject>>());
+ 		m_objectPoolIndex.push_back(0);
+ 		return static_cast<int>(m_objectPool.size() - 1);
+@@ -65,7 +59,7 @@ namespace opengl {
+ 				currentIndex = 0;
+ 			}
+ 
+-			return currentPool[objectId];
++			return borrow(currentPool[objectId]);
+ 
+ 		} else {
+ 			bool found = false;
+@@ -89,7 +83,7 @@ namespace opengl {
+ 				}
+ 				--index;
+ 
+-				return currentPool[index];
++				return borrow(currentPool[index]);
+ 			} else {
+ 				currentIndex = 0;
+ 				return nullptr;
+diff --git a/GLideN64/src/Graphics/OpenGLContext/ThreadedOpenGl/opengl_ObjectPool.h b/GLideN64/src/Graphics/OpenGLContext/ThreadedOpenGl/opengl_ObjectPool.h
+index 9ab93d8..27ed7c0 100644
+--- a/GLideN64/src/Graphics/OpenGLContext/ThreadedOpenGl/opengl_ObjectPool.h
++++ b/GLideN64/src/Graphics/OpenGLContext/ThreadedOpenGl/opengl_ObjectPool.h
+@@ -1,5 +1,6 @@
+ #pragma once
+ 
++#include <atomic>
+ #include <memory>
+ #include <vector>
+ 
+@@ -11,8 +12,8 @@ namespace opengl {
+ 
+ 		PoolObject();
+ 
+-		bool isInUse();
+-		void setInUse(bool _inUse);
++		bool isInUse() const { return m_inUse.load(std::memory_order_acquire); }
++		void setInUse(bool _inUse) { m_inUse.store(_inUse, std::memory_order_release); }
+ 
+ 		int getPoolId();
+ 
+@@ -23,7 +24,7 @@ namespace opengl {
+ 		void setObjectId(int _objectId);
+ 	private:
+ 
+-		bool m_inUse;
++		std::atomic<bool> m_inUse;
+ 		int m_poolId;
+ 		int m_objectId;
+ 	};
+@@ -40,6 +41,10 @@ namespace opengl {
+ 		void addObjectToPool(int _poolId, std::shared_ptr<PoolObject> _object);
+ 
+ 	private:
++		// The pool keeps every object until exit, so hand out pointers that don't count references.
++		static std::shared_ptr<PoolObject> borrow(const std::shared_ptr<PoolObject> & _object) {
++			return std::shared_ptr<PoolObject>(std::shared_ptr<void>(), _object.get());
++		}
+ 		std::vector<std::vector<std::shared_ptr<PoolObject>>> m_objectPool;
+ 		std::vector<unsigned int> m_objectPoolIndex;
+ 	};
+diff --git a/GLideN64/src/Graphics/OpenGLContext/ThreadedOpenGl/opengl_WrappedFunctions.h b/GLideN64/src/Graphics/OpenGLContext/ThreadedOpenGl/opengl_WrappedFunctions.h
+index 58cf319..b76594c 100644
+--- a/GLideN64/src/Graphics/OpenGLContext/ThreadedOpenGl/opengl_WrappedFunctions.h
++++ b/GLideN64/src/Graphics/OpenGLContext/ThreadedOpenGl/opengl_WrappedFunctions.h
+@@ -5282,11 +5282,7 @@ public:
+ #ifndef __LIBRETRO__
+ 		::CoreVideo_GL_SwapBuffers();
+ #else
+-		libretro_swap_buffer = true;
+-		if(EnableThreadedRenderer)
+-		{
+-			co_switch(retro_thread);
+-		}
++		libretro_swap_buffer = true;	// shown at the end of the step
+ 		m_swapBuffersCallback();
+ #endif
+ 	}
+@@ -5299,6 +5295,35 @@ private:
+ 
+ 	std::function<void()> m_swapBuffersCallback;
+ };
++
++#ifdef __LIBRETRO__
++// The end of a picture time of the N64: lets retro_run return, whether there is a new picture or not
++class EndOfStepCommand : public OpenGlCommand
++{
++public:
++	EndOfStepCommand() :
++		OpenGlCommand(false, false, "EndOfStep", false)
++	{
++	}
++
++	static std::shared_ptr<OpenGlCommand> get(std::function<void()> callback)
++	{
++		static int poolId = OpenGlCommandPool::get().getNextAvailablePool();
++		auto ptr = getFromPool<EndOfStepCommand>(poolId);
++		ptr->m_callback = callback;
++		return ptr;
++	}
++
++	void commandToExecute() override
++	{
++		co_switch(retro_thread);
++		m_callback();
++	}
++
++private:
++	std::function<void()> m_callback;
++};
++#endif
+ #else
+ 	//Zilmar API functions
+ 	class WindowsStartCommand : public OpenGlCommand
+diff --git a/GLideN64/src/Graphics/OpenGLContext/ThreadedOpenGl/opengl_Wrapper.cpp b/GLideN64/src/Graphics/OpenGLContext/ThreadedOpenGl/opengl_Wrapper.cpp
+index ab7bca3..8789281 100644
+--- a/GLideN64/src/Graphics/OpenGLContext/ThreadedOpenGl/opengl_Wrapper.cpp
++++ b/GLideN64/src/Graphics/OpenGLContext/ThreadedOpenGl/opengl_Wrapper.cpp
+@@ -12,6 +12,11 @@ extern "C" {
+ 	{
+ 		opengl::FunctionWrapper::commandLoop();
+ 	}
++
++	void gln64_thr_gl_end_of_step()
++	{
++		opengl::FunctionWrapper::endOfStep();
++	}
+ }
+ 
+ namespace opengl {
+@@ -19,6 +24,8 @@ namespace opengl {
+ 	bool FunctionWrapper::m_threaded_wrapper = false;
+ 	bool FunctionWrapper::m_shutdown = false;
+ 	int FunctionWrapper::m_swapBuffersQueued = 0;
++	int FunctionWrapper::m_stepsQueued = 0;
++	std::atomic_flag FunctionWrapper::m_adding = ATOMIC_FLAG_INIT;
+ 	bool FunctionWrapper::m_fastVertexAttributes = false;
+ 	std::thread FunctionWrapper::m_commandExecutionThread;
+ 	std::mutex FunctionWrapper::m_condvarMutex;
+@@ -34,7 +41,10 @@ namespace opengl {
+ 	void FunctionWrapper::executeCommand(std::shared_ptr<OpenGlCommand> _command)
+ 	{
+ #if !defined(GL_DEBUG)
++		while (m_adding.test_and_set(std::memory_order_acquire))
++			std::this_thread::yield();
+ 		m_commandQueue.enqueue(_command);
++		m_adding.clear(std::memory_order_release);
+ 		_command->waitOnCommand();
+ #elif !defined(GL_PROFILE)
+ 		_command->performCommandSingleThreaded();
+@@ -53,8 +63,11 @@ namespace opengl {
+ 	void FunctionWrapper::executePriorityCommand(std::shared_ptr<OpenGlCommand> _command)
+ 	{
+ #if !defined(GL_DEBUG)
++		while (m_adding.test_and_set(std::memory_order_acquire))
++			std::this_thread::yield();
+ 		m_commandQueueHighPriority.enqueue(_command);
+ 		m_commandQueue.enqueue(nullptr);
++		m_adding.clear(std::memory_order_release);
+ 		_command->waitOnCommand();
+ #elif !defined(GL_PROFILE)
+                 _command->performCommandSingleThreaded();
+@@ -70,6 +83,21 @@ namespace opengl {
+ #endif
+ 	}
+ 
++	void FunctionWrapper::endOfStep()
++	{
++		{
++			// One step ahead of the frontend is enough
++			std::unique_lock<std::mutex> lock(m_condvarMutex);
++			m_condition.wait(lock, [] { return m_stepsQueued <= 1; });
++			++m_stepsQueued;
++		}
++		executeCommand(EndOfStepCommand::get([] {
++			std::lock_guard<std::mutex> lock(m_condvarMutex);
++			--m_stepsQueued;
++			m_condition.notify_all();
++		}));
++	}
++
+ 	void FunctionWrapper::commandLoop()
+ 	{
+ 		bool timeToShutdown = false;
+diff --git a/GLideN64/src/Graphics/OpenGLContext/ThreadedOpenGl/opengl_Wrapper.h b/GLideN64/src/Graphics/OpenGLContext/ThreadedOpenGl/opengl_Wrapper.h
+index f433259..5955960 100644
+--- a/GLideN64/src/Graphics/OpenGLContext/ThreadedOpenGl/opengl_Wrapper.h
++++ b/GLideN64/src/Graphics/OpenGLContext/ThreadedOpenGl/opengl_Wrapper.h
+@@ -4,6 +4,7 @@
+ #include "readerwriterqueue.h"
+ #include "opengl_WrappedFunctions.h"
+ #include "opengl_Command.h"
++#include <atomic>
+ #include <thread>
+ #include <map>
+ 
+@@ -19,6 +20,7 @@ namespace opengl {
+ 	{
+     public:
+ 		static void commandLoop();
++		static void endOfStep();
+ 	private:
+ 		static void executeCommand(std::shared_ptr<OpenGlCommand> _command);
+ 
+@@ -55,6 +57,8 @@ namespace opengl {
+ #endif
+ 
+ 		static const int MAX_SWAP = 2;
++		static int m_stepsQueued;	// under m_condvarMutex
++		static std::atomic_flag m_adding;	// two threads may add commands: the one that draws and the one that plays
+ 
+ 	public:
+ 		static void setThreadedMode(u32 _threaded);
+diff --git a/GLideN64/src/Graphics/OpenGLContext/opengl_ContextImpl.cpp b/GLideN64/src/Graphics/OpenGLContext/opengl_ContextImpl.cpp
+index 0d80351..4b24d2e 100644
+--- a/GLideN64/src/Graphics/OpenGLContext/opengl_ContextImpl.cpp
++++ b/GLideN64/src/Graphics/OpenGLContext/opengl_ContextImpl.cpp
+@@ -425,6 +425,23 @@ graphics::CombinerProgram * ContextImpl::createCombinerProgram(Combiner & _color
+ 	return m_combinerProgramBuilder->buildCombinerProgram(_color, _alpha, _key);
+ }
+ 
++void ContextImpl::createCombinerProgramAsync(Combiner & _color, Combiner & _alpha, const CombinerKey & _key)
++{
++	m_combinerProgramBuilder->beginCombinerProgram(_color, _alpha, _key);
++}
++
++void ContextImpl::getCompiledCombinerPrograms(graphics::Combiners & _compiled, bool _wait)
++{
++	if (m_combinerProgramBuilder)
++		m_combinerProgramBuilder->getCompiledCombinerPrograms(_compiled, _wait);
++}
++
++void ContextImpl::dropPendingCombinerPrograms()
++{
++	if (m_combinerProgramBuilder)
++		m_combinerProgramBuilder->dropPendingCombinerPrograms();
++}
++
+ bool ContextImpl::saveShadersStorage(const graphics::Combiners & _combiners)
+ {
+ 	glsl::ShaderStorage storage(m_glInfo, m_cachedFunctions->getCachedUseProgram());
+@@ -543,6 +560,8 @@ bool ContextImpl::isSupported(graphics::SpecialFeatures _feature) const
+ 		return m_glInfo.eglImageFramebuffer;
+ 	case graphics::SpecialFeatures::DualSourceBlending:
+ 		return m_glInfo.dual_source_blending;
++	case graphics::SpecialFeatures::AsyncShaderCompilation:
++		return true;	// glsl_ShaderThreads.cpp does it
+ 	}
+ 	return false;
+ }
+diff --git a/GLideN64/src/Graphics/OpenGLContext/opengl_ContextImpl.h b/GLideN64/src/Graphics/OpenGLContext/opengl_ContextImpl.h
+index b4be891..0888a08 100644
+--- a/GLideN64/src/Graphics/OpenGLContext/opengl_ContextImpl.h
++++ b/GLideN64/src/Graphics/OpenGLContext/opengl_ContextImpl.h
+@@ -116,6 +116,12 @@ namespace opengl {
+ 
+ 		graphics::CombinerProgram * createCombinerProgram(Combiner & _color, Combiner & _alpha, const CombinerKey & _key) override;
+ 
++		void createCombinerProgramAsync(Combiner & _color, Combiner & _alpha, const CombinerKey & _key) override;
++
++		void getCompiledCombinerPrograms(graphics::Combiners & _compiled, bool _wait) override;
++
++		void dropPendingCombinerPrograms() override;
++
+ 		bool saveShadersStorage(const graphics::Combiners & _combiners) override;
+ 
+ 		bool loadShadersStorage(graphics::Combiners & _combiners) override;
+diff --git a/GLideN64/src/GraphicsDrawer.cpp b/GLideN64/src/GraphicsDrawer.cpp
+index a2fb0af..3fe2669 100644
+--- a/GLideN64/src/GraphicsDrawer.cpp
++++ b/GLideN64/src/GraphicsDrawer.cpp
+@@ -630,8 +630,11 @@ void GraphicsDrawer::_updateTextures() const
+ 	CombinerProgram * pCurrentCombiner = cmbInfo.getCurrent();
+ 	if (pCurrentCombiner != nullptr) {
+ 		for (u32 t = 0; t < 2; ++t) {
+-			if (pCurrentCombiner->usesTile(t))
++			if (pCurrentCombiner->usesTile(t)) {
++				textureCache().m_hardwareFilter = true;
+ 				textureCache().update(t);
++				textureCache().m_hardwareFilter = false;
++			}
+ 			else
+ 				textureCache().activateDummy(t);
+ 		}
+@@ -659,8 +662,12 @@ void GraphicsDrawer::_updateStates(DrawingState _drawingState) const
+ 	if (gSP.changed & CHANGED_VIEWPORT)
+ 		_updateViewport();
+ 
++	static u32 s_textureFilter = ~0u;
++	const bool filterChanged = s_textureFilter != gDP.otherMode.textureFilter;
++	s_textureFilter = gDP.otherMode.textureFilter;
+ 	if ((gSP.changed & CHANGED_TEXTURE) ||
+ 		(gDP.changed & (CHANGED_TILE | CHANGED_TMEM)) ||
++		filterChanged ||
+ 		cmbInfo.isChanged() ||
+ 		_drawingState == DrawingState::TexRect) {
+ 		_updateTextures();
+@@ -846,9 +853,20 @@ bool GraphicsDrawer::_canDraw() const
+ 	return config.frameBufferEmulation.enable == 0 || frameBufferList().getCurrent() != nullptr;
+ }
+ 
++bool GraphicsDrawer::_skipDraw(DrawingState _drawingState)
++{
++	if ((gSP.changed | gDP.changed) == 0)
++		return false;	// same shader as for the last draw
++	m_texrectDrawer.draw();
++	return CombinerInfo::get().skipDraw(_drawingState);
++}
++
+ void GraphicsDrawer::drawTriangles()
+ {
+-	if (triangles.num == 0 || !_canDraw()) {
++	const bool skip = triangles.num != 0 && _canDraw() && _skipDraw(DrawingState::Triangle);
++	if (triangles.num == 0 || !_canDraw() || skip) {
++		if (skip)
++			m_modifyVertices = 0;
+ 		triangles.num = 0;
+ 		triangles.maxElement = 0;
+ 		return;
+@@ -892,7 +910,7 @@ void GraphicsDrawer::drawTriangles()
+ 
+ void GraphicsDrawer::drawScreenSpaceTriangle(u32 _numVtx, graphics::DrawModeParam _mode)
+ {
+-	if (_numVtx == 0 || !_canDraw())
++	if (_numVtx == 0 || !_canDraw() || _skipDraw(DrawingState::ScreenSpaceTriangle))
+ 		return;
+ 
+ 	f32 maxY = 0;
+@@ -948,6 +966,11 @@ void GraphicsDrawer::drawDMATriangles(u32 _numVtx)
+ {
+ 	if (_numVtx == 0 || !_canDraw())
+ 		return;
++	if (_skipDraw(DrawingState::Triangle)) {
++		m_dmaVerticesNum = 0;
++		m_modifyVertices = 0;
++		return;
++	}
+ 	_prepareDrawTriangle(DrawingState::Triangle);
+ 
+ 	Context::DrawTriangleParameters triParams;
+@@ -1089,6 +1112,9 @@ void GraphicsDrawer::drawLine(u32 _v0, u32 _v1, float _width, u32 _flag)
+ 		return;
+ 	}
+ 
++	if (_skipDraw(DrawingState::Line))
++		return;
++
+ 	if ((triangles.vertices[_v0].modify & MODIFY_XY) != 0)
+ 		gSP.changed &= ~CHANGED_VIEWPORT;
+ 	if (gSP.changed || gDP.changed)
+@@ -1111,7 +1137,7 @@ void GraphicsDrawer::drawRect(int _ulx, int _uly, int _lrx, int _lry)
+ 	m_texrectDrawer.draw();
+ 	m_statistics.fillRects++;
+ 
+-	if (!_canDraw())
++	if (!_canDraw() || _skipDraw(DrawingState::Rect))
+ 		return;
+ 
+ 	gSP.changed &= ~CHANGED_GEOMETRYMODE; // Don't update cull mode
+@@ -1334,6 +1360,10 @@ void GraphicsDrawer::drawTexturedRect(const TexturedRectParams & _params)
+ 	} else {
+ 		if (!m_texrectDrawer.isEmpty())
+ 			m_texrectDrawer.draw();
++		if (_params.texrectCmd && texturedRectSpecial == nullptr && _canDraw() && _skipDraw(DrawingState::TexRect)) {
++			gSP.changed |= CHANGED_GEOMETRYMODE | CHANGED_VIEWPORT;
++			return;
++		}
+ 		gSP.changed &= ~CHANGED_GEOMETRYMODE; // Don't update cull mode
+ 		gSP.changed &= ~CHANGED_VIEWPORT; // Don't update viewport
+ 		if (_params.texrectCmd && (gSP.changed | gDP.changed) != 0)
+diff --git a/GLideN64/src/GraphicsDrawer.h b/GLideN64/src/GraphicsDrawer.h
+index 466620d..bcbb22f 100644
+--- a/GLideN64/src/GraphicsDrawer.h
++++ b/GLideN64/src/GraphicsDrawer.h
+@@ -210,6 +210,7 @@ private:
+ 	void _updateStates(DrawingState _drawingState) const;
+ 	void _prepareDrawTriangle(DrawingState _drawingState);
+ 	bool _canDraw() const;
++	bool _skipDraw(DrawingState _drawingState);	// its shader is still being compiled
+ 	void _drawThickLine(u32 _v0, u32 _v1, float _width, u32 _flag);
+ 
+ 	void _drawOSD(const char *_pText, float _x, float & _y);
+diff --git a/GLideN64/src/Textures.cpp b/GLideN64/src/Textures.cpp
+index abfdaa3..377b174 100644
+--- a/GLideN64/src/Textures.cpp
++++ b/GLideN64/src/Textures.cpp
+@@ -1897,8 +1897,15 @@ void TextureCache::activateTexture(u32 _t, CachedTexture *_pTexture)
+ 			const s32 texLevel = bUseLOD ? _pTexture->max_level : 0;
+ 			params.maxMipmapLevel = Parameter(texLevel);
+ 
++			const bool bHardwareFilter = m_hardwareFilter && config.texture.bilinearMode == BILINEAR_STANDARD &&
++				config.texture.enableHalosRemoval == 0 && config.texture.anisotropy <= 1;
++			if (!bUseLOD && bUseBilinear && bHardwareFilter && gDP.otherMode.cycleType <= G_CYC_2CYCLE &&
++				(_t == 0 ? gDP.otherMode.bi_lerp0 : gDP.otherMode.bi_lerp1) != 0) {
++				params.minFilter = textureParameters::FILTER_LINEAR;
++				params.magFilter = textureParameters::FILTER_LINEAR;
++			}
+ 			if (bUseLOD) {
+-				if (bUseBilinear) {
++				if (bUseBilinear || bHardwareFilter) { // the level of detail shader always blends
+ 					// Apply standard bilinear to mipmap textures
+ 					if (texLevel > 0)
+ 						params.minFilter = textureParameters::FILTER_LINEAR_MIPMAP_NEAREST;
+diff --git a/GLideN64/src/Textures.h b/GLideN64/src/Textures.h
+index 9a2b8ab..e8b3050 100644
+--- a/GLideN64/src/Textures.h
++++ b/GLideN64/src/Textures.h
+@@ -63,6 +63,7 @@ struct TextureCache
+ 	CachedTexture * addFrameBufferTexture(graphics::Parameter _target);
+ 	void removeFrameBufferTexture(CachedTexture * _pTexture);
+ 	void activateTexture(u32 _t, CachedTexture *_pTexture);
++	bool m_hardwareFilter = false; // set while the textures of a combiner draw are chosen
+ 	void activateDummy(u32 _t);
+ 	void activateMSDummy(u32 _t);
+ 	void update(u32 _t);
+diff --git a/GLideN64/src/convert.cpp b/GLideN64/src/convert.cpp
+index 137c33d..b12afad 100644
+--- a/GLideN64/src/convert.cpp
++++ b/GLideN64/src/convert.cpp
+@@ -1,3 +1,4 @@
++#include <cstring>
+ #include "convert.h"
+ 
+ const volatile unsigned char Five2Eight[32] =
+@@ -120,6 +121,21 @@ void UnswapCopyWrap(const u8 *src, u32 srcIdx, u8 *dest, u32 destIdx, u32 destMa
+ 
+ 	// copy dwords
+ 	int numDWords = numBytes >> 2;
++	const u32 destStart = destIdx & destMask;
++	if (numDWords > 0 && ((destMask + 1) & destMask) == 0 && u64(destStart) + u64(numDWords) * 4 <= u64(destMask) + 1) {
++		// no wrap-around
++		const u8 * from = src + srcIdx;
++		u8 * to = dest + destStart;
++		for (int i = 0; i < numDWords; ++i) {
++			u32 word;
++			memcpy(&word, from + i * 4, 4);
++			word = __builtin_bswap32(word);
++			memcpy(to + i * 4, &word, 4);
++		}
++		srcIdx += numDWords * 4;
++		destIdx += numDWords * 4;
++		numDWords = 0;
++	}
+ 	while (numDWords--) {
+ 		dest[(destIdx + 3) & destMask] = src[srcIdx++];
+ 		dest[(destIdx + 2) & destMask] = src[srcIdx++];
+diff --git a/GLideN64/src/gDP.cpp b/GLideN64/src/gDP.cpp
+index adf9d4a..b55c592 100644
+--- a/GLideN64/src/gDP.cpp
++++ b/GLideN64/src/gDP.cpp
+@@ -994,6 +994,11 @@ void gDPFullSync()
+ 			FrameBuffer_CopyDepthBuffer(gDP.colorImage.address);
+ 	}
+ 
++	// Display list is finished. Check for combiner programs scheduled
++	// for asynchronous compilation and add ready ones to the combiners map,
++	// so they can be used in next display lists.
++	CombinerInfo::get().processPendingCombiners();
++
+ 	*REG.MI_INTR |= MI_INTR_DP;
+ 	*REG.DPC_STATUS &= ~(DPC_STATUS_PIPE_BUSY | DPC_STATUS_CMD_BUSY | DPC_STATUS_START_GCLK);
+ 	CheckInterrupts();
+diff --git a/custom/GLideN64/mupenplus/Config_mupenplus.cpp b/custom/GLideN64/mupenplus/Config_mupenplus.cpp
+index fb51f34..c507273 100644
+--- a/custom/GLideN64/mupenplus/Config_mupenplus.cpp
++++ b/custom/GLideN64/mupenplus/Config_mupenplus.cpp
+@@ -98,15 +98,11 @@ void LoadCustomSettings(bool internal)
+ 						config.frameBufferEmulation.fbInfoDisabled = atoi(l.value);
+ 					else if (!strcmp(l.name, "frameBufferEmulation\\N64DepthCompare"))
+ 					{
+-						// We only allow N64DepthCompare if its actually on in the settings
+-						// I know this is a bit counter productive
+-						// Maybe needs a "Auto" mode in the future, since it soon has a "fast" mode too.
+-						// Currently its often not supported anyway or causes crippling issues otherwise
+-						if(EnableN64DepthCompare)
+-						{
+-							// Set to config val, ignoring the actual pre-set, see above.
+-							config.frameBufferEmulation.N64DepthCompare = atoi(l.value);
+-						}
++						// Only games that are wrong without it have this, so it doesn't depend on the setting for all games. It
++						// needs the depth of each fragment.
++						config.frameBufferEmulation.N64DepthCompare = atoi(l.value);
++						if (config.frameBufferEmulation.N64DepthCompare != 0)
++							config.generalEmulation.enableFragmentDepthWrite = 1;
+ 					}
+ 					else if (!strcmp(l.name, "frameBufferEmulation\\forceDepthBufferClear"))
+ 						config.frameBufferEmulation.forceDepthBufferClear = atoi(l.value);
+@@ -172,6 +168,12 @@ extern "C" void Config_LoadConfig()
+ 
+ 	// TODO: Make this a Core options or maybe only default to bsOnVerticalInterrupt on Android with Thr Renderer
+ 	config.frameBufferEmulation.bufferSwapMode = Config::bsOnVerticalInterrupt;
++	if (EnableThreadedRenderer)
++	{
++		// A picture is only sent when it is a new one: gln64_thr_gl_end_of_step keeps the time
++		config.frameBufferEmulation.bufferSwapMode = Config::bsOnVIOriginChange;
++		config.video.asyncShaderCompilation = 1;
++	}
+ 
+ #ifdef HAVE_OPENGLES2
+ 	config.generalEmulation.enableFragmentDepthWrite = 0;

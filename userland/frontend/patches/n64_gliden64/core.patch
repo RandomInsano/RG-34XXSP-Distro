@@ -1,0 +1,903 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+Subject: [PATCH] What the menus need from Mupen64Plus' core
+
+userland/mupen64plus/patches/core/ carried over to this version of the core, where the reasons and measurements are:
+0001 skips repeated checks, 0003 draws on a CPU core of its own (the option mupen64plus-GraphicsThread).
+
+Save states: a damaged one is refused instead of crashing the emulator or loading in part, the frontend learns
+whether one was loaded, and those of the standalone Mupen64Plus load too. The sound buffer that is waiting goes along.
+---
+diff --git a/custom/mupen64plus-core/plugin/audio_libretro/audio_backend_libretro.c b/custom/mupen64plus-core/plugin/audio_libretro/audio_backend_libretro.c
+index 15a490f..36d5d20 100644
+--- a/custom/mupen64plus-core/plugin/audio_libretro/audio_backend_libretro.c
++++ b/custom/mupen64plus-core/plugin/audio_libretro/audio_backend_libretro.c
+@@ -38,13 +38,10 @@
+ 
+ #ifdef __APPLE__
+ #include <AudioToolbox/AudioToolbox.h>
+-#else
+-#include <audio/conversion/float_to_s16.h>
+-#include <audio/conversion/s16_to_float.h>
+-#include <audio/audio_resampler.h>
+ #endif
+ 
+ extern retro_audio_sample_batch_t audio_batch_cb;
++extern retro_environment_t environ_cb;
+ 
+ static unsigned MAX_AUDIO_FRAMES = 2048;
+ 
+@@ -169,18 +166,6 @@ static int create_audio_converter(unsigned input_rate)
+    return 0;
+ }
+ 
+-#else
+-/* Non-Apple: use libretro-common sinc resampler */
+-static const retro_resampler_t *resampler;
+-static void *resampler_audio_data;
+-static float *audio_in_buffer_float;
+-static float *audio_out_buffer_float;
+-static int16_t *audio_out_buffer_s16;
+-
+-void (*audio_convert_s16_to_float_arm)(float *out,
+-      const int16_t *in, size_t samples, float gain);
+-void (*audio_convert_float_to_s16_arm)(int16_t *out,
+-      const float *in, size_t samples);
+ #endif
+ 
+ void deinit_audio_libretro(void)
+@@ -196,16 +181,6 @@ void deinit_audio_libretro(void)
+    free(converter_input_buf);
+    converter_input_buf = NULL;
+    input_buf_frames = 0;
+-#else
+-   if (resampler && resampler_audio_data)
+-   {
+-      resampler->free(resampler_audio_data);
+-      resampler = NULL;
+-      resampler_audio_data = NULL;
+-      free(audio_in_buffer_float);
+-      free(audio_out_buffer_float);
+-      free(audio_out_buffer_s16);
+-   }
+ #endif
+ }
+ 
+@@ -222,15 +197,6 @@ void init_audio_libretro(unsigned max_audio_frames)
+    /* Converter will be created on first use when we know the input rate */
+    audio_converter = NULL;
+    converter_input_rate = 0;
+-#else
+-   retro_resampler_realloc(&resampler_audio_data, &resampler, "sinc", RESAMPLER_QUALITY_DONTCARE, 1.0);
+-
+-   audio_in_buffer_float  = malloc(2 * MAX_AUDIO_FRAMES * sizeof(float));
+-   audio_out_buffer_float = malloc(2 * MAX_AUDIO_FRAMES * sizeof(float));
+-   audio_out_buffer_s16   = malloc(2 * MAX_AUDIO_FRAMES * sizeof(int16_t));
+-
+-   convert_s16_to_float_init_simd();
+-   convert_float_to_s16_init_simd();
+ #endif
+ }
+ 
+@@ -264,6 +230,47 @@ void set_audio_format_via_libretro(void* user_data,
+    ai->regs[AI_DACRATE_REG] = saved_ai_dacrate;
+ }
+ 
++#ifndef __APPLE__
++int audio_rate_libretro(void)
++{
++   return GameFreq;
++}
++
++/* The game's own samples go out as they are: the frontend has to fit them to the sound card in any case, and once is
++ * enough. In memory, each word has the right side in its first half. */
++static void aiLenChanged(void* user_data, const void* buffer, size_t size)
++{
++   static int announced;
++   static int16_t samples[2 * 1024];
++   const int16_t *halves = (const int16_t*)buffer;
++   size_t frames = size / 4;
++
++   if (announced != GameFreq)
++   {
++      struct retro_system_av_info info;
++      retro_get_system_av_info(&info);
++      environ_cb(RETRO_ENVIRONMENT_SET_SYSTEM_AV_INFO, &info);
++      announced = GameFreq;
++   }
++   while (frames)
++   {
++      size_t i, part = frames < 1024 ? frames : 1024;
++      for (i = 0; i < part; i++)
++      {
++         samples[2 * i]     = halves[2 * i + 1];
++         samples[2 * i + 1] = halves[2 * i];
++      }
++      audio_batch_cb(samples, part);
++      halves += 2 * part;
++      frames -= part;
++   }
++}
++#else
++int audio_rate_libretro(void)
++{
++   return OUTPUT_RATE;
++}
++
+ static void aiLenChanged(void* user_data, const void* buffer, size_t size)
+ {
+    uint32_t i;
+@@ -358,49 +365,9 @@ static void aiLenChanged(void* user_data, const void* buffer, size_t size)
+       }
+    }
+ 
+-#else
+-   /* Non-Apple path: sinc resampler with float conversion */
+-   size_t max_frames, remain_frames;
+-   double ratio;
+-   struct resampler_data data = {0};
+-
+-audio_batch:
+-   out               = NULL;
+-   ratio             = 44100.0 / GameFreq;
+-   max_frames        = (GameFreq > 44100) ? MAX_AUDIO_FRAMES : (size_t)(MAX_AUDIO_FRAMES / ratio - 1);
+-   remain_frames     = 0;
+-
+-   if (frames > max_frames)
+-   {
+-      remain_frames = frames - max_frames;
+-      frames = max_frames;
+-   }
+-
+-   data.data_in      = audio_in_buffer_float;
+-   data.data_out     = audio_out_buffer_float;
+-   data.input_frames = frames;
+-   data.ratio        = ratio;
+-
+-   convert_s16_to_float(audio_in_buffer_float, raw_data, frames * 2, 1.0f);
+-   resampler->process(resampler_audio_data, &data);
+-   convert_float_to_s16(audio_out_buffer_s16, audio_out_buffer_float, data.output_frames * 2);
+-
+-   out                    = audio_out_buffer_s16;
+-
+-   while (data.output_frames)
+-   {
+-      size_t ret          = audio_batch_cb(out, data.output_frames);
+-      data.output_frames -= ret;
+-      out                += ret * 2;
+-   }
+-   if (remain_frames)
+-   {
+-      raw_data = raw_data + frames * 2;
+-      frames   = remain_frames;
+-      goto audio_batch;
+-   }
+ #endif
+ }
++#endif
+ 
+ /* Abuse core & audio plugin implementation details to obtain the desired effect. */
+ void push_audio_samples_via_libretro(void* user_data, const void* buffer, size_t size)
+diff --git a/custom/mupen64plus-core/plugin/emulate_game_controller_via_libretro.c b/custom/mupen64plus-core/plugin/emulate_game_controller_via_libretro.c
+index 8a132d4..5556784 100644
+--- a/custom/mupen64plus-core/plugin/emulate_game_controller_via_libretro.c
++++ b/custom/mupen64plus-core/plugin/emulate_game_controller_via_libretro.c
+@@ -47,6 +47,7 @@ extern int l_cbutton;
+ extern int d_cbutton;
+ extern int u_cbutton;
+ extern bool alternate_mapping;
++extern bool lettered_mapping;
+ static bool libretro_supports_bitmasks = false;
+ 
+ extern m64p_rom_header ROM_HEADER;
+@@ -336,7 +337,17 @@ void inputGetKeys_default( int Control, BUTTONS *Keys )
+    Keys->START_BUTTON = !!((ret & (1 << RETRO_DEVICE_ID_JOYPAD_START)));
+    Keys->Z_TRIG       = !!((ret & (1 << RETRO_DEVICE_ID_JOYPAD_L2)));
+ 
+-   if (alternate_mapping)
++   if (lettered_mapping)
++   {
++      // Each button is the one with its name on it. The other two C buttons are on the right stick only.
++      Keys->A_BUTTON  = !!((ret & (1 << RETRO_DEVICE_ID_JOYPAD_A)));
++      Keys->B_BUTTON  = !!((ret & (1 << RETRO_DEVICE_ID_JOYPAD_B)));
++      Keys->L_CBUTTON = !!((ret & (1 << RETRO_DEVICE_ID_JOYPAD_Y)));
++      Keys->U_CBUTTON = !!((ret & (1 << RETRO_DEVICE_ID_JOYPAD_X)));
++      Keys->R_TRIG    = !!((ret & (1 << RETRO_DEVICE_ID_JOYPAD_R)));
++      Keys->L_TRIG    = !!((ret & (1 << RETRO_DEVICE_ID_JOYPAD_L)));
++   }
++   else if (alternate_mapping)
+    {
+       Keys->A_BUTTON  = !!((ret & (1 << RETRO_DEVICE_ID_JOYPAD_B)));
+       Keys->B_BUTTON  = !!((ret & (1 << RETRO_DEVICE_ID_JOYPAD_Y)));
+diff --git a/custom/mupen64plus-core/plugin/plugin.h b/custom/mupen64plus-core/plugin/plugin.h
+index 306c8c8..16cf2c6 100644
+--- a/custom/mupen64plus-core/plugin/plugin.h
++++ b/custom/mupen64plus-core/plugin/plugin.h
+@@ -136,5 +136,11 @@ typedef struct _rsp_plugin_functions
+ 
+ extern rsp_plugin_functions rsp;
+ 
++/* lists drawn on their own thread; with GraphicsThread 0 these do nothing */
++void gfx_thread_offer(int yes);	/* the next list may go to the thread */
++unsigned int gfx_thread_ticks(void);	/* time until its DP_INT, or 0: the thread has no list */
++int gfx_thread_finish(void);	/* at DP_INT. -1: not from a list, 0: list without full sync, 1: with, 2: it goes on */
++void gfx_thread_settle(void);	/* before states are saved or loaded, and before resets */
++
+ #endif
+ 
+diff --git a/mupen64plus-core/src/device/r4300/interrupt.c b/mupen64plus-core/src/device/r4300/interrupt.c
+index 9c81a18..ad22176 100644
+--- a/mupen64plus-core/src/device/r4300/interrupt.c
++++ b/mupen64plus-core/src/device/r4300/interrupt.c
+@@ -45,6 +45,7 @@
+ #include "device/rcp/vi/vi_controller.h"
+ #include "main/main.h"
+ #include "main/savestates.h"
++#include "plugin/plugin.h"
+ 
+ 
+ /***************************************************************************
+@@ -436,6 +437,7 @@ void nmi_int_handler(void* opaque)
+     struct r4300_core* r4300 = &dev->r4300;
+     uint32_t* cp0_regs = r4300_cp0_regs(&r4300->cp0);
+ 
++    gfx_thread_settle();
+     reset_pif(&dev->pif, 1);
+ 
+     // setup r4300 Status flags: reset TS and SR, set BEV, ERL, and SR
+@@ -491,6 +493,7 @@ void reset_hard_handler(void* opaque)
+ #endif
+ #endif
+ 
++    gfx_thread_settle();
+     poweron_device(dev);
+ 
+     pif_bootrom_hle_execute(r4300);
+@@ -552,6 +555,7 @@ void gen_interrupt(struct r4300_core* r4300)
+     {
+         if (savestates_get_job() == savestates_job_load)
+         {
++            gfx_thread_settle();
+             savestates_load();
+             return;
+         }
+@@ -667,6 +671,7 @@ void gen_interrupt(struct r4300_core* r4300)
+     {
+         if (savestates_get_job() == savestates_job_save)
+         {
++            gfx_thread_settle();
+             savestates_save();
+             return;
+         }
+diff --git a/mupen64plus-core/src/device/r4300/new_dynarec/arm64/linkage_arm64.S b/mupen64plus-core/src/device/r4300/new_dynarec/arm64/linkage_arm64.S
+index c4e340d..6844900 100644
+--- a/mupen64plus-core/src/device/r4300/new_dynarec/arm64/linkage_arm64.S
++++ b/mupen64plus-core/src/device/r4300/new_dynarec/arm64/linkage_arm64.S
+@@ -169,7 +169,7 @@ GLOBAL_FUNCTION(jump_vaddr):
+ GLOBAL_FUNCTION(verify_code):
+     /* x0 = head */
+     mov    x21, x30 /* Save link register */
+-    bl     verify_dirty
++    bl     verify_dirty_stub
+     tst    x0, x0
+     b.ne   .D1
+     mov    x30, x21 /* Restore link register */
+diff --git a/mupen64plus-core/src/device/r4300/new_dynarec/new_dynarec.c b/mupen64plus-core/src/device/r4300/new_dynarec/new_dynarec.c
+index 1e8f261..890b765 100644
+--- a/mupen64plus-core/src/device/r4300/new_dynarec/new_dynarec.c
++++ b/mupen64plus-core/src/device/r4300/new_dynarec/new_dynarec.c
+@@ -2404,6 +2404,58 @@ static void tlb_speed_hacks()
+ }
+ 
+ /**** Linker ****/
++static u_int code_gen[2048]; // one per 4K page of RDRAM
++#define CHECKED_SIZE 4096
++static struct { const void *copy; const void *source; u_int length,gen1,gen2; } checked[CHECKED_SIZE];
++
++// Page numbers here are addresses >>12, RAM pages 0x80000-0x807FF. 0 if not mapped
++static u_int ram_page(u_int vpage)
++{
++  return (vpage<0x80000||vpage>=0xC0000)?g_dev.r4300.cp0.tlb.LUT_r[vpage]>>12:vpage;
++}
++
++// A mapped page without write access needs no trap of its own
++static int writes_trapped(u_int vpage,u_int ppage)
++{
++  const char *inv=g_dev.r4300.cached_interp.invalid_code;
++  return !inv[ppage]&&(!inv[vpage]||(vpage!=ppage&&!g_dev.r4300.cp0.tlb.LUT_w[vpage]));
++}
++
++// Call before (re)protecting a page: writes to it may have gone unnoticed until now
++static void code_gen_protect(u_int vpage)
++{
++  u_int ppage=ram_page(vpage);
++  if(ppage>=0x80000&&ppage<0x80800&&!writes_trapped(vpage,ppage)) code_gen[ppage-0x80000]++;
++}
++
++// Same as memcmp()!=0, but remembers blocks that matched
++static int code_changed(const struct ll_entry *head, const void *source)
++{
++  uintptr_t offset=(uintptr_t)source-(uintptr_t)g_dev.rdram.dram;
++  u_int vaddr=head->start;
++  // Only cached RDRAM and TLB mapped addresses: writes to those are trapped
++  if((vaddr>=0xA0000000&&vaddr<0xC0000000)||head->length==0||offset>=0x800000||offset+head->length>0x800000)
++    return memcmp(source,head->copy,head->length);
++  u_int p1=offset>>12,p2=(offset+head->length-1)>>12;
++  u_int v1=vaddr>>12,v2=(vaddr+head->length-1)>>12;
++  if(p2>p1+1) return memcmp(source,head->copy,head->length);
++  u_int n=((uintptr_t)head->copy>>4)&(CHECKED_SIZE-1);
++  if(checked[n].copy==head->copy&&checked[n].source==source&&checked[n].length==head->length
++     &&checked[n].gen1==code_gen[p1]&&checked[n].gen2==code_gen[p2]
++     &&writes_trapped(v1,p1+0x80000)&&writes_trapped(v2,p2+0x80000)) {
++#ifdef CHECK_THE_SKIPS
++    static u_int hits,wrong; hits++;
++    if(memcmp(source,head->copy,head->length)) wrong++;
++    if(hits%50000==0||(wrong&&wrong<20)) fprintf(stderr,"SKIPS %u wrong %u\n",hits,wrong);
++#endif
++    return 0;
++  }
++  if(memcmp(source,head->copy,head->length)) return 1;
++  checked[n].copy=head->copy; checked[n].source=source; checked[n].length=head->length;
++  checked[n].gen1=code_gen[p1]; checked[n].gen2=code_gen[p2];
++  return 0;
++}
++
+ u_int verify_dirty(struct ll_entry * head)
+ {
+   void *source = NULL;
+@@ -2430,7 +2482,7 @@ u_int verify_dirty(struct ll_entry * head)
+   else
+     assert(0);
+ 
+-  if(memcmp(source,head->copy,head->length))
++  if(code_changed(head,source))
+     return head->vaddr;
+   else
+     return 0;
+@@ -2566,6 +2618,50 @@ static struct ll_entry *get_clean(struct r4300_core* r4300,u_int vaddr,u_int fla
+   return NULL;
+ }
+ 
++static void protect_page(struct r4300_core* r4300,u_int vaddr,u_int page,u_int vpage)
++{
++  r4300->cached_interp.invalid_code[vaddr>>12]=0;
++  r4300->new_dynarec_hot_state.memory_map[vaddr>>12]|=WRITE_PROTECT;
++  if(vpage<2048) {
++    if(r4300->cp0.tlb.LUT_r[vaddr>>12]) {
++      r4300->cached_interp.invalid_code[r4300->cp0.tlb.LUT_r[vaddr>>12]>>12]=0;
++      r4300->new_dynarec_hot_state.memory_map[r4300->cp0.tlb.LUT_r[vaddr>>12]>>12]|=WRITE_PROTECT;
++    }
++    restore_candidate[vpage>>3]|=1<<(vpage&7);
++  }
++  else restore_candidate[page>>3]|=1<<(page&7);
++}
++
++#ifndef PASSES
++#define PASSES 8
++#endif
++
++// Called by the check at the start of a block that may have changed. A block that keeps passing gets its page
++// protected, so that the next checks are quick. Not at once: a page that holds both code and busy data would flip all the time.
++u_int verify_dirty_stub(struct ll_entry * head)
++{
++  static unsigned char passes[2048];
++  struct r4300_core* r4300 = &g_dev.r4300;
++  u_int vaddr=head->vaddr;
++  if(vaddr>=0xA0000000&&vaddr<0xC0000000) return verify_dirty(head);
++  if(writes_trapped(vaddr>>12,ram_page(vaddr>>12))) return verify_dirty(head);
++  if(++passes[(vaddr>>12)&2047]<PASSES) return verify_dirty(head);
++  passes[(vaddr>>12)&2047]=0;
++  code_gen_protect(vaddr>>12);
++  u_int changed=verify_dirty(head);
++  if(!changed) {
++    u_int page=(vaddr^0x80000000)>>12,vpage=page; // As in get_dirty
++    if(page>262143&&r4300->cp0.tlb.LUT_r[vaddr>>12]) {
++      page=(r4300->cp0.tlb.LUT_r[vaddr>>12]^0x80000000)>>12;
++      vpage&=2047;
++    }
++    if(page>2048) page=2048+(page&2047);
++    if(vpage>2048) vpage=2048+(vpage&2047);
++    protect_page(r4300,vaddr,page,vpage);
++  }
++  return changed;
++}
++
+ static struct ll_entry *get_dirty(struct r4300_core* r4300,u_int vaddr,u_int flags)
+ {
+   u_int page=(vaddr^0x80000000)>>12;
+@@ -2580,17 +2676,9 @@ static struct ll_entry *get_dirty(struct r4300_core* r4300,u_int vaddr,u_int fla
+     if(head->vaddr==vaddr&&(head->reg32&flags)==0) {
+       // Don't restore blocks which are about to expire from the cache
+       if((((uintptr_t)head->addr-(uintptr_t)out)<<(32-TARGET_SIZE_2))>0x60000000+(MAX_OUTPUT_BLOCK_SIZE<<(32-TARGET_SIZE_2))) {
++        code_gen_protect(vaddr>>12);
+         if(verify_dirty(head)==0) {
+-          r4300->cached_interp.invalid_code[vaddr>>12]=0;
+-          r4300->new_dynarec_hot_state.memory_map[vaddr>>12]|=WRITE_PROTECT;
+-          if(vpage<2048) {
+-            if(r4300->cp0.tlb.LUT_r[vaddr>>12]) {
+-              r4300->cached_interp.invalid_code[r4300->cp0.tlb.LUT_r[vaddr>>12]>>12]=0;
+-              r4300->new_dynarec_hot_state.memory_map[r4300->cp0.tlb.LUT_r[vaddr>>12]>>12]|=WRITE_PROTECT;
+-            }
+-            restore_candidate[vpage>>3]|=1<<(vpage&7);
+-          }
+-          else restore_candidate[page>>3]|=1<<(page&7);
++          protect_page(r4300,vaddr,page,vpage);
+           return head;
+         }
+       }
+@@ -2962,6 +3050,7 @@ void invalidate_block(u_int block)
+ static void invalidate_all_pages(void)
+ {
+   u_int page;
++  for(page=0;page<2048;page++) code_gen[page]++;
+   for(page=0;page<4096;page++)
+     invalidate_page(page);
+   for(page=0;page<1048576;page++)
+@@ -8839,6 +8928,7 @@ void new_dynarec_cleanup(void)
+   for(n=0;n<4096;n++) ll_clear(jump_out+n);
+   for(n=0;n<4096;n++) ll_clear(jump_dirty+n);
+   assert(copy_size==0);
++  memset(checked,0,sizeof(checked));
+ #if !defined(RECOMP_DBG)
+   #if defined(WIN32)
+     VirtualFree(base_addr, 0, MEM_RELEASE);
+@@ -11920,6 +12010,7 @@ int new_recompile_block(int addr)
+ 
+   // Trap writes to any of the pages we compiled
+   for(i=start>>12;i<=(int)((start+slen*4-4)>>12);i++) {
++    code_gen_protect(i);
+     g_dev.r4300.cached_interp.invalid_code[i]=0;
+     g_dev.r4300.new_dynarec_hot_state.memory_map[i]|=WRITE_PROTECT;
+     if((signed int)start>=(signed int)0xC0000000) {
+diff --git a/mupen64plus-core/src/device/rcp/rdp/rdp_core.c b/mupen64plus-core/src/device/rcp/rdp/rdp_core.c
+index 3063aa1..2879725 100644
+--- a/mupen64plus-core/src/device/rcp/rdp/rdp_core.c
++++ b/mupen64plus-core/src/device/rcp/rdp/rdp_core.c
+@@ -21,6 +21,8 @@
+ 
+ #include "rdp_core.h"
+ 
++#include "device/r4300/r4300_core.h"
++
+ #include <string.h>
+ 
+ #include "device/memory/memory.h"
+@@ -149,6 +151,22 @@ void rdp_interrupt_event(void* opaque)
+ {
+     struct rdp_core* dp = (struct rdp_core*)opaque;
+ 
++    switch (gfx_thread_finish())
++    {
++    case 0:	/* the picture goes on in the next list */
++        return;
++    case 1:
++        if (dp->dpc_regs[DPC_STATUS_REG] & DPC_STATUS_FREEZE)
++        {
++            dp->do_on_unfreeze |= DELAY_DP_INT;
++            return;
++        }
++        break;
++    case 2:
++        cp0_update_count(dp->mi->r4300);
++        add_interrupt_event(&dp->mi->r4300->cp0, DP_INT, 1000);
++        return;
++    }
+     raise_rcp_interrupt(dp->mi, MI_INTR_DP);
+ }
+ 
+diff --git a/mupen64plus-core/src/device/rcp/rsp/rsp_core.c b/mupen64plus-core/src/device/rcp/rsp/rsp_core.c
+index 99767bc..143c6ba 100644
+--- a/mupen64plus-core/src/device/rcp/rsp/rsp_core.c
++++ b/mupen64plus-core/src/device/rcp/rsp/rsp_core.c
+@@ -338,14 +338,21 @@ void do_SP_Task(struct rsp_core* sp)
+ #if defined(PROFILE)
+         timed_section_start(TIMED_SECTION_GFX);
+ #endif
++        gfx_thread_offer(1);
+         rsp.doRspCycles(0xffffffff);
++        gfx_thread_offer(0);
+ #if defined(PROFILE)
+         timed_section_end(TIMED_SECTION_GFX);
+ #endif
+         sp->regs2[SP_PC_REG] |= save_pc;
+         new_frame();
+ 
+-        if (sp->mi->regs[MI_INTR_REG] & MI_INTR_DP)
++        if (gfx_thread_ticks() != 0)
++        {
++            cp0_update_count(sp->mi->r4300);
++            add_interrupt_event(&sp->mi->r4300->cp0, DP_INT, gfx_thread_ticks());
++        }
++        else if (sp->mi->regs[MI_INTR_REG] & MI_INTR_DP)
+         {
+             sp->mi->regs[MI_INTR_REG] &= ~MI_INTR_DP;
+             if (sp->dp->dpc_regs[DPC_STATUS_REG] & DPC_STATUS_FREEZE) {
+@@ -357,7 +364,8 @@ void do_SP_Task(struct rsp_core* sp)
+         }
+         sp_delay_time = 1000;
+ 
+-        protect_framebuffers(&sp->dp->fb);
++        if (gfx_thread_ticks() == 0)
++            protect_framebuffers(&sp->dp->fb);
+     }
+     else if (sp->mem[0xfc0/4] == 2)
+     {
+diff --git a/mupen64plus-core/src/main/main.c b/mupen64plus-core/src/main/main.c
+index 620f4ce..cac3f43 100644
+--- a/mupen64plus-core/src/main/main.c
++++ b/mupen64plus-core/src/main/main.c
+@@ -826,6 +826,8 @@ void new_vi(void)
+     main_check_inputs();
+ 
+     netplay_check_sync(&g_dev.r4300.cp0);
++    if (current_rdp_type == RDP_PLUGIN_GLIDEN64 && EnableThreadedRenderer)
++        gln64_thr_gl_end_of_step();
+     retro_return();
+ }
+ 
+diff --git a/mupen64plus-core/src/main/savestates.c b/mupen64plus-core/src/main/savestates.c
+index ef31870..71cfe78 100644
+--- a/mupen64plus-core/src/main/savestates.c
++++ b/mupen64plus-core/src/main/savestates.c
+@@ -62,7 +62,7 @@ enum { GB_CART_FINGERPRINT_OFFSET = 0x134 };
+ enum { DD_DISK_ID_OFFSET = 0x43670 };
+ 
+ static const char* savestate_magic = "M64+SAVE";
+-static const int savestate_latest_version = 0x00010900;  /* 1.9 */
++static const int savestate_latest_version = 0x00010A00;  /* 1.10 */
+ static const unsigned char pj64_magic[4] = { 0xC8, 0xA6, 0xD8, 0x23 };
+ 
+ static savestates_job job = savestates_job_nothing;
+@@ -206,6 +206,19 @@ static void savestates_clear_job(void)
+ #define PUTDATA(buff, type, value) \
+     do { type x = value; PUTARRAY(&x, buff, type, 1); } while(0)
+ 
++static int savestates_queue_has_terminator(const char* queue, size_t size)
++{
++    static const char terminator[4] = { -1, -1, -1, -1 };
++
++    for (size_t offset = 0; offset + sizeof(terminator) <= size; offset += 8)
++    {
++        if (memcmp(queue + offset, terminator, sizeof(terminator)) == 0)
++            return 1;
++    }
++
++    return 0;
++}
++
+ #ifndef __LIBRETRO__
+ int savestates_load_m64p(struct device* dev, char *filepath)
+ #else
+@@ -270,6 +283,7 @@ int savestates_load_m64p(struct device* dev, const void *data)
+     if(strncmp((char *)curr, savestate_magic, 8)!=0)
+     {
+         main_message(M64MSG_STATUS, OSD_BOTTOM_LEFT, "Savestate is not a valid Mupen64plus savestate.");
++        pthread_mutex_unlock(&savestates_lock);
+         return 0;
+     }
+ #endif
+@@ -398,6 +412,13 @@ int savestates_load_m64p(struct device* dev, const void *data)
+     pthread_mutex_unlock(&savestates_lock);
+ #endif
+ 
++    if (!savestates_queue_has_terminator(queue, sizeof(queue)))
++    {
++        main_message(M64MSG_STATUS, OSD_BOTTOM_LEFT, "Invalid event queue in savestate");
++        free(savestateData);
++        return 0;
++    }
++
+     // Parse savestate
+     dev->rdram.regs[0][RDRAM_CONFIG_REG]       = GETDATA(curr, uint32_t);
+     dev->rdram.regs[0][RDRAM_DEVICE_ID_REG]    = GETDATA(curr, uint32_t);
+@@ -709,7 +730,7 @@ int savestates_load_m64p(struct device* dev, const void *data)
+         /* extra pif channels state */
+         for (i = 0; i < PIF_CHANNELS_COUNT; ++i) {
+             int offset = GETDATA(curr, int8_t);
+-            if (offset >= 0) {
++            if (offset >= 0 && offset < PIF_RAM_SIZE) {
+                 setup_pif_channel(&dev->pif.channels[i], dev->pif.ram + offset);
+             }
+             else {
+@@ -854,7 +875,7 @@ int savestates_load_m64p(struct device* dev, const void *data)
+         /* extra pif channels state */
+         for (i = 0; i < PIF_CHANNELS_COUNT; ++i) {
+             int offset = GETDATA(curr, int8_t);
+-            if (offset >= 0) {
++            if (offset >= 0 && offset < PIF_RAM_SIZE) {
+                 setup_pif_channel(&dev->pif.channels[i], dev->pif.ram + offset);
+             }
+             else {
+@@ -972,6 +993,13 @@ int savestates_load_m64p(struct device* dev, const void *data)
+             *r4300_cp0_latch(&dev->r4300.cp0) = GETDATA(curr, uint64_t);
+             *r4300_cp2_latch(&dev->r4300.cp2) = GETDATA(curr, uint64_t);
+         }
++
++        if (version >= 0x00010A00)
++        {
++            /* addresses of the two queued AI DMAs (older states keep the best effort above) */
++            dev->ai.fifo[0].address = GETDATA(curr, uint32_t);
++            dev->ai.fifo[1].address = GETDATA(curr, uint32_t);
++        }
+     }
+     else
+     {
+@@ -2045,6 +2073,10 @@ int savestates_save_m64p(const struct device* dev, void *data)
+     PUTDATA(curr, uint64_t, *r4300_cp0_latch((struct cp0*)&dev->r4300.cp0));
+     PUTDATA(curr, uint64_t, *r4300_cp2_latch((struct cp2*)&dev->r4300.cp2));
+ 
++    /* addresses of the two queued AI DMAs (since 1.10) */
++    PUTDATA(curr, uint32_t, dev->ai.fifo[0].address);
++    PUTDATA(curr, uint32_t, dev->ai.fifo[1].address);
++
+     init_work(&save->work, savestates_save_m64p_work);
+     queue_work(&save->work);
+ 
+diff --git a/mupen64plus-core/src/plugin/plugin.c b/mupen64plus-core/src/plugin/plugin.c
+index e0246bb..6e66a6e 100644
+--- a/mupen64plus-core/src/plugin/plugin.c
++++ b/mupen64plus-core/src/plugin/plugin.c
+@@ -28,7 +28,12 @@
+ #include "api/m64p_common.h"
+ #include "api/m64p_plugin.h"
+ #include "api/m64p_types.h"
++#include <pthread.h>
++#define M64P_CORE_PROTOTYPES 1
++#include "api/m64p_config.h"
++#include "device/device.h"
+ #include "device/memory/memory.h"
++#include "device/r4300/interrupt.h"
+ #include "device/rcp/ai/ai_controller.h"
+ #include "device/rcp/mi/mi_controller.h"
+ #include "device/rcp/rdp/rdp_core.h"
+@@ -207,10 +212,238 @@ static void backcompat_setRenderCallbackIntercept(void (*callback)(int))
+     l_mainRenderCallback = callback;
+ }
+ 
+-m64p_error plugin_start_gfx(void)
++/* ---- lists drawn on their own thread ---- */
++#define SP_ENDED (SP_STATUS_TASKDONE | SP_STATUS_BROKE | SP_STATUS_HALT)
++#define SP_SIGNALS 0x7f80
++static gfx_plugin_functions l_gfx;	/* the plugin itself; gfx has the wrappers */
++static struct { unsigned int mi, sp, dpc[DPC_REGS_COUNT], vi[VI_REGS_COUNT]; } l_regs;	/* what the plugin sees */
++static uint32_t l_spmem[SP_MEM_SIZE / 4];
++static pthread_t l_thread;
++static pthread_mutex_t l_mutex = PTHREAD_MUTEX_INITIALIZER;
++static pthread_cond_t l_cond = PTHREAD_COND_INITIALIZER;
++static int l_run, l_quit;	/* under the mutex */
++/* the rest is only for the emulator's thread */
++static unsigned int l_ticks, l_origin, l_sp_before;
++static int l_started, l_offered;
++static int l_active;	/* the thread may be at work */
++static int l_unresolved;	/* the game was not told yet that the list is done */
++static int l_full_sync, l_endless;	/* about the last list */
++
++static void regs_in(void)
++{
++    l_regs.mi = g_dev.mi.regs[MI_INTR_REG];
++    l_regs.sp = l_sp_before = g_dev.sp.regs[SP_STATUS_REG];
++    memcpy(l_regs.dpc, g_dev.dp.dpc_regs, sizeof(l_regs.dpc));
++    memcpy(l_regs.vi, g_dev.vi.regs, sizeof(l_regs.vi));
++}
++
++static void regs_out(void)
++{
++    g_dev.mi.regs[MI_INTR_REG] = l_regs.mi;
++    g_dev.sp.regs[SP_STATUS_REG] = l_regs.sp;
++    memcpy(g_dev.dp.dpc_regs, l_regs.dpc, sizeof(l_regs.dpc));
++}
++
++static void list_in(void)
++{
++    regs_in();
++    l_regs.mi &= ~MI_INTR_DP;
++    l_regs.sp |= SP_ENDED;
++}
++
++/* how did it end; and the signals it gave */
++static void list_out(void)
++{
++    const unsigned int changed = (l_regs.sp ^ l_sp_before) & SP_SIGNALS;
++    g_dev.sp.regs[SP_STATUS_REG] = (g_dev.sp.regs[SP_STATUS_REG] & ~changed) | (l_regs.sp & changed);
++    l_full_sync = (l_regs.mi & MI_INTR_DP) != 0;
++    l_endless = (l_regs.sp & SP_STATUS_HALT) == 0;
++}
++
++static void* gfx_thread_main(void* arg)
++{
++    (void)arg;
++    pthread_mutex_lock(&l_mutex);
++    for (;;)
++    {
++        while (!l_run && !l_quit)
++            pthread_cond_wait(&l_cond, &l_mutex);
++        if (!l_run)
++            break;
++        pthread_mutex_unlock(&l_mutex);
++        l_gfx.processDList();
++        pthread_mutex_lock(&l_mutex);
++        l_run = 0;
++        pthread_cond_broadcast(&l_cond);
++    }
++    pthread_mutex_unlock(&l_mutex);
++    return NULL;
++}
++
++static void gfx_thread_join(void)
++{
++    if (!l_active)
++        return;
++    pthread_mutex_lock(&l_mutex);
++    while (l_run)
++        pthread_cond_wait(&l_cond, &l_mutex);
++    pthread_mutex_unlock(&l_mutex);
++    l_active = 0;
++    list_out();
++}
++
++void gfx_thread_offer(int yes) { l_offered = yes; }
++unsigned int gfx_thread_ticks(void) { return l_active ? l_ticks : 0; }
++
++int gfx_thread_finish(void)
+ {
+-    printf("plugin_start_gfx\n");
++    gfx_thread_join();
++    if (!l_unresolved)
++        return -1;
++    if (l_endless)
++    {
++        if (l_ticks != 0)
++        {
++            DebugMessage(M64MSG_WARNING, "This game has graphics lists that don't end by themselves. GraphicsThread is off for it.");
++            l_ticks = 0;
++        }
++        list_in();
++        l_gfx.processDList();
++        list_out();
++        if (l_endless)
++            return 2;
++    }
++    l_unresolved = 0;
++    protect_framebuffers(&g_dev.dp.fb);
++    return l_full_sync;
++}
+ 
++void gfx_thread_settle(void)
++{
++    struct cp0* const cp0 = &g_dev.r4300.cp0;
++
++    if (!l_unresolved)
++        return;
++    gfx_thread_join();
++    if (!l_full_sync || l_endless)
++    {
++        /* only this thread knows that this event means nothing */
++        remove_event(&cp0->q, DP_INT);
++        *r4300_cp0_next_interrupt(cp0) = (cp0->q.first != NULL) ? cp0->q.first->data.count : 0;
++        *r4300_cp0_cycle_count(cp0) = (cp0->q.first != NULL) ? r4300_cp0_regs(cp0)[CP0_COUNT_REG] - cp0->q.first->data.count : 0;
++    }
++    l_unresolved = 0;
++    protect_framebuffers(&g_dev.dp.fb);
++}
++
++#define WRAPPED(call) do { gfx_thread_join(); regs_in(); call; regs_out(); } while (0)
++static void CALL w_processDList(void)
++{
++    if ((l_ticks != 0 || l_unresolved) && get_event(&g_dev.r4300.cp0.q, DP_INT))
++    {
++        /* the game doesn't wait for the end of the last list */
++        remove_event(&g_dev.r4300.cp0.q, DP_INT);
++        if (gfx_thread_finish() % 2 != 0)
++            signal_rcp_interrupt(&g_dev.mi, MI_INTR_DP);
++        l_unresolved = 0;
++    }
++    gfx_thread_join();
++    memcpy(l_spmem, g_dev.sp.mem, sizeof(l_spmem));
++    if (l_ticks != 0 && l_offered && !l_started)
++        l_started = pthread_create(&l_thread, NULL, gfx_thread_main, NULL) == 0;
++    if (l_ticks == 0 || !l_offered || !l_started)
++    {
++        WRAPPED(l_gfx.processDList());
++        return;
++    }
++    list_in();
++    l_active = l_unresolved = 1;
++    pthread_mutex_lock(&l_mutex);
++    l_run = 1;
++    pthread_cond_broadcast(&l_cond);
++    pthread_mutex_unlock(&l_mutex);
++}
++static void CALL w_processRDPList(void)
++{
++    gfx_thread_join();
++    memcpy(l_spmem, g_dev.sp.mem, sizeof(l_spmem));
++    WRAPPED(l_gfx.processRDPList());
++}
++static void CALL w_showCFB(void) { WRAPPED(l_gfx.showCFB()); }
++static void CALL w_viStatusChanged(void) { WRAPPED(l_gfx.viStatusChanged()); }
++static void CALL w_viWidthChanged(void) { WRAPPED(l_gfx.viWidthChanged()); }
++static void CALL w_moveScreen(int x, int y) { WRAPPED(l_gfx.moveScreen(x, y)); }
++static void CALL w_changeWindow(void) { WRAPPED(l_gfx.changeWindow()); }
++static void CALL w_resizeVideoOutput(int w, int h) { WRAPPED(l_gfx.resizeVideoOutput(w, h)); }
++static void CALL w_fBRead(unsigned int a) { WRAPPED(l_gfx.fBRead(a)); }
++static void CALL w_fBWrite(unsigned int a, unsigned int n) { WRAPPED(l_gfx.fBWrite(a, n)); }
++static void CALL w_fBGetFrameBufferInfo(void* p) { WRAPPED(l_gfx.fBGetFrameBufferInfo(p)); }
++static void CALL w_updateScreen(void)
++{
++    const unsigned int origin = g_dev.vi.regs[VI_ORIGIN_REG];
++    /* Nothing new to show, and drawing goes on: don't wait for it. */
++    if (l_active && origin == l_origin)
++        return;
++    l_origin = origin;
++    WRAPPED(l_gfx.updateScreen());
++}
++static int CALL w_romOpen(void)
++{
++    regs_in();
++    l_origin = ~0u;
++    return l_gfx.romOpen();
++}
++static void CALL w_romClosed(void)
++{
++    gfx_thread_join();
++    if (l_started)
++    {
++        pthread_mutex_lock(&l_mutex);
++        l_quit = 1;
++        pthread_cond_broadcast(&l_cond);
++        pthread_mutex_unlock(&l_mutex);
++        pthread_join(l_thread, NULL);
++        l_started = l_quit = 0;
++    }
++    l_unresolved = 0;
++    l_gfx.romClosed();
++}
++
++static void gfx_thread_setup(void)
++{
++    if (gfx.processDList == w_processDList)
++        gfx = l_gfx;	/* the last game had it */
++    l_ticks = 0;
++    if (GraphicsThread == 0 || !EnableThreadedRenderer || current_rdp_type != RDP_PLUGIN_GLIDEN64)
++        return;
++    l_ticks = (GraphicsThread > 100000 ? 100000 : GraphicsThread) * 46.875;	/* the N64's counter: 46.875 MHz */
++    l_active = l_unresolved = l_full_sync = l_endless = l_offered = 0;
++
++    gfx_info.DMEM = (unsigned char*)l_spmem;
++    gfx_info.IMEM = (unsigned char*)l_spmem + 0x1000;
++    gfx_info.MI_INTR_REG = &l_regs.mi;
++    gfx_info.SP_STATUS_REG = &l_regs.sp;
++#define DPC(r) gfx_info.r = &l_regs.dpc[r];
++    DPC(DPC_START_REG) DPC(DPC_END_REG) DPC(DPC_CURRENT_REG) DPC(DPC_STATUS_REG)
++    DPC(DPC_CLOCK_REG) DPC(DPC_BUFBUSY_REG) DPC(DPC_PIPEBUSY_REG) DPC(DPC_TMEM_REG)
++#undef DPC
++#define VI(field) gfx_info.field = l_regs.vi + (gfx_info.field - (unsigned int*)g_dev.vi.regs);
++    VI(VI_STATUS_REG) VI(VI_ORIGIN_REG) VI(VI_WIDTH_REG) VI(VI_INTR_REG) VI(VI_V_CURRENT_LINE_REG) VI(VI_TIMING_REG) VI(VI_V_SYNC_REG)
++    VI(VI_H_SYNC_REG) VI(VI_LEAP_REG) VI(VI_H_START_REG) VI(VI_V_START_REG) VI(VI_V_BURST_REG) VI(VI_X_SCALE_REG) VI(VI_Y_SCALE_REG)
++#undef VI
++    regs_in();
++
++    l_gfx = gfx;
++    gfx.processDList = w_processDList; gfx.processRDPList = w_processRDPList; gfx.showCFB = w_showCFB;
++    gfx.viStatusChanged = w_viStatusChanged; gfx.viWidthChanged = w_viWidthChanged; gfx.moveScreen = w_moveScreen;
++    gfx.changeWindow = w_changeWindow; gfx.resizeVideoOutput = w_resizeVideoOutput; gfx.updateScreen = w_updateScreen;
++    gfx.fBRead = w_fBRead; gfx.fBWrite = w_fBWrite; gfx.fBGetFrameBufferInfo = w_fBGetFrameBufferInfo;
++    gfx.romOpen = w_romOpen; gfx.romClosed = w_romClosed;
++    DebugMessage(M64MSG_INFO, "Drawing on its own thread, for the game %u microseconds long.", GraphicsThread);
++}
++
++m64p_error plugin_start_gfx(void)
++{
+     uint8_t media = g_rom_size == 0 ? 0 : *((uint8_t*)mem_base_u32(g_mem_base, MM_CART_ROM) + (0x3b ^ S8));
+ 
+     /* Here we feed 64DD IPL ROM header to GFX plugin if 64DD is present.
+@@ -262,7 +495,9 @@ m64p_error plugin_start_gfx(void)
+     gfx_info.SP_STATUS_REG = &g_dev.sp.regs[SP_STATUS_REG];
+     gfx_info.RDRAM_SIZE = (unsigned int*) &g_dev.rdram.dram_size;
+ 
+-    /* call the audio plugin */
++    gfx_thread_setup();
++
++    /* call the video plugin */
+     if (!gfx.initiateGFX(gfx_info))
+         return M64ERR_PLUGIN_FAIL;
+ 

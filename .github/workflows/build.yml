@@ -120,7 +120,7 @@ jobs:
       - name: Check that everything is in it, and no key
         run: |
           root=/work/out/rootfs
-          for part in frontend/bin/rg-front n64/bin/mupen64plus-video-GLideN64.so bluetooth/bin/rg-bt; do test -s "$root/opt/$part"; done
+          for part in frontend/bin/rg-front frontend/cores/n64_gliden64.so n64/bin/mupen64plus-video-GLideN64.so bluetooth/bin/rg-bt; do test -s "$root/opt/$part"; done
           test ! -e "$root/root/.ssh"
           mdir -b -i /work/out/boot.vfat ::/ | tee /tmp/boot-files
           grep -q Image /tmp/boot-files

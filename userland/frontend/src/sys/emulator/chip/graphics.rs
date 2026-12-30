@@ -12,6 +12,8 @@ use crate::sys::library::{function, open};
 use crate::sys::screen::ChipBuffer;
 
 type Pointer = *mut c_void;
+/// Finds one of OpenGL's functions.
+pub(super) type LookUp = extern "C" fn(*const c_char) -> Pointer;
 
 const WIDTH: u32 = 720;
 const HEIGHT: u32 = 480;
@@ -74,15 +76,12 @@ functions!(Egl {
         extern "C" fn(Pointer, Pointer, Pointer, *const c_int) -> Pointer;
     make_current: c"eglMakeCurrent", extern "C" fn(Pointer, Pointer, Pointer, Pointer) -> c_uint;
     swap: c"eglSwapBuffers", extern "C" fn(Pointer, Pointer) -> c_uint;
-    look_up: c"eglGetProcAddress", extern "C" fn(*const c_char) -> Pointer;
+    look_up: c"eglGetProcAddress", LookUp;
 });
 
 /// A picture that the chip has finished.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) struct Finished(Pointer);
-
-// SAFETY: only a name for a buffer here. What is done with it goes through [`Graphics`].
-unsafe impl Send for Finished {}
 
 /// The chip, set up to draw pictures for the screen.
 pub(super) struct Graphics {
@@ -93,10 +92,6 @@ pub(super) struct Graphics {
     context: Pointer,
     window: Pointer,
 }
-
-// SAFETY: GBM and EGL may be used from any thread. Only the context belongs to the thread that called `start`, and
-// `video` lets no other thread finish a picture.
-unsafe impl Send for Graphics {}
 
 fn some(what: &'static str, pointer: Pointer) -> Result<Pointer, &'static str> {
     if pointer.is_null() {
@@ -156,9 +151,9 @@ impl Graphics {
         })
     }
 
-    /// The address of one of OpenGL's functions.
-    pub(super) fn look_up(&self, name: *const c_char) -> Pointer {
-        (self.egl.look_up)(name)
+    /// What finds OpenGL's functions.
+    pub(super) const fn look_up(&self) -> LookUp {
+        self.egl.look_up
     }
 
     /// Finishes the picture that is being drawn. It has to be given back.

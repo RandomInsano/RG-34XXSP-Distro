@@ -21,11 +21,8 @@ if [ "$games" = handheld ]; then
 		for f in "$old"/*; do [ ! -f "$f" ] || [ -e "/games/saves/n64/${f##*/}" ] || cp -p "$f" /games/saves/n64/ || exit 1; done
 		mv "$old" "$old.moved"
 	fi
-	# Each game has a folder there, the same as with the menus. They find it, and copy its saves from when games shared one.
+	# The menus read these when they start a game for the first time, and then keep saves of their own beside them.
 	saves=/games/saves/n64
-	if [ -x /opt/frontend/frontend ]; then
-		saves=$(/opt/frontend/frontend prepare-n64 "$rom") && [ -d "$saves" ] || { echo "The game's saves could not be prepared." >&2; exit 1; }
-	fi
 	set -- --set "Core[SaveSRAMPath]=$saves" --set "Core[SaveStatePath]=$saves" "$@"
 fi
 # GraphicsThread draws on a CPU core of its own, beside the game. To turn it off: --set 'Core[GraphicsThread]=0'

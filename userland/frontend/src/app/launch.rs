@@ -58,7 +58,7 @@ fn command(setup: &Setup, order: &Order, menus: &Menus, file: &Path) -> Command 
     let mut command = Command::new(setup.root.join("frontend"));
     let way = match order.emulator.program {
         Program::Libretro => "play",
-        Program::Nintendo64 => "play-n64",
+        Program::LibretroOnChip => "play-on-chip",
     };
     command.arg(way).args(session.to_arguments());
     command

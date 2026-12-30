@@ -99,3 +99,11 @@ checks what that did. It needs `7zz` or `7z`. Look at new or changed screenshots
 ./test.py /tmp/rg-test
 ci/compare-screens.py /tmp/rg-test/shots approved-screens --approve 01-home
 ```
+
+`test-n64.py` plays a Nintendo 64 game from the finished menus, in the real emulator, and checks its pictures, buttons, saves and
+save states. The game is our own (`../../tests/n64-game.py`). It takes half a minute, on arm64 Linux with a `/dev/dri/card*` and the folders
+that this `build.sh` and `../mupen64plus/build.sh` make:
+
+```sh
+./test-n64.py /out/frontend /out/n64/lib /tmp/rg-n64
+```

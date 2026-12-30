@@ -4,7 +4,6 @@ use std::io::{self, Read};
 use std::os::fd::AsFd;
 use std::os::unix::net::UnixStream;
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
-use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -20,7 +19,6 @@ use crate::key::{Action, Key};
 use crate::levels::Level;
 use crate::setup::Setup;
 use crate::sound::{Sample, Stretcher};
-use crate::sys::nintendo64::{SharedScreen, lock, show_on};
 use crate::sys::screen::{Overlay, Screen};
 use crate::sys::sound::Sound;
 use crate::sys::wireless::Strength;
@@ -38,9 +36,9 @@ pub(super) fn run(
     (sender, messages): (Sender<Message>, &Receiver<Message>),
 ) -> Result<Left, Error> {
     // Before the emulator, which may have things to say: until now, text shows on the screen.
-    let screen = Arc::new(Mutex::new(open_screen()?));
-    show_on(Arc::clone(&screen));
-    let game = Game::start(setup, session, sender.clone())?;
+    let screen = open_screen()?;
+    let card = Some(screen.descriptor());
+    let game = Game::start(setup, session, (sender.clone(), card))?;
     let link = UnixStream::from(io::stdin().as_fd().try_clone_to_owned()?);
     listen(link.try_clone()?, sender.clone());
     let (state, linked) = (setup.bluetooth_state.clone(), sender.clone());
@@ -51,7 +49,7 @@ pub(super) fn run(
     let mut player = Player {
         screen,
         pace: Pace {
-            sound: open_sound(&game),
+            sound: open_sound(),
             stretcher: Stretcher::default(),
             samples: Vec::new(),
             last_step: Instant::now(),
@@ -66,15 +64,11 @@ pub(super) fn run(
     player.show()?;
     let left = player.game.left();
     player.game.finish();
-    lock(&player.screen).wait()?;
+    player.screen.wait()?;
     Ok(left)
 }
 
-/// The sound card has room for one, so a game that plays its own sound gets it.
-fn open_sound(game: &Game) -> Option<Sound> {
-    if game.runs_itself() {
-        return None;
-    }
+fn open_sound() -> Option<Sound> {
     let sound = Sound::open(RATE);
     sound
         .map_err(|error| eprintln!("rg-front: no sound: {error}"))
@@ -83,7 +77,7 @@ fn open_sound(game: &Game) -> Option<Sound> {
 
 struct Player {
     game: Game,
-    screen: SharedScreen,
+    screen: Screen,
     pace: Pace,
     /// To the menus.
     link: UnixStream,
@@ -108,7 +102,7 @@ impl Player {
     fn play(&mut self, messages: &Receiver<Message>) -> io::Result<()> {
         let start = Instant::now();
         while !self.game.is_over() {
-            if self.game.moves() && !self.game.runs_itself() {
+            if self.game.moves() {
                 messages.try_iter().for_each(|message| self.take(message));
             } else {
                 // Sleeps until something happens: a thread of this program has a sender, so it is never the last.
@@ -122,7 +116,7 @@ impl Player {
             self.go_on()?;
             if self.game.is_asleep() {
                 // Dark at once: the last picture may stay for a moment while everything is written.
-                lock(&self.screen).wait()?;
+                self.screen.wait()?;
                 sleep();
                 self.game.wake();
                 self.go_on()?;
@@ -172,7 +166,7 @@ impl Player {
     }
 
     fn show(&mut self) -> io::Result<()> {
-        lock(&self.screen).show(self.game.paint().pixels())
+        self.screen.show(self.game.paint().pixels())
     }
 
     /// Without it the game goes on all the same.
@@ -183,7 +177,7 @@ impl Player {
         }
         self.above.shown = level;
         let picture = level.map(|level| self.game.level_picture(level));
-        if let Err(error) = self.above.put(&mut lock(&self.screen), picture.as_deref()) {
+        if let Err(error) = self.above.put(&mut self.screen, picture.as_deref()) {
             eprintln!("rg-front: the layer above the game: {error}");
             self.above.is_broken = true;
         }
@@ -213,13 +207,14 @@ impl Player {
         if !self.game.moves() {
             return self.show_still();
         }
-        if self.game.runs_itself() {
-            return Ok(());
-        }
         self.game.step();
         // When the screen is still busy with the last picture, this one is left out: waiting would hold up the sound.
-        if lock(&self.screen).is_ready()? {
-            self.show()?;
+        if self.screen.is_ready()? {
+            if self.game.paints_itself() {
+                self.game.show(&mut self.screen)?;
+            } else {
+                self.show()?;
+            }
         }
         self.pace.keep();
         Ok(())
@@ -255,10 +250,11 @@ impl Pace {
     /// Plays the sound of a step, which takes as long as the sound card needs, or else just waits.
     fn keep(&mut self) {
         self.samples.clear();
-        let output = emulator::output();
+        let mut output = emulator::output();
         let rates = (output.samples_a_second, RATE);
         self.stretcher
             .stretch(&output.samples, rates, &mut self.samples);
+        output.samples.clear();
         let step = Duration::try_from_secs_f64(1.0 / output.pictures_a_second);
         drop(output);
         let step = step.ok().filter(|step| *step <= GLANCE);

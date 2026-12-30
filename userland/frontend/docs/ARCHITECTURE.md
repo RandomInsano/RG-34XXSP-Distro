@@ -28,13 +28,13 @@ from their design.
 | `text` | Numbers, sizes, and the order of names in a list | done |
 | `menu/` | What each screen shows and does, one module per screen. Button presses and events go in; a view, as plain data, and requests come out. Never uses `sys/` | done |
 | `saves` | Save states: their names, which there are, deleting one, and which one to go on from | done |
-| `shared_saves` | Bringing a Nintendo 64 game's own saves to its folder, from the one that all of them shared | done; tried with Mupen64Plus in QEMU, not yet on the handheld |
+| `emulator_settings` | What we set differently from what an emulator prefers | done; never measured on the handheld |
 | `draw/` | Shapes, text, pictures and enlarging a game's picture, into memory. Holds the fonts and the pictures of the consoles (`draw/consoles/`, with their sources and the script that made them). `draw/screens/` paints the menus' views | done |
 | `wifi` | Wi-Fi networks, and reading what `rg-wifi` says about them | done; joining one was never tried on the handheld |
 | `bluetooth` | Bluetooth devices, and reading what `rg-bluetooth` says about them | done |
 | `seats`, `pad` | Which player has which controller, and what a controller's buttons and sticks mean | done; tried with one real controller, never with several |
 | `sound/` | Resampling the emulators' sound, and a test tone | done |
-| `sys/` | The screen, the buttons, the sound card, libretro and Mupen64Plus (`sys/nintendo64/`). The only place for `unsafe`. Only libretro and being told to stop work on a Mac too | works; the sticks were never tried |
+| `sys/` | The screen, the buttons, the sound card and libretro (`sys/emulator/`, with `chip/` for emulators that draw with the graphics chip). The only place for `unsafe`. Only libretro and being told to stop work on a Mac too | works; the sticks were never tried |
 
 `ci/check-conventions.sh` enforces the folder names: where `unsafe` may be, which modules may calculate without
 checks, and that `menu/` stays away from the device.
@@ -90,18 +90,18 @@ checks, and that `menu/` stays away from the device.
 - While a game runs, one thread does everything for each picture: a step of the emulator, enlarging, the screen, the
   sound. Writing to a full sound card waits, and that sets the pace. If the screen is still busy with the last picture,
   this one is left out, because waiting for it would leave gaps in the sound. Saves are written by another thread.
-- Nintendo 64 games run in the same program, in our build of Mupen64Plus from `/opt/n64`. Not in its libretro version: that
-  would need the speed patches carried over and measured again.
-  - It goes on by itself, on threads of its own, and its parts play the sound and read the gamepad. So `player/machine`
-    has two kinds of console: one that is told to make each picture, and one that is told to pause and go on.
-  - It draws with the graphics chip into buffers that our screen shows without a copy. The game and the pause menu take
-    turns with the screen (`sys/nintendo64/video`), and the last picture is copied only for the pause menu and saves.
-  - It only looks at save states while the game moves, so the game goes on for one picture, unseen.
-  - It reads the buttons itself, so the pause menu goes when its button is up again, not when it is pressed.
-  - It writes the cartridge's saves itself, named after the game and its checksum, to the game's folder in `saves/n64/`.
-    Once every game wrote to `saves/n64/`. Mupen64Plus says what it knows a game by, so `shared_saves` finds its old files
-    and copies them before the game starts. The program `n64` uses the same code, with `prepare-n64`.
-  - Its libraries come first for the whole program: the `frontend` script starts it with those of `/opt/n64/lib`.
+- Nintendo 64 games run in Mupen64Plus-Next, a libretro emulator like the others, so saves, save states, settings and players
+  work the same way for all games. Until 2026-12 it was the standalone Mupen64Plus, for its speed patches: they are carried over now
+  (`patches/n64_gliden64/`), but not measured again on the handheld.
+  - It draws with the graphics chip, into buffers that our screen shows without a copy (`sys/emulator/chip`). The last picture
+    is copied only for the pause menu and saves.
+  - It draws on the thread that calls it, and plays the game on others of its own. It is told to make one refresh of the N64 at a
+    time, whether that has a new picture or not, so the sound card sets the pace as for all emulators.
+  - Its sound comes at the rate the game chose, and the menus' own resampler does the rest.
+  - The cartridge's memory is in the game's folder in `saves/n64/` as one `.srm` file, like all other games'. If there is none yet, the
+    emulator reads what the standalone Mupen64Plus left, there or in `saves/n64/`. If that cannot be read, the game does not start.
+    It loads the standalone's save states too.
+  - Mesa is in `/opt/n64/lib`, from the standalone's build. The `frontend` script adds it for these games only (`play-on-chip`).
   - Mesa's shader cache is off. With only some of a game's shaders in it, Mesa crashed when several threads built the rest.
 - The menus say which game to play through its program's arguments, and learn from the number it ends with why it did not
   start. While it runs, they do nothing but keep it company (`app/company`).
@@ -111,8 +111,6 @@ checks, and that `menu/` stays away from the device.
   - The game answers when Menu is pressed, and every five seconds when it is asked. `app/watch` closes it when Menu is
     held for three seconds without an answer, or after 20 seconds of silence. A game that answers shows its pause menu
     instead, so holding Menu never costs anyone their place.
-  - A Nintendo 64 game still reads what it is played with from the kernel, through Mupen64Plus. When only its picture
-    stands still, the pause menu goes on working, and nothing closes it by itself.
   - When the menus are gone, the game saves and ends.
 - A save state is written when the user asks, when they save and quit, and when the handheld switches off. The last two
   replace each other. A save that cannot be read stops the game from starting, as playing on would replace it.
@@ -149,8 +147,6 @@ checks, and that `menu/` stays away from the device.
     gets its player back.
   - A game stops at the pause menu when a controller in use is gone, and says which. After sleep it waits a moment
     first, as controllers take a while to come back.
-  - Nintendo 64 games get their buttons from the same place, through a small plugin of ours (`userland/mupen64plus/buttons.c`):
-    Mupen64Plus's own one reads the devices by itself and knows neither players nor the pause menu.
 - How strong the Wi-Fi signal is comes from `/proc/net/wireless`, on the thread that looks at the battery.
 - `timer` knows no clock and nothing about what it is for. It can stop and go on, so it can also count how long a game is
   played without its pauses.

@@ -5,18 +5,22 @@
 # It installs the files in rootfs/overlay/, the game menus and the settings of Bluetooth. The Bluetooth service is only
 # built in a container (userland/bluetooth/build.sh). Name the folder that makes to install the service too:
 #   BLUETOOTH=/out/bluetooth tools/update-handheld.sh
+# The same for the emulators (userland/frontend/build.sh; those it has are installed, the others stay as they are):
+#   EMULATORS=/out/frontend tools/update-handheld.sh
 # The rest stays as it is: games and saves, settings, paired devices, the Wi-Fi password, and what takes a full build
-# (kernel, BusyBox, emulators); for that, write a new image to the card.
+# (kernel, BusyBox, graphics driver); for that, write a new image to the card.
 # Files deleted from rootfs/overlay/ are not removed from the handheld.
 # Needs what userland/frontend/BUILD.md lists for ci/build-here.sh.
 set -euo pipefail
 undo=; [ "${1:-}" != --undo ] || { undo=1; shift; }
 host=${1:-root@10.34.34.1}
-[[ $# -le 1 && $host != -* ]] || { sed -n '2,11s/^# \{0,1\}//p' "$0"; exit 64; }
+[[ $# -le 1 && $host != -* ]] || { sed -n '2,13s/^# \{0,1\}//p' "$0"; exit 64; }
 cd "$(dirname "$0")/.."
 handheld() { ssh -o ConnectTimeout=8 "$host" "$@"; }
 service=${BLUETOOTH:-}
 [ -z "$service" ] || [ -x "$service/bin/rg-bt" ] || { echo "update: no Bluetooth service in $service" >&2; exit 1; }
+emulators=${EMULATORS:-}
+[ -z "$emulators" ] || [ -d "$emulators/cores" -a -d "$emulators/lib" ] || { echo "update: no emulators in $emulators" >&2; exit 1; }
 
 handheld 'grep -qx ID=rg34xxsp /etc/os-release && [ -d /opt/frontend/cores ]' ||
 	{ echo "update: $host does not answer, or is not a handheld with the game menus" >&2; exit 1; }
@@ -28,7 +32,8 @@ new=$(mktemp -d); trap 'rm -rf "$new"' EXIT
 
 # Linked against exactly the libraries it will run with
 rm -rf "$libraries"; mkdir -p "$libraries"
-handheld 'cd /opt/frontend/lib && tar c ld-linux-aarch64.so.1 libc.so.6 libm.so.6 libgcc_s.so.1 libasound.so.2' | tar x -C "$libraries"
+if [ -n "$emulators" ]; then cp "$emulators"/lib/* "$libraries/"
+else handheld 'cd /opt/frontend/lib && tar c ld-linux-aarch64.so.1 libc.so.6 libm.so.6 libgcc_s.so.1 libasound.so.2' | tar x -C "$libraries"; fi
 "$menus/ci/build-here.sh" "$libraries"
 
 # New files too, but none that git ignores, such as .DS_Store
@@ -42,6 +47,12 @@ install -d "$new/opt/frontend/bin" "$new/opt/frontend/data"
 install -m755 "$menus/target/aarch64-unknown-linux-gnu/release/rg-front" "$new/opt/frontend/bin/"
 install -m644 "$menus/alsa.conf" "$new/opt/frontend/data/"
 install -m755 "$menus/frontend" "$new/opt/frontend/"
+if [ -n "$emulators" ]; then
+	install -d "$new/opt/frontend/cores" "$new/opt/frontend/lib"
+	install -m755 "$emulators"/cores/*.so "$new/opt/frontend/cores/"; install -m755 "$emulators"/lib/* "$new/opt/frontend/lib/"
+elif ! handheld '[ -e /opt/frontend/cores/n64_gliden64.so ]'; then
+	echo "update: the menus will not find the Nintendo 64 emulator, which this handheld does not have yet; see EMULATORS in $0" >&2
+fi
 # Only the launcher: the emulator itself takes a full build
 if handheld '[ -d /opt/n64 ]'; then install -d "$new/opt/n64"; install -m755 userland/mupen64plus/n64 "$new/opt/n64/"; fi
 if handheld '[ -d /opt/bluetooth ]'; then

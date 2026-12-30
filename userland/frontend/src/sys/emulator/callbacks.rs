@@ -18,6 +18,8 @@ use crate::sound::Sample;
 const GET_CAN_DUPE: c_uint = 3;
 const GET_SYSTEM_DIRECTORY: c_uint = 9;
 const SET_PIXEL_FORMAT: c_uint = 10;
+#[cfg(target_os = "linux")]
+const SET_HW_RENDER: c_uint = 14;
 const GET_VARIABLE: c_uint = 15;
 const SET_VARIABLES: c_uint = 16;
 const GET_VARIABLE_UPDATE: c_uint = 17;
@@ -94,7 +96,8 @@ pub struct Output {
     pub pixels: Vec<Pixel>,
     /// How many times as wide as high the picture is shown. 0 or less if the emulator does not say.
     pub shape: f32,
-    /// The sound of the last step only.
+    /// The sound since it was last cleared, which is up to whoever plays it: some emulators make it on a thread of their
+    /// own, at any time.
     pub samples: Vec<Sample>,
     /// How many steps make a second.
     pub pictures_a_second: f64,
@@ -129,6 +132,12 @@ pub struct Folders {
 
 static FOLDERS: OnceLock<Folders> = OnceLock::new();
 
+/// Names of an emulator's settings with their values, in its own words.
+pub type Settings = &'static [(&'static CStr, &'static CStr)];
+
+/// Those that we choose, whether the emulator lists them or not.
+static CHOSEN: OnceLock<Settings> = OnceLock::new();
+
 /// The emulator's settings, each at the value the emulator prefers. An emulator may keep pointers to them.
 static SETTINGS: Mutex<Vec<(&'static CStr, &'static CStr)>> = Mutex::new(Vec::new());
 
@@ -159,21 +168,16 @@ impl Folders {
     }
 }
 
+pub(super) fn choose(settings: Settings) {
+    CHOSEN.get_or_init(|| settings);
+}
+
 pub(super) fn set_folders(folders: Folders) {
     FOLDERS.get_or_init(|| folders);
 }
 
 pub(super) fn output() -> MutexGuard<'static, Output> {
     OUTPUT.lock().unwrap_or_else(PoisonError::into_inner)
-}
-
-/// Takes a picture of the whole screen, from an emulator that does not call back.
-#[cfg(target_os = "linux")]
-pub(in crate::sys) fn set_picture(pixels: Vec<Pixel>) {
-    let mut output = output();
-    output.width = crate::draw::SCREEN_WIDTH;
-    output.shape = 1.5;
-    output.pixels = pixels;
 }
 
 fn settings() -> MutexGuard<'static, Vec<(&'static CStr, &'static CStr)>> {
@@ -219,6 +223,9 @@ pub(super) extern "C" fn environment(question: c_uint, data: *mut c_void) -> boo
             output().shape = geometry.aspect_ratio;
         }
         SET_VARIABLES => read_settings(data.cast()),
+        #[cfg(target_os = "linux")]
+        // SAFETY: not null, and libretro.h says that this points to a retro_hw_render_callback to change.
+        SET_HW_RENDER => return super::chip::accept(unsafe { &mut *data.cast() }),
         // SAFETY: not null, and libretro.h says that this points to a retro_variable to change.
         GET_VARIABLE => return give_setting(unsafe { &mut *data.cast::<Variable>() }),
         _ => return false,
@@ -283,12 +290,17 @@ fn give_setting(variable: &mut Variable) -> bool {
     // SAFETY: not null, and libretro.h promises text that ends in a zero.
     let wanted = unsafe { CStr::from_ptr(variable.key) };
     let settings = settings();
-    let Some((_, value)) = settings.iter().find(|(key, _)| *key == wanted) else {
+    let chosen = CHOSEN.get().copied().unwrap_or_default();
+    let mut all = chosen.iter().chain(settings.iter());
+    let Some((_, value)) = all.find(|(key, _)| *key == wanted) else {
         return false;
     };
     variable.value = value.as_ptr();
     true
 }
+
+/// In place of a picture: the graphics chip has it. That is `RETRO_HW_FRAME_BUFFER_VALID`.
+const ON_CHIP: usize = usize::MAX;
 
 pub(super) extern "C" fn video_refresh(
     data: *const c_void,
@@ -296,6 +308,11 @@ pub(super) extern "C" fn video_refresh(
     height: c_uint,
     pitch: usize,
 ) {
+    if data.addr() == ON_CHIP {
+        #[cfg(target_os = "linux")]
+        super::chip::note_picture();
+        return;
+    }
     let mut output = output();
     let Some((row, length)) = sizes(output.format, width, height, pitch) else {
         return;
@@ -405,7 +422,15 @@ mod tests {
     }
 
     #[test]
+    fn a_picture_on_the_chip_is_not_read() {
+        let before = output().pixels.len();
+        video_refresh(ptr::without_provenance(ON_CHIP), 720, 480, 2880);
+        assert_eq!(output().pixels.len(), before);
+    }
+
+    #[test]
     fn a_question_from_c_gets_an_answer() {
+        choose(&[(c"lights", c"on")]);
         let list = [
             Variable {
                 key: c"speed".as_ptr(),
@@ -426,6 +451,11 @@ mod tests {
         assert!(environment(GET_VARIABLE, data));
         // SAFETY: the answer is a pointer to text that stays.
         assert_eq!(unsafe { CStr::from_ptr(asked.value) }, c"fast");
+        // A setting that we choose, and the emulator does not list.
+        asked.key = c"lights".as_ptr();
+        assert!(environment(GET_VARIABLE, data));
+        // SAFETY: as above.
+        assert_eq!(unsafe { CStr::from_ptr(asked.value) }, c"on");
         asked.key = c"other".as_ptr();
         let data = ptr::from_mut(&mut asked).cast();
         assert!(!environment(GET_VARIABLE, data));

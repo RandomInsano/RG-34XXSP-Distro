@@ -1,0 +1,638 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+Subject: [PATCH] What the menus need from the libretro side
+
+Buttons do what is printed on them (alt-map "Letters"). Sound comes at the rate that the game chose: the frontend
+resamples. It was also swapped in the game's own memory, where the game could hear it again.
+
+A game without a .srm file starts with what the standalone Mupen64Plus saved, from the game's folder or the one
+above. If that cannot be read, it does not start, as it would begin a new save.
+
+Messages go to standard error when the frontend has no place for them. The threaded renderer keeps its OpenGL state
+between steps, as one may end in the middle of drawing: the frontend must not draw in the same context.
+---
+diff --git a/Makefile.common b/Makefile.common
+index 72aef3a..dc5850b 100644
+--- a/Makefile.common
++++ b/Makefile.common
+@@ -333,6 +333,7 @@ SOURCES_CXX   += \
+     $(VIDEODIR_GLIDEN64)/src/Graphics/OpenGLContext/GLSL/glsl_CombinerProgramBuilderAccurate.cpp  \
+     $(VIDEODIR_GLIDEN64)/src/Graphics/OpenGLContext/GLSL/glsl_CombinerProgramBuilderFast.cpp      \
+     $(VIDEODIR_GLIDEN64)/src/Graphics/OpenGLContext/GLSL/glsl_FXAA.cpp                            \
++    $(VIDEODIR_GLIDEN64)/src/Graphics/OpenGLContext/GLSL/glsl_ShaderThreads.cpp \
+     $(VIDEODIR_GLIDEN64)/src/Graphics/OpenGLContext/GLSL/glsl_ShaderStorage.cpp                   \
+     $(VIDEODIR_GLIDEN64)/src/Graphics/OpenGLContext/GLSL/glsl_SpecialShadersFactory.cpp           \
+     $(VIDEODIR_GLIDEN64)/src/Graphics/OpenGLContext/GLSL/glsl_Utils.cpp                           \
+diff --git a/custom/mupen64plus-next_common.h b/custom/mupen64plus-next_common.h
+index 1ce8b90..2e38c88 100644
+--- a/custom/mupen64plus-next_common.h
++++ b/custom/mupen64plus-next_common.h
+@@ -135,6 +135,10 @@ extern uint32_t IgnoreTLBExceptions;
+ extern uint32_t EnableNativeResFactor;
+ extern uint32_t EnableN64DepthCompare;
+ extern uint32_t EnableThreadedRenderer;
++extern uint32_t GraphicsThread; // how long drawing takes for the game, in microseconds. 0: it waits
++
++// The end of an N64 picture time. Waits while the frontend is behind.
++void gln64_thr_gl_end_of_step(void);
+ extern uint32_t EnableCopyAuxToRDRAM;
+ extern uint32_t GLideN64IniBehaviour;
+ 
+diff --git a/libretro-common/glsm/glsm.c b/libretro-common/glsm/glsm.c
+index b3e8c60..710fa83 100644
+--- a/libretro-common/glsm/glsm.c
++++ b/libretro-common/glsm/glsm.c
+@@ -52,7 +52,6 @@ PFNGLCOPYIMAGESUBDATAPROC m_glCopyImageSubData;
+ #endif
+ 
+ #define MAX_FRAMEBUFFERS 128000
+-#define MAX_UNIFORMS 1024
+ 
+ #if 0
+ extern retro_log_printf_t log_cb;
+@@ -241,18 +240,6 @@ struct gl_cached_state
+    int cap_translate[SGL_CAP_MAX];
+ };
+ 
+-struct gl_program_uniforms
+-{
+-   GLfloat uniform1f;
+-   GLfloat uniform2f[2];
+-   GLfloat uniform3f[3];
+-   GLfloat uniform4f[4];
+-   GLint uniform1i;
+-   GLint uniform2i[2];
+-   GLint uniform3i[3];
+-   GLint uniform4i[4];
+-};
+-
+ struct gl_framebuffers
+ {
+    int draw_buf_set;
+@@ -267,7 +254,6 @@ struct retro_hw_render_callback hw_render;
+ static struct gl_cached_state gl_state;
+ 
+ static bool copy_image_support = 0;
+-static struct gl_program_uniforms program_uniforms[MAX_UNIFORMS][MAX_UNIFORMS];
+ static struct gl_framebuffers* framebuffers[MAX_FRAMEBUFFERS];
+ 
+ static GLenum active_texture;
+@@ -1666,9 +1652,6 @@ GLuint rglCreateProgram(void)
+    log_cb(RETRO_LOG_INFO, "glCreateProgram.\n");
+ #endif
+    GLuint temp = glCreateProgram();
+-   int i;
+-   for (i = 0; i < MAX_UNIFORMS; ++i)
+-      memset(&program_uniforms[temp][i], 0, sizeof(struct gl_program_uniforms));
+    return temp;
+ }
+ 
+@@ -1965,10 +1948,7 @@ void rglUniform1f(GLint location, GLfloat v0)
+ #ifdef GLSM_DEBUG
+    log_cb(RETRO_LOG_INFO, "glUniform1f.\n");
+ #endif
+-   if (program_uniforms[gl_state.program][location].uniform1f != v0) {
+-      glUniform1f(location, v0);
+-      program_uniforms[gl_state.program][location].uniform1f = v0;
+-   }
++   glUniform1f(location, v0);
+ }
+ 
+ /*
+@@ -1982,10 +1962,7 @@ void rglUniform1fv(GLint location,  GLsizei count,  const GLfloat *value)
+ #ifdef GLSM_DEBUG
+    log_cb(RETRO_LOG_INFO, "glUniform1fv.\n");
+ #endif
+-   if (program_uniforms[gl_state.program][location].uniform1f != value[0]) {
+-      glUniform1fv(location, count, value);
+-      program_uniforms[gl_state.program][location].uniform1f = value[0];
+-   }
++   glUniform1fv(location, count, value);
+ }
+ 
+ /*
+@@ -1999,10 +1976,7 @@ void rglUniform1iv(GLint location,  GLsizei count,  const GLint *value)
+ #ifdef GLSM_DEBUG
+    log_cb(RETRO_LOG_INFO, "glUniform1iv.\n");
+ #endif
+-   if (program_uniforms[gl_state.program][location].uniform1i != value[0]) {
+-      glUniform1iv(location, count, value);
+-      program_uniforms[gl_state.program][location].uniform1i = value[0];
+-   }
++   glUniform1iv(location, count, value);
+ }
+ 
+ void rglClearBufferfv( 	GLenum buffer,
+@@ -2090,10 +2064,7 @@ void rglUniform1i(GLint location, GLint v0)
+ #ifdef GLSM_DEBUG
+    log_cb(RETRO_LOG_INFO, "glUniform1i.\n");
+ #endif
+-   if (program_uniforms[gl_state.program][location].uniform1i != v0) {
+-      glUniform1i(location, v0);
+-      program_uniforms[gl_state.program][location].uniform1i = v0;
+-   }
++   glUniform1i(location, v0);
+ }
+ 
+ /*
+@@ -2107,11 +2078,7 @@ void rglUniform2f(GLint location, GLfloat v0, GLfloat v1)
+ #ifdef GLSM_DEBUG
+    log_cb(RETRO_LOG_INFO, "glUniform2f.\n");
+ #endif
+-   if (program_uniforms[gl_state.program][location].uniform2f[0] != v0 || program_uniforms[gl_state.program][location].uniform2f[1] != v1) {
+-      glUniform2f(location, v0, v1);
+-      program_uniforms[gl_state.program][location].uniform2f[0] = v0;
+-      program_uniforms[gl_state.program][location].uniform2f[1] = v1;
+-   }
++   glUniform2f(location, v0, v1);
+ }
+ 
+ /*
+@@ -2125,11 +2092,7 @@ void rglUniform2i(GLint location, GLint v0, GLint v1)
+ #ifdef GLSM_DEBUG
+    log_cb(RETRO_LOG_INFO, "glUniform2i.\n");
+ #endif
+-   if (program_uniforms[gl_state.program][location].uniform2i[0] != v0 || program_uniforms[gl_state.program][location].uniform2i[1] != v1) {
+-      glUniform2i(location, v0, v1);
+-      program_uniforms[gl_state.program][location].uniform2i[0] = v0;
+-      program_uniforms[gl_state.program][location].uniform2i[1] = v1;
+-   }
++   glUniform2i(location, v0, v1);
+ }
+ 
+ /*
+@@ -2143,11 +2106,7 @@ void rglUniform2fv(GLint location, GLsizei count, const GLfloat *value)
+ #ifdef GLSM_DEBUG
+    log_cb(RETRO_LOG_INFO, "glUniform2fv.\n");
+ #endif
+-   if (program_uniforms[gl_state.program][location].uniform2f[0] != value[0] || program_uniforms[gl_state.program][location].uniform2f[1] != value[1]) {
+-      glUniform2fv(location, count, value);
+-      program_uniforms[gl_state.program][location].uniform2f[0] = value[0];
+-      program_uniforms[gl_state.program][location].uniform2f[1] = value[1];
+-   }
++   glUniform2fv(location, count, value);
+ }
+ 
+ /*
+@@ -2161,12 +2120,7 @@ void rglUniform3f(GLint location, GLfloat v0, GLfloat v1, GLfloat v2)
+ #ifdef GLSM_DEBUG
+    log_cb(RETRO_LOG_INFO, "glUniform3f.\n");
+ #endif
+-   if (program_uniforms[gl_state.program][location].uniform3f[0] != v0 || program_uniforms[gl_state.program][location].uniform3f[1] != v1 || program_uniforms[gl_state.program][location].uniform3f[2] != v2) {
+-      glUniform3f(location, v0, v1, v2);
+-      program_uniforms[gl_state.program][location].uniform3f[0] = v0;
+-      program_uniforms[gl_state.program][location].uniform3f[1] = v1;
+-      program_uniforms[gl_state.program][location].uniform3f[2] = v2;
+-   }
++   glUniform3f(location, v0, v1, v2);
+ }
+ 
+ /*
+@@ -2180,12 +2134,7 @@ void rglUniform3fv(GLint location, GLsizei count, const GLfloat *value)
+ #ifdef GLSM_DEBUG
+    log_cb(RETRO_LOG_INFO, "glUniform3fv.\n");
+ #endif
+-   if (program_uniforms[gl_state.program][location].uniform3f[0] != value[0] || program_uniforms[gl_state.program][location].uniform3f[1] != value[1] || program_uniforms[gl_state.program][location].uniform3f[2] != value[2]) {
+-      glUniform3fv(location, count, value);
+-      program_uniforms[gl_state.program][location].uniform3f[0] = value[0];
+-      program_uniforms[gl_state.program][location].uniform3f[1] = value[1];
+-      program_uniforms[gl_state.program][location].uniform3f[2] = value[2];
+-   }
++   glUniform3fv(location, count, value);
+ }
+ 
+ /*
+@@ -2199,13 +2148,7 @@ void rglUniform4i(GLint location, GLint v0, GLint v1, GLint v2, GLint v3)
+ #ifdef GLSM_DEBUG
+    log_cb(RETRO_LOG_INFO, "glUniform4i.\n");
+ #endif
+-   if (program_uniforms[gl_state.program][location].uniform4i[0] != v0 || program_uniforms[gl_state.program][location].uniform4i[1] != v1 || program_uniforms[gl_state.program][location].uniform4i[2] != v2 || program_uniforms[gl_state.program][location].uniform4i[3] != v3) {
+-      glUniform4i(location, v0, v1, v2, v3);
+-      program_uniforms[gl_state.program][location].uniform4i[0] = v0;
+-      program_uniforms[gl_state.program][location].uniform4i[1] = v1;
+-      program_uniforms[gl_state.program][location].uniform4i[2] = v2;
+-      program_uniforms[gl_state.program][location].uniform4i[3] = v3;
+-   }
++   glUniform4i(location, v0, v1, v2, v3);
+ }
+ 
+ /*
+@@ -2219,13 +2162,7 @@ void rglUniform4f(GLint location, GLfloat v0, GLfloat v1, GLfloat v2, GLfloat v3
+ #ifdef GLSM_DEBUG
+    log_cb(RETRO_LOG_INFO, "glUniform4f.\n");
+ #endif
+-   if (program_uniforms[gl_state.program][location].uniform4f[0] != v0 || program_uniforms[gl_state.program][location].uniform4f[1] != v1 || program_uniforms[gl_state.program][location].uniform4f[2] != v2 || program_uniforms[gl_state.program][location].uniform4f[3] != v3) {
+-      glUniform4f(location, v0, v1, v2, v3);
+-      program_uniforms[gl_state.program][location].uniform4f[0] = v0;
+-      program_uniforms[gl_state.program][location].uniform4f[1] = v1;
+-      program_uniforms[gl_state.program][location].uniform4f[2] = v2;
+-      program_uniforms[gl_state.program][location].uniform4f[3] = v3;
+-   }
++   glUniform4f(location, v0, v1, v2, v3);
+ }
+ 
+ /*
+@@ -2239,13 +2176,7 @@ void rglUniform4fv(GLint location, GLsizei count, const GLfloat *value)
+ #ifdef GLSM_DEBUG
+    log_cb(RETRO_LOG_INFO, "glUniform4fv.\n");
+ #endif
+-   if (program_uniforms[gl_state.program][location].uniform4f[0] != value[0] || program_uniforms[gl_state.program][location].uniform4f[1] != value[1] || program_uniforms[gl_state.program][location].uniform4f[2] != value[2] || program_uniforms[gl_state.program][location].uniform4f[3] != value[3]) {
+-      glUniform4fv(location, count, value);
+-      program_uniforms[gl_state.program][location].uniform4f[0] = value[0];
+-      program_uniforms[gl_state.program][location].uniform4f[1] = value[1];
+-      program_uniforms[gl_state.program][location].uniform4f[2] = value[2];
+-      program_uniforms[gl_state.program][location].uniform4f[3] = value[3];
+-   }
++   glUniform4fv(location, count, value);
+ }
+ 
+ /*
+diff --git a/libretro/libretro.c b/libretro/libretro.c
+index 4a9f129..796e801 100644
+--- a/libretro/libretro.c
++++ b/libretro/libretro.c
+@@ -18,9 +18,12 @@
+  *   51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.          *
+  * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
+ 
++#include <dirent.h>
++#include <stdarg.h>
+ #include <stdio.h>
+ #include <stdlib.h>
+ #include <string.h>
++#include <zlib.h>
+ #include <compat/strl.h>
+ 
+ #include "libretro.h"
+@@ -58,6 +61,7 @@
+ #include "libretro_memory.h"
+ 
+ #include "audio_plugin.h"
++extern int audio_rate_libretro(void);
+ 
+ #ifndef PRESCALE_WIDTH
+ #define PRESCALE_WIDTH  640
+@@ -102,7 +106,8 @@ static struct retro_hw_render_context_negotiation_interface_vulkan hw_context_ne
+ struct retro_perf_callback perf_cb;
+ retro_get_cpu_features_t perf_get_cpu_features_cb = NULL;
+ 
+-retro_log_printf_t log_cb = NULL;
++static void log_without_interface(enum retro_log_level level, const char* format, ...);
++retro_log_printf_t log_cb = log_without_interface;
+ retro_video_refresh_t video_cb = NULL;
+ retro_input_poll_t poll_cb = NULL;
+ retro_input_state_t input_cb = NULL;
+@@ -124,6 +129,7 @@ int l_cbutton;
+ int d_cbutton;
+ int u_cbutton;
+ bool alternate_mapping;
++bool lettered_mapping;
+ 
+ static uint8_t* game_data = NULL;
+ static uint32_t game_size = 0;
+@@ -202,6 +208,7 @@ uint32_t EnableTxCacheCompression = 0;
+ uint32_t EnableNativeResFactor = 0;
+ uint32_t EnableN64DepthCompare = 0;
+ uint32_t EnableThreadedRenderer = 0;
++uint32_t GraphicsThread = 0;
+ uint32_t EnableCopyAuxToRDRAM = 0;
+ uint32_t GLideN64IniBehaviour = 0;
+ 
+@@ -239,16 +246,47 @@ extern struct
+ int pad_pak_types[4];
+ int pad_present[4] = {1, 1, 1, 1};
+ 
++// Without the interface for messages, warnings and errors go to standard error.
++static void log_without_interface(enum retro_log_level level, const char* format, ...)
++{
++    va_list arguments;
++    if (level < RETRO_LOG_WARN)
++        return;
++    va_start(arguments, format);
++    vfprintf(stderr, format, arguments);
++    va_end(arguments);
++}
++
+ static void n64DebugCallback(void* aContext, int aLevel, const char* aMessage)
+ {
+     char buffer[1024];
+     snprintf(buffer, 1024, CORE_NAME ": %s\n", aMessage);
+     if (log_cb)
+-        log_cb(RETRO_LOG_INFO, buffer);
++        log_cb(aLevel <= M64MSG_WARNING ? RETRO_LOG_WARN : RETRO_LOG_INFO, buffer);
+ }
+ 
+ extern m64p_rom_header ROM_HEADER;
+ 
++/* With the threaded renderer a step may end in the middle of drawing, so the state must stay as it is. The frontend must
++ * give this core a context that nothing else draws with. */
++static void clear_thread_waits(unsigned clear)
++{
++    if (environ_clear_thread_waits_cb)
++        environ_clear_thread_waits_cb(clear, NULL);
++}
++
++static void gl_state_bind(void)
++{
++    if (!EnableThreadedRenderer)
++        glsm_ctl(GLSM_CTL_STATE_BIND, NULL);
++}
++
++static void gl_state_unbind(void)
++{
++    if (!EnableThreadedRenderer)
++        glsm_ctl(GLSM_CTL_STATE_UNBIND, NULL);
++}
++
+ static bool set_variable_visibility(void)
+ {
+     // For simplicity we create a prepared var per plugin, maybe create a macro for this?
+@@ -402,6 +440,75 @@ static void n64StateCallback(void *Context, m64p_core_param param_type, int new_
+     }
+ }
+ 
++// Whether this is the name of one of the game's saves from the standalone Mupen64Plus: NAME-SUM.ENDING, or NAME.ENDING
++// from old versions.
++static bool is_standalone_save(const char *file, const char *ending)
++{
++    const char *dot = strrchr(file, '.');
++    size_t length = dot ? (size_t)(dot - file) : 0;
++
++    if (!length || strcmp(dot + 1, ending))
++        return false;
++    if (length > 8 && file[length - 9] == '-' && !strncmp(dot - 8, ROM_SETTINGS.MD5, 8))
++        return true;
++    return length == strlen(ROM_SETTINGS.goodname) && !strncmp(file, ROM_SETTINGS.goodname, length);
++}
++
++// Reads a save from a folder, if there is one. False if it is there but cannot be read.
++static bool load_standalone_save(const char *folder, const char *ending, uint8_t *to, size_t size, bool *found)
++{
++    char path[PATH_SIZE];
++    struct dirent *entry;
++    DIR *entries = opendir(folder);
++    bool is_well = true;
++
++    while (entries && !*found && (entry = readdir(entries)))
++    {
++        FILE *file;
++        if (!is_standalone_save(entry->d_name, ending))
++            continue;
++        snprintf(path, sizeof(path), "%s/%s", folder, entry->d_name);
++        file = fopen(path, "rb");
++        is_well = file && (fread(to, 1, size, file) > 0) && !ferror(file);
++        if (file)
++            fclose(file);
++        if (!is_well)
++            log_cb(RETRO_LOG_ERROR, CORE_NAME ": cannot read %s\n", path);
++        *found = true;
++    }
++    if (entries)
++        closedir(entries);
++    return is_well;
++}
++
++// What the standalone Mupen64Plus kept for this game, from its own folder or the one above, which all games shared. The
++// frontend's own file comes after this and wins. False if there is something that cannot be read: the game must not start
++// then, as it would begin a new save.
++static bool load_standalone_saves(void)
++{
++    const struct { const char *ending; uint8_t *to; size_t size; } kinds[] = {
++        { "eep", saved_memory.eeprom, sizeof(saved_memory.eeprom) },
++        { "mpk", saved_memory.mempack, sizeof(saved_memory.mempack) },
++        { "sra", saved_memory.sram, sizeof(saved_memory.sram) },
++        { "fla", saved_memory.flashram, sizeof(saved_memory.flashram) },
++    };
++    const char *own = NULL;
++    char shared[PATH_SIZE];
++    size_t i;
++
++    if (!environ_cb(RETRO_ENVIRONMENT_GET_SAVE_DIRECTORY, &own) || !own || !*own)
++        return true;
++    snprintf(shared, sizeof(shared), "%s/..", own);
++    for (i = 0; i < sizeof(kinds) / sizeof(*kinds); i++)
++    {
++        bool found = false;
++        if (!load_standalone_save(own, kinds[i].ending, kinds[i].to, kinds[i].size, &found) ||
++            !load_standalone_save(shared, kinds[i].ending, kinds[i].to, kinds[i].size, &found))
++            return false;
++    }
++    return true;
++}
++
+ static bool emu_step_load_data()
+ {
+     log_cb(RETRO_LOG_DEBUG, CORE_NAME ": [EmuThread] M64CMD_ROM_OPEN\n");
+@@ -672,7 +779,7 @@ void retro_get_system_av_info(struct retro_system_av_info *info)
+         parallel_get_geometry(&info->geometry);
+ #endif
+     info->timing.fps = vi_expected_refresh_rate_from_tv_standard(ROM_PARAMS.systemtype);
+-    info->timing.sample_rate = 44100.0;
++    info->timing.sample_rate = audio_rate_libretro();
+ }
+ 
+ unsigned retro_get_region (void)
+@@ -711,7 +818,7 @@ void retro_init(void)
+     if (environ_cb(RETRO_ENVIRONMENT_GET_LOG_INTERFACE, &log))
+         log_cb = log.log;
+     else
+-        log_cb = NULL;
++        log_cb = log_without_interface;
+ 
+     if (environ_cb(RETRO_ENVIRONMENT_GET_PERF_INTERFACE, &perf_cb))
+         perf_get_cpu_features_cb = perf_cb.get_cpu_features;
+@@ -907,6 +1014,7 @@ void update_controllers()
+     {
+         bool alternate_mapping_prev = alternate_mapping;
+         alternate_mapping = !strcmp(var.value, "False") ? 0 : 1;
++        lettered_mapping = !strcmp(var.value, "Letters");
+ 
+         if (alternate_mapping != alternate_mapping_prev)
+             inputGetKeys_default_descriptor();
+@@ -1024,6 +1132,13 @@ static void update_variables(bool startup)
+        {
+           EnableThreadedRenderer = !strcmp(var.value, "True") ? 1 : 0;
+        }
++
++       var.key = CORE_NAME "-GraphicsThread";
++       var.value = NULL;
++       if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value)
++       {
++          GraphicsThread = strtoul(var.value, NULL, 10);
++       }
+ 	    
+        if(current_rdp_type == RDP_PLUGIN_GLIDEN64 && EnableThreadedRenderer)
+        {
+@@ -1988,6 +2103,8 @@ bool retro_load_game(const struct retro_game_info *game)
+ 
+     if (!emu_step_load_data())
+         return false;
++    if (!load_standalone_saves())
++        return false;
+ 
+     if(current_rdp_type == RDP_PLUGIN_GLIDEN64 || current_rdp_type == RDP_PLUGIN_PARALLEL)
+     {
+@@ -2011,7 +2128,7 @@ void retro_unload_game(void)
+ {
+     if(current_rdp_type == RDP_PLUGIN_GLIDEN64 && EnableThreadedRenderer)
+     {
+-       environ_clear_thread_waits_cb(1, NULL);
++       clear_thread_waits(1);
+     }
+ 
+     if(current_rdp_type == RDP_PLUGIN_GLIDEN64 && EnableThreadedRenderer)
+@@ -2019,16 +2136,16 @@ void retro_unload_game(void)
+        CoreDoCommand(M64CMD_STOP, 0, NULL);
+ 
+        // Run one more frame to unlock it
+-       glsm_ctl(GLSM_CTL_STATE_BIND, NULL);
++       gl_state_bind();
+        while(!threaded_gl_safe_shutdown)
+        {
+           co_switch(game_thread);
+        }
+-       glsm_ctl(GLSM_CTL_STATE_UNBIND, NULL);
++       gl_state_unbind();
+     
+        pthread_join(emuThread, NULL);
+ 
+-       environ_clear_thread_waits_cb(0, NULL);
++       clear_thread_waits(0);
+ 
+        CoreDoCommand(M64CMD_ROM_CLOSE, 0, NULL);
+     }
+@@ -2061,14 +2178,14 @@ void retro_run (void)
+           }
+        }
+        
+-       glsm_ctl(GLSM_CTL_STATE_BIND, NULL);
++       gl_state_bind();
+     }
+ 
+     co_switch(game_thread);
+ 
+     if(current_rdp_type == RDP_PLUGIN_GLIDEN64)
+     {
+-       glsm_ctl(GLSM_CTL_STATE_UNBIND, NULL);
++       gl_state_unbind();
+     }
+     
+     if (libretro_swap_buffer)
+@@ -2150,9 +2267,9 @@ bool retro_serialize(void *data, size_t size)
+       if(EnableThreadedRenderer)
+       {
+          // Ensure the Audio driver is on (f.e. menu sounds off)
+-         environ_clear_thread_waits_cb(1, NULL);
++         clear_thread_waits(1);
+       }
+-      glsm_ctl(GLSM_CTL_STATE_BIND, NULL);
++      gl_state_bind();
+    }
+ 
+    while (!retro_savestate_complete)
+@@ -2162,16 +2279,61 @@ bool retro_serialize(void *data, size_t size)
+ 
+    if (current_rdp_type == RDP_PLUGIN_GLIDEN64)
+    {
+-      glsm_ctl(GLSM_CTL_STATE_UNBIND, NULL);
++      gl_state_unbind();
+    }
+ 
+    return !!retro_savestate_result;
+ }
+ 
++// The states of the standalone Mupen64Plus are the same, but packed by gzip. NULL if it is damaged.
++static void *unpack_state(const void *packed, size_t size)
++{
++   const size_t unpacked_size = retro_serialize_size();
++   unsigned char *state = calloc(1, unpacked_size);
++   z_stream stream = { 0 };
++   int result;
++
++   if (!state || inflateInit2(&stream, 16 + MAX_WBITS) != Z_OK)
++   {
++      free(state);
++      return NULL;
++   }
++   stream.next_in = (Bytef*)packed;
++   stream.avail_in = (uInt)size;
++   stream.next_out = state;
++   stream.avail_out = (uInt)unpacked_size;
++   result = inflate(&stream, Z_FINISH);
++   inflateEnd(&stream);
++   if (result == Z_STREAM_END)
++      return state;
++   free(state);
++   return NULL;
++}
++
++static bool load_state(const void *data);
++
+ bool retro_unserialize(const void *data, size_t size)
+ {
++   static const unsigned char gzip[2] = { 0x1f, 0x8b };
++   bool result;
++   void *unpacked;
++
+    if (initializing)
+       return false;
++   if (size >= sizeof(gzip) && !memcmp(data, gzip, sizeof(gzip)))
++   {
++      unpacked = unpack_state(data, size);
++      if (!unpacked)
++         return false;
++      result = load_state(unpacked);
++      free(unpacked);
++      return result;
++   }
++   return size >= retro_serialize_size() && load_state(data);
++}
++
++static bool load_state(const void *data)
++{
+ 
+    retro_savestate_complete = false;
+    retro_savestate_result = 0;
+@@ -2183,9 +2345,9 @@ bool retro_unserialize(const void *data, size_t size)
+       if(EnableThreadedRenderer)
+       {
+          // Ensure the Audio driver is on (f.e. menu sounds off)
+-         environ_clear_thread_waits_cb(1, NULL);
++         clear_thread_waits(1);
+       }
+-      glsm_ctl(GLSM_CTL_STATE_BIND, NULL);
++      gl_state_bind();
+    }
+ 
+    while (!retro_savestate_complete)
+@@ -2195,10 +2357,10 @@ bool retro_unserialize(const void *data, size_t size)
+ 
+    if (current_rdp_type == RDP_PLUGIN_GLIDEN64)
+    {
+-      glsm_ctl(GLSM_CTL_STATE_UNBIND, NULL);
++      gl_state_unbind();
+    }
+ 
+-   return true;
++   return !!retro_savestate_result;
+ }
+ 
+ //Needed to be able to detach controllers for Lylat Wars multiplayer
+diff --git a/libretro/libretro_core_options.h b/libretro/libretro_core_options.h
+index fb39aa9..ace348a 100644
+--- a/libretro/libretro_core_options.h
++++ b/libretro/libretro_core_options.h
+@@ -1650,12 +1650,13 @@ struct retro_core_option_v2_definition option_defs_us[] = {
+         CORE_NAME "-alt-map",
+         "Independent C-button Controls",
+         NULL,
+-        "Use an alternate control scheme, useful for some 3rdparty controllers.",
++        "Use an alternate control scheme, useful for some 3rdparty controllers. With 'Letters', A is A, B is B, Y is C-Left and X is C-Up.",
+         NULL,
+         "input",
+         {
+             {"False", NULL},
+             {"True", NULL},
++            {"Letters", NULL},
+             { NULL, NULL },
+         },
+         "False"

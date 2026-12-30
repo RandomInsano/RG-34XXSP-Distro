@@ -6,10 +6,14 @@
 )]
 
 mod callbacks;
+#[cfg(target_os = "linux")]
+mod chip;
 
 use std::ffi::{CStr, CString, c_char, c_uint, c_void};
 use std::fmt;
 use std::io;
+#[cfg(target_os = "linux")]
+use std::os::fd::RawFd;
 use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
 use std::ptr;
@@ -21,11 +25,13 @@ use libloading::Library;
 use super::library::{function, open};
 use crate::limits::{EMULATOR_MEMORY_MAX_SIZE, EMULATOR_STATE_MAX_SIZE};
 #[cfg(target_os = "linux")]
-pub(super) use callbacks::set_picture;
+use crate::sys::screen::Screen;
 use callbacks::{
     AudioBatch, AudioSample, AvInfo, Environment, InputPoll, InputState, VideoRefresh,
 };
-pub use callbacks::{Folders, Output, hold_buttons};
+pub use callbacks::{Folders, Output, Settings, hold_buttons};
+#[cfg(target_os = "linux")]
+use chip::Chip;
 
 const API_VERSION: c_uint = 1;
 /// The gamepad that every console has, as libretro numbers it.
@@ -84,14 +90,12 @@ pub enum Error {
     OtherVersion(u32),
     /// The game's name or file cannot be passed on.
     GameFile(io::Error),
-    /// The game's saves cannot be brought to its folder.
-    SaveFolder(io::Error),
     /// The emulator does not accept the game.
     GameRefused,
     /// The emulator does not accept the save state.
     StateRefused,
-    /// Part of Mupen64Plus refused to do this, with this number of its own.
-    PartRefused(&'static str, i32),
+    /// The emulator draws with the graphics chip, which cannot be used.
+    NoChip(String),
 }
 
 impl fmt::Display for Error {
@@ -103,14 +107,9 @@ impl fmt::Display for Error {
                 write!(formatter, "the emulator uses libretro {version}, not 1")
             }
             Self::GameFile(error) => write!(formatter, "the game cannot be read: {error}"),
-            Self::SaveFolder(error) => {
-                write!(formatter, "the game's saves cannot be copied: {error}")
-            }
             Self::GameRefused => formatter.write_str("the emulator does not accept this game"),
             Self::StateRefused => formatter.write_str("the emulator does not accept this state"),
-            Self::PartRefused(what, number) => {
-                write!(formatter, "Mupen64Plus refused to {what}: error {number}")
-            }
+            Self::NoChip(error) => write!(formatter, "the graphics chip: {error}"),
         }
     }
 }
@@ -137,15 +136,22 @@ pub struct Emulator {
     run: extern "C" fn(),
     /// Some emulators keep reading from here.
     _game: Vec<u8>,
+    #[cfg(target_os = "linux")]
+    chip: Option<Chip>,
 }
 
 impl Emulator {
-    /// Loads an emulator and starts a game in it. Works once in a program's life.
+    /// Loads an emulator and starts a game in it. Works once in a program's life. An emulator that draws with the
+    /// graphics chip needs `give_chip` next.
     ///
     /// # Errors
     ///
     /// See [`Error`].
-    pub fn start(emulator: &Path, game: &Path, folders: Folders) -> Result<Self, Error> {
+    pub fn start(
+        emulator: &Path,
+        game: &Path,
+        (folders, settings): (Folders, Settings),
+    ) -> Result<Self, Error> {
         if LOADED.swap(true, Ordering::Relaxed) {
             return Err(Error::AlreadyLoaded);
         }
@@ -155,30 +161,68 @@ impl Emulator {
             return Err(Error::OtherVersion(version));
         }
         callbacks::set_folders(folders);
+        callbacks::choose(settings);
         let info = describe(library)?;
         connect(library)?;
         let game = load_game(library, game, &info)?;
-        let mut av_info = AvInfo::default();
-        function::<extern "C" fn(&mut AvInfo)>(library, c"retro_get_system_av_info")?(&mut av_info);
-        callbacks::output().set(&av_info);
-        let set_device = c"retro_set_controller_port_device";
-        let set_device = function::<extern "C" fn(c_uint, c_uint)>(library, set_device)?;
-        for port in 0..PORTS {
-            set_device(port, JOYPAD);
-        }
+        ask_and_plug_in(library)?;
         Ok(Self {
             name: name_in(&info),
             library,
             run: function(library, c"retro_run")?,
             _game: game,
+            #[cfg(target_os = "linux")]
+            chip: None,
         })
+    }
+
+    /// Lets the emulator draw with the graphics chip, if it asked for that. All that follows has to happen on the same
+    /// thread. `screen` is [`Screen::descriptor`] of a screen that stays, or `None` for a test without one.
+    ///
+    /// # Errors
+    ///
+    /// When it wants to, but there is no chip.
+    #[cfg(target_os = "linux")]
+    pub fn give_chip(&mut self, screen: Option<RawFd>) -> Result<(), Error> {
+        self.chip = Chip::start(screen)?;
+        Ok(())
     }
 
     /// Lets the game go on for one picture.
     pub fn step(&mut self) -> MutexGuard<'_, Output> {
-        callbacks::output().samples.clear();
         (self.run)();
+        #[cfg(target_os = "linux")]
+        if let Some(chip) = &mut self.chip {
+            chip.finish();
+        }
         callbacks::output()
+    }
+
+    /// Whether `show` puts its pictures on the screen. [`Output`] only has them after [`Self::copy_picture`].
+    #[must_use]
+    pub const fn paints_itself(&self) -> bool {
+        #[cfg(target_os = "linux")]
+        return self.chip.is_some();
+        #[cfg(not(target_os = "linux"))]
+        false
+    }
+
+    /// Shows the last picture of an emulator that [paints itself](Self::paints_itself), if it is new.
+    ///
+    /// # Errors
+    ///
+    /// See [`Screen::show`].
+    #[cfg(target_os = "linux")]
+    pub fn show(&mut self, screen: &mut Screen) -> io::Result<()> {
+        self.chip.as_mut().map_or(Ok(()), |chip| chip.show(screen))
+    }
+
+    /// Sees to it that [`Output`] has the last picture. Most emulators put it there anyway.
+    pub fn copy_picture(&mut self) {
+        #[cfg(target_os = "linux")]
+        if let Some(chip) = &mut self.chip {
+            chip.copy();
+        }
     }
 
     /// Everything about where the game is now. `None` if the emulator cannot say.
@@ -210,30 +254,50 @@ impl Emulator {
         }
     }
 
-    /// Memory that outlives the power switch, as the game sees it. Empty if there is none.
-    pub fn memory(&mut self, kind: Memory) -> &mut [u8] {
+    /// Where memory is that outlives the power switch, and its size. `None` if there is none.
+    fn memory(&self, kind: Memory) -> Option<(*mut u8, usize)> {
         let get_size = c"retro_get_memory_size";
         let get_size = function::<extern "C" fn(c_uint) -> usize>(self.library, get_size);
         let get_data = c"retro_get_memory_data";
         let get_data = function::<extern "C" fn(c_uint) -> *mut c_void>(self.library, get_data);
-        let (Ok(get_size), Ok(get_data)) = (get_size, get_data) else {
-            return &mut [];
-        };
-        let (size, data) = (get_size(kind.number()), get_data(kind.number()));
-        if data.is_null() || size > EMULATOR_MEMORY_MAX_SIZE {
-            return &mut [];
+        let (size, data) = (get_size.ok()?(kind.number()), get_data.ok()?(kind.number()));
+        (!data.is_null() && size <= EMULATOR_MEMORY_MAX_SIZE).then_some((data.cast(), size))
+    }
+
+    /// Copies memory that outlives the power switch to `copy`, which is then empty if there is none. An emulator with a
+    /// thread of its own may be writing just then: the next copy has what this one missed.
+    pub fn copy_memory(&mut self, kind: Memory, copy: &mut Vec<u8>) {
+        copy.clear();
+        if let Some((data, size)) = self.memory(kind) {
+            copy.resize(size, 0);
+            // SAFETY: libretro.h promises this many bytes there, and `copy` has as many. There is no reference to the
+            // emulator's, because a thread of its own may change them.
+            unsafe { ptr::copy_nonoverlapping(data, copy.as_mut_ptr(), size) };
         }
-        // SAFETY: not null, and libretro.h promises this many bytes there. Only the emulator uses them otherwise, and
-        // it does nothing while its owner is borrowed.
-        unsafe { std::slice::from_raw_parts_mut(data.cast(), size) }
+    }
+
+    /// Fills that memory from its start. What does not fit is left out.
+    pub fn fill_memory(&mut self, kind: Memory, content: &[u8]) {
+        if let Some((data, size)) = self.memory(kind) {
+            // SAFETY: as above, and not more than there is on either side.
+            unsafe { ptr::copy_nonoverlapping(content.as_ptr(), data, size.min(content.len())) };
+        }
     }
 
     /// Takes the game out and stops the emulator. Its library stays loaded.
     pub fn stop(self) {
+        #[cfg(target_os = "linux")]
+        if let Some(chip) = &self.chip {
+            chip.announce_end();
+        }
         for name in [c"retro_unload_game", c"retro_deinit"] {
             if let Ok(stop) = function::<extern "C" fn()>(self.library, name) {
                 stop();
             }
+        }
+        #[cfg(target_os = "linux")]
+        if let Some(chip) = self.chip {
+            chip.stop();
         }
     }
 }
@@ -278,6 +342,19 @@ fn connect(library: &'static Library) -> Result<(), Error> {
     function::<extern "C" fn(InputState)>(library, c"retro_set_input_state")?(
         callbacks::input_state,
     );
+    Ok(())
+}
+
+/// Asks about pictures and sound, and gives every player a gamepad.
+fn ask_and_plug_in(library: &'static Library) -> Result<(), Error> {
+    let mut av_info = AvInfo::default();
+    function::<extern "C" fn(&mut AvInfo)>(library, c"retro_get_system_av_info")?(&mut av_info);
+    callbacks::output().set(&av_info);
+    let set_device = c"retro_set_controller_port_device";
+    let set_device = function::<extern "C" fn(c_uint, c_uint)>(library, set_device)?;
+    for port in 0..PORTS {
+        set_device(port, JOYPAD);
+    }
     Ok(())
 }
 

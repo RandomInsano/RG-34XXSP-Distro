@@ -20,8 +20,6 @@ pub mod levels;
 mod library;
 pub mod links;
 #[cfg(target_os = "linux")]
-pub mod nintendo64;
-#[cfg(target_os = "linux")]
 pub mod pads;
 #[cfg(target_os = "linux")]
 pub mod screen;

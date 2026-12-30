@@ -72,7 +72,7 @@ Each step is one or more commits that pass `ci/check-all.sh`.
 6. **Unpacking.** Done. Zip, 7z and RAR on threads of their own, making room with `rg-cache`, damaged archives, several
    discs. `test.py` runs on this computer now, without the container, and waits for events.
 7. **Playing.** Built, but not tried with real games. The separate program for a game: picture, sound, pause menu, saves and save states. Nintendo 64 games
-   run in the same program, in our build of Mupen64Plus.
+   run in the same program, through libretro too since 2026-12-30; that was only tried in a virtual machine, with a game of our own (`test-n64.py`).
    On the handheld, on 2026-12-25, FCEUmm ran a cartridge of our own for ten seconds without a gap in the sound, with 31 %
    of one processor and 23 MB of memory. Told to stop, it saved and ended within 0.13 s. The menus took no measurable
    time in three idle seconds, and 16 MB.
@@ -84,7 +84,7 @@ Each step is one or more commits that pass `ci/check-all.sh`.
    joining one from the menus was not tried on the handheld. Built since,
    but never tried on the handheld: date and time, time zone, brightness, system information, the volume and brightness
    shown over a game, and Bluetooth. Of that, a speaker (JBL Flip 6) and a controller (8BitDo SN30 Pro) worked on the
-   handheld on 2026-12-26, both at once in a Nintendo 64 game.
+   handheld on 2026-12-26, both at once in a Nintendo 64 game (in the standalone Mupen64Plus).
 
 The menus are usable from step 7. Steps 3 and 4 do not depend on step 2, so they can go on while the handheld is not
 at hand.

@@ -63,7 +63,7 @@ Plug USB-C into a computer. The drive `RG34GAMES` appears, with `roms/`, `saves/
 - **Power** opens a menu to sleep, hibernate or shut down. Hibernating switches off too, but the next start goes back to where you were. Closing the lid sleeps.
 - **The volume keys** change the volume, which is remembered.
 - **Y** opens the settings: Wi-Fi, Bluetooth, date and time, brightness, box art, space for unpacked games.
-- **Saves** are in `saves/CONSOLE/GAME/` on the games drive. The games' own saves are written every 10 seconds and when you quit. Save states only load in the emulator and version that made them. Nintendo 64 saves from before each game had a folder are copied from `saves/n64/` when you next start the game; the old files stay there, and once you've checked the game you can delete them. Keep a copy of your saves on a computer.
+- **Saves** are in `saves/CONSOLE/GAME/` on the games drive. The games' own saves are written every 10 seconds and when you quit. Save states only load in the emulator and version that made them. A Nintendo 64 game's saves from before it had a `.srm` file, in its folder or in `saves/n64/`, are used when you next start it; the old files stay there, and once you've checked the game you can delete them. Keep a copy of your saves on a computer.
 - **The games drive** can only be used by one side at a time:
   - The computer has it from plugging in until you eject it or unplug. To hand it over again, unplug and plug in.
   - While a game runs, the handheld keeps it; it appears on the computer when the game ends.
@@ -133,7 +133,7 @@ Please report problems in the [issues](https://github.com/RandomInsano/RG-34XXSP
 | `userland/frontend/` | The game menus, in Rust, and the build of the libretro emulators |
 | `userland/frontend/design/` | The design of the menus, and the photos behind the pictures of the consoles |
 | `userland/frontend/approved-screens/` | [Pictures of the menus](userland/frontend/approved-screens/README.md), which the tests compare with |
-| `userland/mupen64plus/` | The Nintendo 64 emulator |
+| `userland/mupen64plus/` | The graphics driver, and a Nintendo 64 emulator without the menus |
 | `userland/bluetooth/` | BlueZ, BlueALSA and the service that runs them |
 | `userland/` (the rest) | Build settings for BusyBox, wpa_supplicant and Dropbear |
 | `tools/` | Our own compiled programs, one folder each, and scripts for a computer |
@@ -180,7 +180,7 @@ tools/update-handheld.sh           # install
 tools/update-handheld.sh --undo    # back to before the last update
 ```
 
-The Bluetooth service goes along when `BLUETOOTH` names the folder that its build made: do that when `userland/bluetooth/*.c` changed, as the menus and the service have to match. The kernel, BusyBox and the emulators take a full build and a new image. On the handheld itself, `rg-update undo` goes back too.
+The Bluetooth service goes along when `BLUETOOTH` names the folder that its build made: do that when `userland/bluetooth/*.c` changed, as the menus and the service have to match. The emulators go along when `EMULATORS` names the folder that `userland/frontend/build.sh` made. The kernel, BusyBox and the graphics driver take a full build and a new image. On the handheld itself, `rg-update undo` goes back too.
 
 To ask GitHub only once for each picture of box art, run `tools/art-cache.py FOLDER --listen 0.0.0.0` on a computer and add the line `setting`, `cover-cache`, `http://ADDRESS:8034` to `saves/frontend.txt`, with tabs between the three, while the menus are not running. `tools/dummy-games.py` makes a large library of games with nothing in them.
 
@@ -192,6 +192,7 @@ tests/test-rg-good.py
 tests/test-art-cache.py
 userland/frontend/ci/check-all.sh         # what a commit to the menus must pass
 userland/frontend/test.py /tmp/rg-test    # the menus on this computer, compared with approved screenshots
+userland/frontend/test-n64.py FRONTEND LIBRARIES    # a Nintendo 64 game in the real emulator; needs arm64 Linux
 ```
 
 QEMU starts the kernel and userland, presses the power button, makes the games drive and hands it over a simulated cable. It cannot test the handheld's own hardware. On every push, GitHub Actions builds the whole image, with the menus, emulators and Bluetooth, runs the first three tests and keeps the image as a build artifact. The other two run when the menus changed.
@@ -204,6 +205,7 @@ Every patch is a plain diff with a note at the top that says who wrote it, where
 |---|---|
 | `kernel/patches/`, `bootloader/uboot/patches/`, `bootloader/atf/patches/` | `./build.sh unpack` |
 | `userland/mupen64plus/patches/core/`, `gliden64/` | `userland/mupen64plus/build.sh sources` |
+| `userland/frontend/patches/EMULATOR/` | `userland/frontend/build.sh sources` |
 
 Sources that were unpacked before stay as they are: remove their folder in `build/src` (or the container's `/work`) after changing a patch.
 

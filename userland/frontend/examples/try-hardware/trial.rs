@@ -166,7 +166,10 @@ fn try_emulator(screen: &mut Screen, path: &Path) -> Outcome {
     let mut emulator = Emulator::start(
         path,
         &file,
-        Folders::new(&std::env::temp_dir(), &std::env::temp_dir()),
+        (
+            Folders::new(&std::env::temp_dir(), &std::env::temp_dir()),
+            &[],
+        ),
     )?;
     let (pictures, samples) = {
         let output = rg_front::sys::emulator::output();
@@ -194,11 +197,12 @@ fn play(
     let mut heard = 0;
     for _ in 0..PICTURES {
         let before = Instant::now();
-        let output = emulator.step();
+        let mut output = emulator.step();
         thinking.push(before.elapsed());
         enlarge(&output.pixels, output.width, &mut canvas);
         heard += output.samples.iter().filter(|[left, _]| *left != 0).count();
         sound.play(&output.samples)?;
+        output.samples.clear();
         drop(output);
         screen.show(&canvas.0)?;
     }
