@@ -6,6 +6,7 @@
 )]
 
 mod callbacks;
+mod runner;
 
 use std::ffi::{CStr, CString, c_char, c_uint, c_void};
 use std::fmt;
@@ -17,6 +18,7 @@ use std::sync::MutexGuard;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use libloading::Library;
+use runner::Runner;
 
 use super::library::{function, open};
 use crate::limits::{EMULATOR_MEMORY_MAX_SIZE, EMULATOR_STATE_MAX_SIZE};
@@ -84,6 +86,8 @@ pub enum Error {
     OtherVersion(u32),
     /// The game's name or file cannot be passed on.
     GameFile(io::Error),
+    /// The system gives it no thread to run in.
+    NoThread(io::Error),
     /// The game's saves cannot be brought to its folder.
     SaveFolder(io::Error),
     /// The emulator does not accept the game.
@@ -106,6 +110,7 @@ impl fmt::Display for Error {
             Self::SaveFolder(error) => {
                 write!(formatter, "the game's saves cannot be copied: {error}")
             }
+            Self::NoThread(error) => write!(formatter, "the emulator has no thread: {error}"),
             Self::GameRefused => formatter.write_str("the emulator does not accept this game"),
             Self::StateRefused => formatter.write_str("the emulator does not accept this state"),
             Self::PartRefused(what, number) => {
@@ -134,7 +139,7 @@ pub struct Emulator {
     /// The emulator's name for itself.
     pub name: String,
     library: &'static Library,
-    run: extern "C" fn(),
+    runner: Runner,
     /// Some emulators keep reading from here.
     _game: Vec<u8>,
 }
@@ -160,7 +165,8 @@ impl Emulator {
         let game = load_game(library, game, &info)?;
         let mut av_info = AvInfo::default();
         function::<extern "C" fn(&mut AvInfo)>(library, c"retro_get_system_av_info")?(&mut av_info);
-        callbacks::output().set(&av_info);
+        callbacks::set_info(&av_info);
+        callbacks::publish();
         let set_device = c"retro_set_controller_port_device";
         let set_device = function::<extern "C" fn(c_uint, c_uint)>(library, set_device)?;
         for port in 0..PORTS {
@@ -169,20 +175,35 @@ impl Emulator {
         Ok(Self {
             name: name_in(&info),
             library,
-            run: function(library, c"retro_run")?,
+            runner: Runner::new(function(library, c"retro_run")?).map_err(Error::NoThread)?,
             _game: game,
         })
     }
 
     /// Lets the game go on for one picture.
     pub fn step(&mut self) -> MutexGuard<'_, Output> {
-        callbacks::output().samples.clear();
-        (self.run)();
+        self.begin_step();
+        self.finish_step();
         callbacks::output()
+    }
+
+    /// Lets the game go on for one picture on another core. Until [`Self::finish_step`], [`output`] stays as it was.
+    pub fn begin_step(&mut self) {
+        self.finish_step();
+        callbacks::begin();
+        self.runner.begin();
+    }
+
+    /// Waits until that is done, if it was begun.
+    pub fn finish_step(&mut self) {
+        if self.runner.finish() {
+            callbacks::publish();
+        }
     }
 
     /// Everything about where the game is now. `None` if the emulator cannot say.
     pub fn state(&mut self) -> Option<Vec<u8>> {
+        self.finish_step();
         let size = function::<extern "C" fn() -> usize>(self.library, c"retro_serialize_size");
         let size = size.ok()?();
         if size == 0 || size > EMULATOR_STATE_MAX_SIZE {
@@ -201,6 +222,7 @@ impl Emulator {
     ///
     /// When the emulator does not take it. Some only do so after the first step.
     pub fn restore(&mut self, state: &[u8]) -> Result<(), Error> {
+        self.finish_step();
         let load = c"retro_unserialize";
         let load = function::<extern "C" fn(*const c_void, usize) -> bool>(self.library, load)?;
         if load(state.as_ptr().cast(), state.len()) {
@@ -212,6 +234,7 @@ impl Emulator {
 
     /// Memory that outlives the power switch, as the game sees it. Empty if there is none.
     pub fn memory(&mut self, kind: Memory) -> &mut [u8] {
+        self.finish_step();
         let get_size = c"retro_get_memory_size";
         let get_size = function::<extern "C" fn(c_uint) -> usize>(self.library, get_size);
         let get_data = c"retro_get_memory_data";
@@ -224,12 +247,13 @@ impl Emulator {
             return &mut [];
         }
         // SAFETY: not null, and libretro.h promises this many bytes there. Only the emulator uses them otherwise, and
-        // it does nothing while its owner is borrowed.
+        // it does nothing while its owner is borrowed: the last step is finished.
         unsafe { std::slice::from_raw_parts_mut(data.cast(), size) }
     }
 
     /// Takes the game out and stops the emulator. Its library stays loaded.
-    pub fn stop(self) {
+    pub fn stop(mut self) {
+        self.finish_step();
         for name in [c"retro_unload_game", c"retro_deinit"] {
             if let Ok(stop) = function::<extern "C" fn()>(self.library, name) {
                 stop();

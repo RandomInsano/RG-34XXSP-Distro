@@ -94,6 +94,7 @@ fn failed(error: &emulator::Error) -> Failure {
         emulator::Error::GameFile(_) | emulator::Error::GameRefused => Failure::NotAccepted,
         emulator::Error::StateRefused | emulator::Error::SaveFolder(_) => Failure::SaveUnreadable,
         emulator::Error::AlreadyLoaded
+        | emulator::Error::NoThread(_)
         | emulator::Error::NotAnEmulator(_)
         | emulator::Error::OtherVersion(_)
         | emulator::Error::PartRefused(..) => Failure::NoEmulator,
@@ -298,6 +299,23 @@ impl Game {
     /// Lets the game go on for one picture.
     pub(super) fn step(&mut self) {
         self.machine.step();
+        self.look_at_memory();
+    }
+
+    /// Lets the game go on for one picture while the last one is painted. Nothing else may come before the end of that.
+    #[cfg(target_os = "linux")]
+    pub(super) fn begin_step(&mut self) {
+        self.machine.begin_step();
+    }
+
+    /// Waits until that is done.
+    #[cfg(target_os = "linux")]
+    pub(super) fn finish_step(&mut self) {
+        self.machine.finish_step();
+        self.look_at_memory();
+    }
+
+    fn look_at_memory(&mut self) {
         if self.on_card.is_due(self.now) {
             self.keep_memory();
         }

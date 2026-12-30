@@ -46,6 +46,7 @@ fetch_core() {
 	rm -rf "${W:?}/$1"; git init -q "$W/$1"; cd "$W/$1"
 	git fetch -q --depth 1 "https://github.com/$2" "$3"; git checkout -q FETCH_HEAD
 	git submodule update -q --init --recursive --depth 1
+	local p; for p in "$S/patches/$1"/*.patch; do [ ! -f "$p" ] || git apply "$p"; done
 	touch .fetched
 }
 sources() { mkdir -p "$W"; each fetch_core "$@"; }

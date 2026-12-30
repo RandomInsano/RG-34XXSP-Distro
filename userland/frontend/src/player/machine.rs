@@ -62,6 +62,22 @@ impl Machine {
         }
     }
 
+    /// Lets the game go on for one picture while this one is painted.
+    #[cfg(target_os = "linux")]
+    pub(super) fn begin_step(&mut self) {
+        if let Self::Libretro(emulator) = self {
+            emulator.begin_step();
+        }
+    }
+
+    /// Waits until that is done.
+    #[cfg(target_os = "linux")]
+    pub(super) fn finish_step(&mut self) {
+        if let Self::Libretro(emulator) = self {
+            emulator.finish_step();
+        }
+    }
+
     /// What a player holds from now on.
     pub(super) fn hold(&self, player: Player, held: &Held) {
         match self {

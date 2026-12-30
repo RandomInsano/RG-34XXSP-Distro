@@ -57,6 +57,37 @@ impl Stretcher {
     }
 }
 
+/// How far the speeds of a game and the screen may lie apart for the game to follow the screen. Nobody hears so little.
+const NEAR: f64 = 0.01;
+/// The most that the sound is stretched or squeezed to keep the same length of it waiting.
+const NUDGE: f64 = 0.005;
+/// The share of the sound card's room that is kept filled.
+const FILLED: f64 = 0.5;
+/// With less than this share filled, waiting for the screen could leave a gap in the sound.
+pub const ENOUGH: f64 = 0.3;
+
+/// How much faster than usual a game runs when it makes one picture for every refresh of the screen. `None` if that
+/// would be noticed, as with a game made for 50 or 75 pictures a second.
+#[must_use]
+pub fn speed_with_screen(refreshes: f64, pictures: f64) -> Option<f64> {
+    let speed = refreshes / pictures;
+    ((speed - 1.0).abs() <= NEAR).then_some(speed)
+}
+
+/// The rate to take an emulator's sound for, so that it lasts as long as the screen needs. `filled` is the share of the
+/// sound card's room that is filled: the clocks of the two never agree quite.
+#[must_use]
+pub fn steady_rate(rate: f64, speed: f64, filled: f64) -> f64 {
+    let nudge = (filled - FILLED) / FILLED.max(1.0 - FILLED);
+    rate * speed * (1.0 + nudge.clamp(-1.0, 1.0) * NUDGE)
+}
+
+/// How much silence to begin with, so that the usual share of the sound card's `room` is filled.
+#[must_use]
+pub fn silence_first(room: usize) -> usize {
+    (room as f64 * FILLED) as usize
+}
+
 fn between(one: Sample, other: Sample, place: f64) -> Sample {
     let side = |one: i16, other: i16| {
         let (one, other) = (f64::from(one), f64::from(other));
@@ -116,6 +147,35 @@ mod tests {
             Stretcher::default().stretch(&samples, (rate, 48_000), &mut output);
         }
         assert_eq!(output.len(), 30);
+    }
+
+    #[test]
+    fn only_games_about_as_fast_as_the_screen_follow_it() {
+        for near in [59.73, 60.0, 60.0988, 60.25] {
+            assert!(speed_with_screen(60.0, near).is_some(), "{near}");
+        }
+        for other in [50.0, 50.27, 75.47, 0.0, -60.0, f64::NAN, f64::INFINITY] {
+            assert_eq!(speed_with_screen(60.0, other), None, "{other}");
+        }
+    }
+
+    #[test]
+    fn the_sound_that_waits_settles_in_the_middle() {
+        // The clocks of real screens and sound cards differ by less than this 0.1 %, and the sound starts nearly used up or nearly full.
+        let (room, turn) = (3360.0, 1.0 / 59.94);
+        for start in [0.1, 0.9] {
+            let mut stretcher = Stretcher::default();
+            let (mut waiting, mut output) = (start * room, Vec::new());
+            for _ in 0..3000 {
+                waiting -= 48_000.0 * turn;
+                let rate = steady_rate(32_040.0, 60.0 / 60.0988, waiting / room);
+                output.clear();
+                stretcher.stretch(&[[0; 2]; 533], (rate, 48_000), &mut output);
+                waiting += output.len() as f64;
+            }
+            let filled = (waiting - 48_000.0 * turn) / room;
+            assert!((ENOUGH + 0.05..0.75).contains(&filled), "{filled}");
+        }
     }
 
     #[test]

@@ -102,6 +102,7 @@ pub struct Screen {
     /// The kernel takes one change at a time.
     pending: Option<Change>,
     appeared: Option<u32>,
+    refreshes: f64,
 }
 
 impl fmt::Debug for Screen {
@@ -133,6 +134,7 @@ impl Screen {
             spare,
             pending: None,
             appeared: None,
+            refreshes: refreshes_a_second(&output.mode),
         })
     }
 
@@ -174,6 +176,12 @@ impl Screen {
             }
         }
         Ok(true)
+    }
+
+    /// How many times a second the screen shows a picture. 0 if it does not say.
+    #[must_use]
+    pub const fn refreshes_a_second(&self) -> f64 {
+        self.refreshes
     }
 
     /// At which refresh of the screen the last picture appeared, for measuring. The screen counts them, 60 a second.
@@ -258,6 +266,18 @@ impl Buffer {
                 place.copy_from_slice(row);
             }
         }
+    }
+}
+
+/// The mode's own number is rounded to a whole one.
+fn refreshes_a_second(mode: &Mode) -> f64 {
+    let (_, _, across) = mode.hsync();
+    let (_, _, down) = mode.vsync();
+    let pixels = f64::from(across) * f64::from(down);
+    if pixels > 0.0 {
+        f64::from(mode.clock()) * 1000.0 / pixels
+    } else {
+        0.0
     }
 }
 

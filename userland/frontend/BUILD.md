@@ -77,6 +77,56 @@ ci/try-overlay.sh root@10.34.34.1 /games/roms/n64/GAME.z64
 
 ### Measuring the battery
 
+`examples/replay-movie` replays a Super Nintendo game from a movie of Snes9x (SMV, one player, from the start) and
+counts the pictures that do not reach the screen in time. It has the pace of `src/player/handheld.rs` (`screen`), or lets the sound
+card set it (`sound`), or measures only the emulator (`fast`). Movies of TASVideos do not stay in step in our emulators, so look
+whether the game really gets anywhere. Here from picture 2350, 1800 pictures:
+
+```sh
+ci/build-here.sh opt/frontend/lib --example replay-movie
+ci/replay-movie.sh root@10.34.34.1 GAME.smc MOVIE.smv snes9x2010 2350 1800 screen
+```
+
+A number after `screen` is the speed of the processor in kHz: `480000` is the lowest. Without a movie, `-` presses some usual
+buttons.
+
+### Free games to measure with
+
+The examples of [OpenSNES](https://github.com/k0b3n4irb/opensnes) load the Super Nintendo emulators in different ways. **Keep them out of this
+repository and of images.** OpenSNES is under the MIT licence and calls the art of these three CC0, but its own review has not
+confirmed the licence of SNESMOD, which plays the music of `rooftop_run`. This puts them in `target/`, which git ignores:
+
+```sh
+mkdir -p target/test-games
+curl -L -o target/test-games/opensnes.zip \
+  https://github.com/k0b3n4irb/opensnes/releases/download/v0.56.0/opensnes-examples_v0.56.0.zip
+echo "55e80f99564387312703bfa400311bcfcb46bf533a4f00e7aae54c16d2ded5b0  target/test-games/opensnes.zip" | shasum -a 256 -c
+unzip -j -o target/test-games/opensnes.zip '*/bin/rooftop_run.sfc' '*/bin/mode7_racing.sfc' '*/bin/mode5_hires.sfc' \
+  -d target/test-games
+```
+
+Then, with the handheld on its cable, 480 pictures of each at the lowest speed:
+
+```sh
+for game in rooftop_run mode7_racing mode5_hires; do
+  ci/replay-movie.sh root@10.34.34.1 target/test-games/$game.sfc - snes9x2010 1000 480 screen 480000
+done
+```
+
+"work" is the time for a picture, which has 16.7 ms; "left out" and how often the sound began say whether that was enough.
+On 2026-12-30, with Snes9x 2010 and `patches/snes9x2010/`, none left out a picture:
+
+| Game | What it draws | Full speed | At 480 MHz | At 1416 MHz | At 480 MHz without the patch |
+|---|---|---|---|---|---|
+| `rooftop_run` | A platform game that scrolls, with music | 60 a second | 60.0, 10.2 ms | 60.0, 4.7 ms | 59.9, 10.2 ms |
+| `mode7_racing` | A race on a track that turns (mode 7) | 60 a second | 60.0, 13.4 ms | 60.0, 5.5 ms | 54.8, 17.9 ms |
+| `mode5_hires` | A still page of 512 by 448 pixels, interlaced | 30 a second | 30.0, 28.0 ms | 30.1 | 27.5, 36.3 ms |
+
+The emulator makes one picture of `mode5_hires` out of two halves, so each has 33.3 ms, and at 1416 MHz its "work" is mostly
+waiting for the sound card. Nothing here tests the SuperFX chip: the SuperFX example of OpenSNES stays blank in Snes9x 2010.
+
+To try an emulator that is not on the handheld, give its file (`.so`) in place of `snes9x2010`.
+
 `examples/measure-battery` compares what a still, a moving and a resting screen take. The handheld stays on its cable, with
 its battery at 85 % or less:
 
@@ -88,7 +138,8 @@ ci/measure-battery.sh root@10.34.34.1
 ### Everything, with the emulators
 
 In an Ubuntu 26.04 arm64 container, with this folder at `/s` and an output folder at `/out`: `build.sh deps`,
-`sources`, `cores`, `front`, `bundle`. The result is `/out/frontend`.
+`sources`, `cores`, `front`, `bundle`. The result is `/out/frontend`. `sources` also applies `patches/NAME/*.patch` to the
+emulator of that name.
 
 ## Test the built program
 

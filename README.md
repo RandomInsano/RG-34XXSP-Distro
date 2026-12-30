@@ -194,6 +194,8 @@ userland/frontend/ci/check-all.sh         # what a commit to the menus must pass
 userland/frontend/test.py /tmp/rg-test    # the menus on this computer, compared with approved screenshots
 ```
 
+How fast the emulators are is measured on the handheld, with free games to download: see [BUILD.md](userland/frontend/BUILD.md#free-games-to-measure-with).
+
 QEMU starts the kernel and userland, presses the power button, makes the games drive and hands it over a simulated cable. It cannot test the handheld's own hardware. On every push, GitHub Actions builds the whole image, with the menus, emulators and Bluetooth, runs the first three tests and keeps the image as a build artifact. The other two run when the menus changed.
 
 ### Change a patch
@@ -204,6 +206,7 @@ Every patch is a plain diff with a note at the top that says who wrote it, where
 |---|---|
 | `kernel/patches/`, `bootloader/uboot/patches/`, `bootloader/atf/patches/` | `./build.sh unpack` |
 | `userland/mupen64plus/patches/core/`, `gliden64/` | `userland/mupen64plus/build.sh sources` |
+| `userland/frontend/patches/snes9x2010/` | `userland/frontend/build.sh sources` |
 
 Sources that were unpacked before stay as they are: remove their folder in `build/src` (or the container's `/work`) after changing a patch.
 

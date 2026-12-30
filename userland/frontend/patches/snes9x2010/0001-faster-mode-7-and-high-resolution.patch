@@ -1,0 +1,1028 @@
+Origin: written for this project, against libretro/snes9x2010 7ed5736
+
+Draw mode 7, and high resolution (modes 5 and 6), fast enough for the handheld's lowest processor speed, 480 MHz. The
+renderer had ARM vector code (NEON) for ordinary tiles only, and drew these dot by dot:
+
+- Mode 7 with the default "stable" filter: only looks up the two texels that the filter blends, not four, and draws eight
+  dots of BG1 at once. All the other mode 7 loops with that filter gain from the lookup too.
+- Tiles and the backdrop with two dots a pixel, without color math: eight pixels at once.
+
+The pictures are the same to the last bit. A picture of mode7_racing (see BUILD.md) took 16.3 ms and takes 11.9 ms, and
+one of mode5_hires 32.5 and 23.4 ms.
+
+diff --git a/src/tile.c b/src/tile.c
+index 019e531..c270359 100644
+--- a/src/tile.c
++++ b/src/tile.c
+@@ -597,6 +597,52 @@ static INLINE uint16x8_t tile_z2x1_sd_select_mask_neon(uint8x8_t sdb8)
+     return vcombine_u16(z.val[0], z.val[1]);
+ }
+ 
++/* Store 8 pixels of two dots each where mask8 is set, and their depth.
++ * Both dots of a pixel share its depth, and s is the first dot. */
++static INLINE void tile_store_2x1_neon(uint8_t *db, uint16_t *s,
++      uint8x8_t mask8, uint8_t z, uint16x8_t dot1, uint16x8_t dot2)
++{
++    const uint16x8_t mask16 = vreinterpretq_u16_s16(vmovl_s8(vreinterpret_s8_u8(mask8)));
++    uint16x8x2_t dots = vld2q_u16(s);
++    dots.val[0] = vbslq_u16(mask16, dot1, dots.val[0]);
++    dots.val[1] = vbslq_u16(mask16, dot2, dots.val[1]);
++    vst2q_u16(s, dots);
++    vst1q_u8(db, vbslq_u8(vreinterpretq_u8_u16(mask16), vdupq_n_u8(z), vld1q_u8(db)));
++}
++
++static INLINE int tile_mask_is_empty_neon(uint8x8_t mask8)
++{
++    return vget_lane_u64(vreinterpret_u64_u8(mask8), 0) == 0;
++}
++
++/* One row of an unclipped DrawTile16 with two dots a pixel and no color
++ * math. Without a subscreen this is DRAW_PIXEL_N2x1 eight times. With
++ * one it is DRAW_PIXEL_H2x1_FAST: s and subscreen are then one dot
++ * further, so that a pixel's second dot is the even dot of the next. */
++static INLINE void tile_draw_row_nomath_2x1_neon(
++      uint8_t *db, uint16_t *s, const uint8_t *bp, int hflip,
++      uint8_t Z1, uint8_t Z2, const uint16_t *palette,
++      const uint16_t *subscreen, int clip)
++{
++    uint16_t   col[8] __attribute__((aligned(16)));
++    uint8x8_t  pix = vld1_u8(bp);
++    uint8x8_t  mask8;
++    uint16x8_t dot1, dot2;
++    int n;
++
++    if (hflip)
++        pix = vrev64_u8(pix);
++    mask8 = vand_u8(vtst_u8(pix, pix), vcgt_u8(vdup_n_u8(Z1), vld2_u8(db).val[0]));
++    if (tile_mask_is_empty_neon(mask8))
++        return;
++    for (n = 0; n < 8; n++)
++        col[n] = palette[bp[hflip ? 7 - n : n]];
++    dot1 = dot2 = vld1q_u16(col);
++    if (subscreen)
++        dot2 = clip ? vdupq_n_u16(0) : vld2q_u16(subscreen).val[1];
++    tile_store_2x1_neon(db, s, mask8, Z2, dot1, dot2);
++}
++
+ #endif /* TILE_HAVE_NEON */
+ 
+ static uint16_t	DirectColourMaps[8][256];
+@@ -1236,6 +1282,23 @@ static uint8_t ConvertTile4h_even (uint8_t *pCache, uint32_t TileAddr, uint32_t
+         GFX.DB[Offset + 2 * N] = GFX.DB[Offset + 2 * N + 1] = GFX.Z2; \
+     }
+ 
++/* A whole row without color math, where the pixels need no edge handling. */
++#if defined(TILE_HAVE_NEON)
++#define DRAW_ROW_N2x1_NOMATH(HFLIP) \
++    tile_draw_row_nomath_2x1_neon(GFX.DB + Offset, GFX.S + Offset, bp, HFLIP, \
++        GFX.Z1, GFX.Z2, GFX.ScreenColors, NULL, 0);
++#define DRAW_ROW_H2x1_NOMATH(HFLIP) \
++    tile_draw_row_nomath_2x1_neon(GFX.DB + Offset, GFX.S + Offset + 1, bp, HFLIP, \
++        GFX.Z1, GFX.Z2, GFX.ScreenColors, GFX.SubScreen + Offset + 1, GFX.ClipColors);
++#else
++#define DRAW_ROW_N2x1_NOMATH(HFLIP) \
++    for (n = 0; n < 8; n++) \
++        DRAW_PIXEL_N2x1(n, Pix = bp[(HFLIP) ? 7 - n : n], NOMATH, ADD)
++#define DRAW_ROW_H2x1_NOMATH(HFLIP) \
++    for (n = 0; n < 8; n++) \
++        DRAW_PIXEL_H2x1_FAST(n, Pix = bp[(HFLIP) ? 7 - n : n], NOMATH, ADD)
++#endif
++
+ /* True when a <=8 pixel run starting at OffsetInLine could contain a
+  * subpixel equal to 0, S9xCurRenderRegs->RealPPL, or (SNES_WIDTH - 1) * 2. Conservative
+  * by design; edge runs fall back to the exact per-pixel macro. */
+@@ -2460,10 +2523,7 @@ static void DrawTile16_Normal2x1 (uint32_t Tile, uint32_t Offset, uint32_t Start
+         bp = pCache + (StartLine);
+         for (l = LineCount; l > 0; l--, bp += (8), Offset += S9xCurRenderRegs->PPL)
+         {
+-            for (n = 0; n < 8; n++)
+-            {
+-                DRAW_PIXEL_N2x1(n, Pix = bp[n], NOMATH, ADD)
+-            }
++            DRAW_ROW_N2x1_NOMATH(0)
+         }
+     }
+     else
+@@ -2472,10 +2532,7 @@ static void DrawTile16_Normal2x1 (uint32_t Tile, uint32_t Offset, uint32_t Start
+         bp = pCache + (StartLine);
+         for (l = LineCount; l > 0; l--, bp += (8), Offset += S9xCurRenderRegs->PPL)
+         {
+-            for (n = 0; n < 8; n++)
+-            {
+-                DRAW_PIXEL_N2x1(n, Pix = bp[7 - n], NOMATH, ADD)
+-            }
++            DRAW_ROW_N2x1_NOMATH(1)
+         }
+     }
+     else
+@@ -2484,10 +2541,7 @@ static void DrawTile16_Normal2x1 (uint32_t Tile, uint32_t Offset, uint32_t Start
+         bp = pCache + 56 - (StartLine);
+         for (l = LineCount; l > 0; l--, bp -= (8), Offset += S9xCurRenderRegs->PPL)
+         {
+-            for (n = 0; n < 8; n++)
+-            {
+-                DRAW_PIXEL_N2x1(n, Pix = bp[n], NOMATH, ADD)
+-            }
++            DRAW_ROW_N2x1_NOMATH(0)
+         }
+     }
+     else
+@@ -2495,10 +2549,7 @@ static void DrawTile16_Normal2x1 (uint32_t Tile, uint32_t Offset, uint32_t Start
+         bp = pCache + 56 - (StartLine);
+         for (l = LineCount; l > 0; l--, bp -= (8), Offset += S9xCurRenderRegs->PPL)
+         {
+-            for (n = 0; n < 8; n++)
+-            {
+-                DRAW_PIXEL_N2x1(n, Pix = bp[7 - n], NOMATH, ADD)
+-            }
++            DRAW_ROW_N2x1_NOMATH(1)
+         }
+     }
+ }
+@@ -3501,10 +3552,7 @@ static void DrawTile16_Hires (uint32_t Tile, uint32_t Offset, uint32_t StartLine
+         for (l = LineCount; l > 0; l--, bp += (8), Offset += S9xCurRenderRegs->PPL)
+         {
+             if (!hires_edge)
+-            for (n = 0; n < 8; n++)
+-            {
+-                DRAW_PIXEL_H2x1_FAST(n, Pix = bp[n], NOMATH, ADD)
+-            }
++            DRAW_ROW_H2x1_NOMATH(0)
+             else
+             for (n = 0; n < 8; n++)
+             {
+@@ -3519,10 +3567,7 @@ static void DrawTile16_Hires (uint32_t Tile, uint32_t Offset, uint32_t StartLine
+         for (l = LineCount; l > 0; l--, bp += (8), Offset += S9xCurRenderRegs->PPL)
+         {
+             if (!hires_edge)
+-            for (n = 0; n < 8; n++)
+-            {
+-                DRAW_PIXEL_H2x1_FAST(n, Pix = bp[7 - n], NOMATH, ADD)
+-            }
++            DRAW_ROW_H2x1_NOMATH(1)
+             else
+             for (n = 0; n < 8; n++)
+             {
+@@ -3537,10 +3582,7 @@ static void DrawTile16_Hires (uint32_t Tile, uint32_t Offset, uint32_t StartLine
+         for (l = LineCount; l > 0; l--, bp -= (8), Offset += S9xCurRenderRegs->PPL)
+         {
+             if (!hires_edge)
+-            for (n = 0; n < 8; n++)
+-            {
+-                DRAW_PIXEL_H2x1_FAST(n, Pix = bp[n], NOMATH, ADD)
+-            }
++            DRAW_ROW_H2x1_NOMATH(0)
+             else
+             for (n = 0; n < 8; n++)
+             {
+@@ -3554,10 +3596,7 @@ static void DrawTile16_Hires (uint32_t Tile, uint32_t Offset, uint32_t StartLine
+         for (l = LineCount; l > 0; l--, bp -= (8), Offset += S9xCurRenderRegs->PPL)
+         {
+             if (!hires_edge)
+-            for (n = 0; n < 8; n++)
+-            {
+-                DRAW_PIXEL_H2x1_FAST(n, Pix = bp[7 - n], NOMATH, ADD)
+-            }
++            DRAW_ROW_H2x1_NOMATH(1)
+             else
+             for (n = 0; n < 8; n++)
+             {
+@@ -4266,10 +4305,7 @@ static void DrawTile16_Interlace (uint32_t Tile, uint32_t Offset, uint32_t Start
+         bp = pCache + ((StartLine * 2 + BG.InterlaceLine));
+         for (l = LineCount; l > 0; l--, bp += (16), Offset += S9xCurRenderRegs->PPL)
+         {
+-            for (n = 0; n < 8; n++)
+-            {
+-                DRAW_PIXEL_N2x1(n, Pix = bp[n], NOMATH, ADD)
+-            }
++            DRAW_ROW_N2x1_NOMATH(0)
+         }
+     }
+     else
+@@ -4278,10 +4314,7 @@ static void DrawTile16_Interlace (uint32_t Tile, uint32_t Offset, uint32_t Start
+         bp = pCache + ((StartLine * 2 + BG.InterlaceLine));
+         for (l = LineCount; l > 0; l--, bp += (16), Offset += S9xCurRenderRegs->PPL)
+         {
+-            for (n = 0; n < 8; n++)
+-            {
+-                DRAW_PIXEL_N2x1(n, Pix = bp[7 - n], NOMATH, ADD)
+-            }
++            DRAW_ROW_N2x1_NOMATH(1)
+         }
+     }
+     else
+@@ -4290,10 +4323,7 @@ static void DrawTile16_Interlace (uint32_t Tile, uint32_t Offset, uint32_t Start
+         bp = pCache + 56 - ((StartLine * 2 + BG.InterlaceLine));
+         for (l = LineCount; l > 0; l--, bp -= (16), Offset += S9xCurRenderRegs->PPL)
+         {
+-            for (n = 0; n < 8; n++)
+-            {
+-                DRAW_PIXEL_N2x1(n, Pix = bp[n], NOMATH, ADD)
+-            }
++            DRAW_ROW_N2x1_NOMATH(0)
+         }
+     }
+     else
+@@ -4301,10 +4331,7 @@ static void DrawTile16_Interlace (uint32_t Tile, uint32_t Offset, uint32_t Start
+         bp = pCache + 56 - ((StartLine * 2 + BG.InterlaceLine));
+         for (l = LineCount; l > 0; l--, bp -= (16), Offset += S9xCurRenderRegs->PPL)
+         {
+-            for (n = 0; n < 8; n++)
+-            {
+-                DRAW_PIXEL_N2x1(n, Pix = bp[7 - n], NOMATH, ADD)
+-            }
++            DRAW_ROW_N2x1_NOMATH(1)
+         }
+     }
+ }
+@@ -4789,10 +4816,7 @@ static void DrawTile16_HiresInterlace (uint32_t Tile, uint32_t Offset, uint32_t
+         for (l = LineCount; l > 0; l--, bp += (16), Offset += S9xCurRenderRegs->PPL)
+         {
+             if (!hires_edge)
+-            for (n = 0; n < 8; n++)
+-            {
+-                DRAW_PIXEL_H2x1_FAST(n, Pix = bp[n], NOMATH, ADD)
+-            }
++            DRAW_ROW_H2x1_NOMATH(0)
+             else
+             for (n = 0; n < 8; n++)
+             {
+@@ -4807,10 +4831,7 @@ static void DrawTile16_HiresInterlace (uint32_t Tile, uint32_t Offset, uint32_t
+         for (l = LineCount; l > 0; l--, bp += (16), Offset += S9xCurRenderRegs->PPL)
+         {
+             if (!hires_edge)
+-            for (n = 0; n < 8; n++)
+-            {
+-                DRAW_PIXEL_H2x1_FAST(n, Pix = bp[7 - n], NOMATH, ADD)
+-            }
++            DRAW_ROW_H2x1_NOMATH(1)
+             else
+             for (n = 0; n < 8; n++)
+             {
+@@ -4825,10 +4846,7 @@ static void DrawTile16_HiresInterlace (uint32_t Tile, uint32_t Offset, uint32_t
+         for (l = LineCount; l > 0; l--, bp -= (16), Offset += S9xCurRenderRegs->PPL)
+         {
+             if (!hires_edge)
+-            for (n = 0; n < 8; n++)
+-            {
+-                DRAW_PIXEL_H2x1_FAST(n, Pix = bp[n], NOMATH, ADD)
+-            }
++            DRAW_ROW_H2x1_NOMATH(0)
+             else
+             for (n = 0; n < 8; n++)
+             {
+@@ -4842,10 +4860,7 @@ static void DrawTile16_HiresInterlace (uint32_t Tile, uint32_t Offset, uint32_t
+         for (l = LineCount; l > 0; l--, bp -= (16), Offset += S9xCurRenderRegs->PPL)
+         {
+             if (!hires_edge)
+-            for (n = 0; n < 8; n++)
+-            {
+-                DRAW_PIXEL_H2x1_FAST(n, Pix = bp[7 - n], NOMATH, ADD)
+-            }
++            DRAW_ROW_H2x1_NOMATH(1)
+             else
+             for (n = 0; n < 8; n++)
+             {
+@@ -12066,23 +12081,14 @@ static void DrawBackdrop16_Normal2x1 (uint32_t Offset, uint32_t Left, uint32_t R
+ #elif defined(TILE_HAVE_NEON)
+     {
+         const uint16x8_t vColor = vdupq_n_u16(fill_color);
+-        const uint8x8_t  vOne8  = vdup_n_u8(1);
+         for (l = S9xCurRenderRegs->StartY; l <= S9xCurRenderRegs->EndY; l++, Offset += S9xCurRenderRegs->PPL)
+         {
+-            x = Left;
+-            for (; x + 4 <= Right; x += 4)
++            for (x = Left; x + 8 <= Right; x += 8)
+             {
+-                uint8_t  *db_ptr = GFX.DB + Offset + 2 * x;
+-                uint16_t *s_ptr  = GFX.S  + Offset + 2 * x;
+-                uint8x8_t  db8    = vld1_u8(db_ptr);
+-                uint16x4_t mask4  = tile_z2x1_mask_neon(db8);
+-                uint8x8_t  mask8  = vreinterpret_u8_u16(mask4);
+-                uint8x8_t  newdb  = vbsl_u8(mask8, vOne8, db8);
+-                vst1_u8(db_ptr, newdb);
+-                uint16x8_t mask16 = tile_z2x1_mask_widen_neon(mask4);
+-                uint16x8_t sOld   = vld1q_u16(s_ptr);
+-                uint16x8_t sNew   = vbslq_u16(mask16, vColor, sOld);
+-                vst1q_u16(s_ptr, sNew);
++                uint8_t  *db    = GFX.DB + Offset + 2 * x;
++                uint8x8_t mask8 = vceq_u8(vld2_u8(db).val[0], vdup_n_u8(0));
++                if (!tile_mask_is_empty_neon(mask8))
++                    tile_store_2x1_neon(db, GFX.S + Offset + 2 * x, mask8, 1, vColor, vColor);
+             }
+             for (; x < Right; x++)
+                 BACKDROP_PIXEL_N2x1(x, NOMATH, ADD)
+@@ -12855,7 +12861,30 @@ static void DrawBackdrop16_Hires (uint32_t Offset, uint32_t Left, uint32_t Right
+     GFX.ScreenColors = GFX.ClipColors ? BlackColourMap : GFX.RealScreenColors;
+     for (l = S9xCurRenderRegs->StartY; l <= S9xCurRenderRegs->EndY; l++, Offset += S9xCurRenderRegs->PPL)
+     {
+-        for (x = Left; x < Right; x++)
++        x = Left;
++#if defined(TILE_HAVE_NEON)
++        /* The first and the last pixel of a line are special, so they are
++         * left to the macro, as is a line shorter than usual. */
++        if (S9xCurRenderRegs->RealPPL >= SNES_WIDTH * 2)
++        {
++            const uint16x8_t vColor = vdupq_n_u16(GFX.ScreenColors[0]);
++            if (x == 0 && x < Right)
++            {
++                BACKDROP_PIXEL_H2x1(x, NOMATH, ADD)
++                x++;
++            }
++            for (; x + 8 <= Right && x + 8 < SNES_WIDTH; x += 8)
++            {
++                uint8_t  *db    = GFX.DB + Offset + 2 * x;
++                uint8x8_t mask8 = vceq_u8(vld2_u8(db).val[0], vdup_n_u8(0));
++                if (!tile_mask_is_empty_neon(mask8))
++                    tile_store_2x1_neon(db, GFX.S + Offset + 2 * x + 1, mask8, 1, vColor,
++                        GFX.ClipColors ? vdupq_n_u16(0)
++                                       : vld2q_u16(GFX.SubScreen + Offset + 2 * x + 1).val[1]);
++            }
++        }
++#endif
++        for (; x < Right; x++)
+             BACKDROP_PIXEL_H2x1(x, NOMATH, ADD)
+     }
+ }
+@@ -13549,6 +13578,58 @@ static INLINE int m7hr_blend_stable(uint8_t p_tl, uint8_t p_tr, uint8_t p_bl, ui
+ 		} \
+ 	}
+ 
++/* The same pixels as M7HR_LOOKUP_4 and m7hr_blend_stable make, for less
++ * work: only the depth decides whether anything is looked up at all, and
++ * the two texels of the top row are nearly always enough. Where the full
++ * way divides by the weight of what is not transparent, that weight
++ * cancels out, and all it does is clear the low bit of green.
++ *
++ * Returns whether there is a pixel. row is the row of the tile at Xi, Yi,
++ * and b its unmasked texel there. */
++static INLINE int m7hr_stable_pixel (int Xi, int Yi, uint32_t Xf, const uint8_t *row, uint8_t b,
++      const uint8_t *vram, uint8_t mask, const uint16_t *colors, uint16_t *out)
++{
++#define M7HR_TEXEL(X_, Y_) \
++	(vram[1 + (vram[(((Y_) & ~7) << 5) + (((X_) >> 2) & ~1)] << 7) + (((Y_) & 7) << 4) + (((X_) & 7) << 1)] & mask)
++	const int Xi1 = (Xi + 1) & 0x3ff;
++	const uint8_t left  = b & mask;
++	const uint8_t right = (Xi & 7) != 7 ? row[((Xi & 7) + 1) << 1] & mask : M7HR_TEXEL(Xi1, Yi);
++
++	if (left == right)
++	{
++		uint16_t c;
++		if (left == 0)
++			return 0;
++		c = colors[left];
++		if (c & 0x20)
++		{
++			const int Yi1 = (Yi + 1) & 0x3ff;
++			if (!M7HR_TEXEL(Xi, Yi1) || !M7HR_TEXEL(Xi1, Yi1))
++				c &= ~0x20;
++		}
++		*out = c;
++	}
++	else if (right == 0)
++		*out = colors[left] & ~0x20;
++	else if (left == 0)
++	{
++		if (Xf == 0)
++			return 0;
++		*out = colors[right] & ~0x20;
++	}
++	else
++	{
++		/* M7HR_BLEND_RGB for red, green and blue at once, 16 bits apart. */
++		const uint32_t l = colors[left], r = colors[right];
++		const uint64_t l3 = (l & 0x1f) | ((l & 0x7c0) << 10) | ((uint64_t)(l & 0xf800) << 21);
++		const uint64_t r3 = (r & 0x1f) | ((r & 0x7c0) << 10) | ((uint64_t)(r & 0xf800) << 21);
++		const uint64_t mix = l3 * (256 - Xf) + r3 * Xf;
++		*out = (uint16_t)(((mix >> 8) & 0x1f) | ((mix >> 18) & 0x7c0) | ((mix >> 29) & 0xf800));
++	}
++	return 1;
++#undef M7HR_TEXEL
++}
++
+ /* Wrapper: take a fractional sample position (X_full, Y_full in
+    16.8 fixed-point), look up the four bilinear corners, and blend
+    + write through M7HR_BLEND_AND_WRITE. Used by the wrap path
+@@ -13566,12 +13647,29 @@ static INLINE int m7hr_blend_stable(uint8_t p_tl, uint8_t p_tr, uint8_t p_bl, ui
+ 		int Xi = ((X_full) >> 8) & 0x3ff; \
+ 		int Yi = ((Y_full) >> 8) & 0x3ff; \
+ 		uint32_t Xf = (uint32_t)((X_full) & 0xff); \
+-		uint32_t Yf = (uint32_t)((Y_full) & 0xff); \
+-		uint8_t p_tl, p_tr, p_bl, p_br; \
+-		uint8_t b_tl_raw_; \
+-		M7HR_LOOKUP_4(Xi, Yi, p_tl, p_tr, p_bl, p_br, b_tl_raw_, (vram1), (mask)); \
+-		M7HR_BLEND_AND_WRITE(out_offset, p_tl, p_tr, p_bl, p_br, b_tl_raw_, Xf, Yf, \
+-		                     math_selector, math_op, z1_expr, z2_expr, (offset), smooth_arg); \
++		if (smooth_arg) \
++		{ \
++			uint32_t Yf = (uint32_t)((Y_full) & 0xff); \
++			uint8_t p_tl, p_tr, p_bl, p_br; \
++			uint8_t b_tl_raw_; \
++			M7HR_LOOKUP_4(Xi, Yi, p_tl, p_tr, p_bl, p_br, b_tl_raw_, (vram1), (mask)); \
++			M7HR_BLEND_AND_WRITE(out_offset, p_tl, p_tr, p_bl, p_br, b_tl_raw_, Xf, Yf, \
++			                     math_selector, math_op, z1_expr, z2_expr, (offset), 1); \
++		} \
++		else \
++		{ \
++			const uint8_t *vram_ = (vram1) - 1; \
++			const uint8_t *row_ = (vram1) + (vram_[((Yi & ~7) << 5) + ((Xi >> 2) & ~1)] << 7) + ((Yi & 7) << 4); \
++			const uint8_t b = row_[(Xi & 7) << 1]; \
++			const uint32_t at_ = (offset) + (out_offset); \
++			uint16_t c_; \
++			if ((z1_expr) > GFX.DB[at_] && \
++			    m7hr_stable_pixel(Xi, Yi, Xf, row_, b, vram_, (mask), GFX.ScreenColors, &c_)) \
++			{ \
++				GFX.S[at_] = math_selector(math_op, c_, GFX.SubScreen[at_], GFX.SubZBuffer[at_]); \
++				GFX.DB[at_] = (z2_expr); \
++			} \
++		} \
+ 	}
+ 
+ /* ====================================================================
+@@ -33085,10 +33183,8 @@ static void DrawMode7BG1BL4X_Normal1x1 (uint32_t Left, uint32_t Right, int D)
+                     uint8_t b_tl_raw_;
+                     if (((Xs | Ys) & ~0x3ff) == 0)
+                     {
+-                        M7HR_LOOKUP_4(Xs, Ys, p_tl, p_tr, p_bl, p_br,
+-                                      b_tl_raw_, VRAM1, 0xff);
+-                        M7HR_BLEND_AND_WRITE(4 * x + sub,
+-                            p_tl, p_tr, p_bl, p_br, b_tl_raw_, Xfs, Yfs,
++                        M7HR_SAMPLE_BILINEAR(4 * x + sub, AA + BB, CC + DD,
++                        VRAM1, 0xff,
+                             NOMATH, ADD,
+                             ((D + 7)), ((D + 7)), Offset, smooth);
+                     }
+@@ -33198,10 +33294,8 @@ static void DrawMode7BG1BL4XAdd_Normal1x1 (uint32_t Left, uint32_t Right, int D)
+                     uint8_t b_tl_raw_;
+                     if (((Xs | Ys) & ~0x3ff) == 0)
+                     {
+-                        M7HR_LOOKUP_4(Xs, Ys, p_tl, p_tr, p_bl, p_br,
+-                                      b_tl_raw_, VRAM1, 0xff);
+-                        M7HR_BLEND_AND_WRITE(4 * x + sub,
+-                            p_tl, p_tr, p_bl, p_br, b_tl_raw_, Xfs, Yfs,
++                        M7HR_SAMPLE_BILINEAR(4 * x + sub, AA + BB, CC + DD,
++                        VRAM1, 0xff,
+                             REGMATH, ADD,
+                             ((D + 7)), ((D + 7)), Offset, smooth);
+                     }
+@@ -33311,10 +33405,8 @@ static void DrawMode7BG1BL4XAddBrightness_Normal1x1 (uint32_t Left, uint32_t Rig
+                     uint8_t b_tl_raw_;
+                     if (((Xs | Ys) & ~0x3ff) == 0)
+                     {
+-                        M7HR_LOOKUP_4(Xs, Ys, p_tl, p_tr, p_bl, p_br,
+-                                      b_tl_raw_, VRAM1, 0xff);
+-                        M7HR_BLEND_AND_WRITE(4 * x + sub,
+-                            p_tl, p_tr, p_bl, p_br, b_tl_raw_, Xfs, Yfs,
++                        M7HR_SAMPLE_BILINEAR(4 * x + sub, AA + BB, CC + DD,
++                        VRAM1, 0xff,
+                             REGMATH, ADD_BRIGHTNESS,
+                             ((D + 7)), ((D + 7)), Offset, smooth);
+                     }
+@@ -33424,10 +33516,8 @@ static void DrawMode7BG1BL4XAddF1_2_Normal1x1 (uint32_t Left, uint32_t Right, in
+                     uint8_t b_tl_raw_;
+                     if (((Xs | Ys) & ~0x3ff) == 0)
+                     {
+-                        M7HR_LOOKUP_4(Xs, Ys, p_tl, p_tr, p_bl, p_br,
+-                                      b_tl_raw_, VRAM1, 0xff);
+-                        M7HR_BLEND_AND_WRITE(4 * x + sub,
+-                            p_tl, p_tr, p_bl, p_br, b_tl_raw_, Xfs, Yfs,
++                        M7HR_SAMPLE_BILINEAR(4 * x + sub, AA + BB, CC + DD,
++                        VRAM1, 0xff,
+                             MATHF1_2, ADD,
+                             ((D + 7)), ((D + 7)), Offset, smooth);
+                     }
+@@ -33537,10 +33627,8 @@ static void DrawMode7BG1BL4XAddS1_2_Normal1x1 (uint32_t Left, uint32_t Right, in
+                     uint8_t b_tl_raw_;
+                     if (((Xs | Ys) & ~0x3ff) == 0)
+                     {
+-                        M7HR_LOOKUP_4(Xs, Ys, p_tl, p_tr, p_bl, p_br,
+-                                      b_tl_raw_, VRAM1, 0xff);
+-                        M7HR_BLEND_AND_WRITE(4 * x + sub,
+-                            p_tl, p_tr, p_bl, p_br, b_tl_raw_, Xfs, Yfs,
++                        M7HR_SAMPLE_BILINEAR(4 * x + sub, AA + BB, CC + DD,
++                        VRAM1, 0xff,
+                             MATHS1_2, ADD,
+                             ((D + 7)), ((D + 7)), Offset, smooth);
+                     }
+@@ -33650,10 +33738,8 @@ static void DrawMode7BG1BL4XAddS1_2Brightness_Normal1x1 (uint32_t Left, uint32_t
+                     uint8_t b_tl_raw_;
+                     if (((Xs | Ys) & ~0x3ff) == 0)
+                     {
+-                        M7HR_LOOKUP_4(Xs, Ys, p_tl, p_tr, p_bl, p_br,
+-                                      b_tl_raw_, VRAM1, 0xff);
+-                        M7HR_BLEND_AND_WRITE(4 * x + sub,
+-                            p_tl, p_tr, p_bl, p_br, b_tl_raw_, Xfs, Yfs,
++                        M7HR_SAMPLE_BILINEAR(4 * x + sub, AA + BB, CC + DD,
++                        VRAM1, 0xff,
+                             MATHS1_2, ADD_BRIGHTNESS,
+                             ((D + 7)), ((D + 7)), Offset, smooth);
+                     }
+@@ -33763,10 +33849,8 @@ static void DrawMode7BG1BL4XSub_Normal1x1 (uint32_t Left, uint32_t Right, int D)
+                     uint8_t b_tl_raw_;
+                     if (((Xs | Ys) & ~0x3ff) == 0)
+                     {
+-                        M7HR_LOOKUP_4(Xs, Ys, p_tl, p_tr, p_bl, p_br,
+-                                      b_tl_raw_, VRAM1, 0xff);
+-                        M7HR_BLEND_AND_WRITE(4 * x + sub,
+-                            p_tl, p_tr, p_bl, p_br, b_tl_raw_, Xfs, Yfs,
++                        M7HR_SAMPLE_BILINEAR(4 * x + sub, AA + BB, CC + DD,
++                        VRAM1, 0xff,
+                             REGMATH, SUB,
+                             ((D + 7)), ((D + 7)), Offset, smooth);
+                     }
+@@ -33876,10 +33960,8 @@ static void DrawMode7BG1BL4XSubF1_2_Normal1x1 (uint32_t Left, uint32_t Right, in
+                     uint8_t b_tl_raw_;
+                     if (((Xs | Ys) & ~0x3ff) == 0)
+                     {
+-                        M7HR_LOOKUP_4(Xs, Ys, p_tl, p_tr, p_bl, p_br,
+-                                      b_tl_raw_, VRAM1, 0xff);
+-                        M7HR_BLEND_AND_WRITE(4 * x + sub,
+-                            p_tl, p_tr, p_bl, p_br, b_tl_raw_, Xfs, Yfs,
++                        M7HR_SAMPLE_BILINEAR(4 * x + sub, AA + BB, CC + DD,
++                        VRAM1, 0xff,
+                             MATHF1_2, SUB,
+                             ((D + 7)), ((D + 7)), Offset, smooth);
+                     }
+@@ -33989,10 +34071,8 @@ static void DrawMode7BG1BL4XSubS1_2_Normal1x1 (uint32_t Left, uint32_t Right, in
+                     uint8_t b_tl_raw_;
+                     if (((Xs | Ys) & ~0x3ff) == 0)
+                     {
+-                        M7HR_LOOKUP_4(Xs, Ys, p_tl, p_tr, p_bl, p_br,
+-                                      b_tl_raw_, VRAM1, 0xff);
+-                        M7HR_BLEND_AND_WRITE(4 * x + sub,
+-                            p_tl, p_tr, p_bl, p_br, b_tl_raw_, Xfs, Yfs,
++                        M7HR_SAMPLE_BILINEAR(4 * x + sub, AA + BB, CC + DD,
++                        VRAM1, 0xff,
+                             MATHS1_2, SUB,
+                             ((D + 7)), ((D + 7)), Offset, smooth);
+                     }
+@@ -34112,10 +34192,8 @@ static void DrawMode7BG2BL4X_Normal1x1 (uint32_t Left, uint32_t Right, int D)
+                     uint8_t b_tl_raw_;
+                     if (((Xs | Ys) & ~0x3ff) == 0)
+                     {
+-                        M7HR_LOOKUP_4(Xs, Ys, p_tl, p_tr, p_bl, p_br,
+-                                      b_tl_raw_, VRAM1, 0x7f);
+-                        M7HR_BLEND_AND_WRITE(4 * x + sub,
+-                            p_tl, p_tr, p_bl, p_br, b_tl_raw_, Xfs, Yfs,
++                        M7HR_SAMPLE_BILINEAR(4 * x + sub, AA + BB, CC + DD,
++                        VRAM1, 0x7f,
+                             NOMATH, ADD,
+                             ((D + ((b & 0x80) ? 11 : 3))), ((D + ((b & 0x80) ? 11 : 3))), Offset, smooth);
+                     }
+@@ -34219,10 +34297,8 @@ static void DrawMode7BG2BL4XAdd_Normal1x1 (uint32_t Left, uint32_t Right, int D)
+                     uint8_t b_tl_raw_;
+                     if (((Xs | Ys) & ~0x3ff) == 0)
+                     {
+-                        M7HR_LOOKUP_4(Xs, Ys, p_tl, p_tr, p_bl, p_br,
+-                                      b_tl_raw_, VRAM1, 0x7f);
+-                        M7HR_BLEND_AND_WRITE(4 * x + sub,
+-                            p_tl, p_tr, p_bl, p_br, b_tl_raw_, Xfs, Yfs,
++                        M7HR_SAMPLE_BILINEAR(4 * x + sub, AA + BB, CC + DD,
++                        VRAM1, 0x7f,
+                             REGMATH, ADD,
+                             ((D + ((b & 0x80) ? 11 : 3))), ((D + ((b & 0x80) ? 11 : 3))), Offset, smooth);
+                     }
+@@ -34326,10 +34402,8 @@ static void DrawMode7BG2BL4XAddBrightness_Normal1x1 (uint32_t Left, uint32_t Rig
+                     uint8_t b_tl_raw_;
+                     if (((Xs | Ys) & ~0x3ff) == 0)
+                     {
+-                        M7HR_LOOKUP_4(Xs, Ys, p_tl, p_tr, p_bl, p_br,
+-                                      b_tl_raw_, VRAM1, 0x7f);
+-                        M7HR_BLEND_AND_WRITE(4 * x + sub,
+-                            p_tl, p_tr, p_bl, p_br, b_tl_raw_, Xfs, Yfs,
++                        M7HR_SAMPLE_BILINEAR(4 * x + sub, AA + BB, CC + DD,
++                        VRAM1, 0x7f,
+                             REGMATH, ADD_BRIGHTNESS,
+                             ((D + ((b & 0x80) ? 11 : 3))), ((D + ((b & 0x80) ? 11 : 3))), Offset, smooth);
+                     }
+@@ -34433,10 +34507,8 @@ static void DrawMode7BG2BL4XAddF1_2_Normal1x1 (uint32_t Left, uint32_t Right, in
+                     uint8_t b_tl_raw_;
+                     if (((Xs | Ys) & ~0x3ff) == 0)
+                     {
+-                        M7HR_LOOKUP_4(Xs, Ys, p_tl, p_tr, p_bl, p_br,
+-                                      b_tl_raw_, VRAM1, 0x7f);
+-                        M7HR_BLEND_AND_WRITE(4 * x + sub,
+-                            p_tl, p_tr, p_bl, p_br, b_tl_raw_, Xfs, Yfs,
++                        M7HR_SAMPLE_BILINEAR(4 * x + sub, AA + BB, CC + DD,
++                        VRAM1, 0x7f,
+                             MATHF1_2, ADD,
+                             ((D + ((b & 0x80) ? 11 : 3))), ((D + ((b & 0x80) ? 11 : 3))), Offset, smooth);
+                     }
+@@ -34540,10 +34612,8 @@ static void DrawMode7BG2BL4XAddS1_2_Normal1x1 (uint32_t Left, uint32_t Right, in
+                     uint8_t b_tl_raw_;
+                     if (((Xs | Ys) & ~0x3ff) == 0)
+                     {
+-                        M7HR_LOOKUP_4(Xs, Ys, p_tl, p_tr, p_bl, p_br,
+-                                      b_tl_raw_, VRAM1, 0x7f);
+-                        M7HR_BLEND_AND_WRITE(4 * x + sub,
+-                            p_tl, p_tr, p_bl, p_br, b_tl_raw_, Xfs, Yfs,
++                        M7HR_SAMPLE_BILINEAR(4 * x + sub, AA + BB, CC + DD,
++                        VRAM1, 0x7f,
+                             MATHS1_2, ADD,
+                             ((D + ((b & 0x80) ? 11 : 3))), ((D + ((b & 0x80) ? 11 : 3))), Offset, smooth);
+                     }
+@@ -34647,10 +34717,8 @@ static void DrawMode7BG2BL4XAddS1_2Brightness_Normal1x1 (uint32_t Left, uint32_t
+                     uint8_t b_tl_raw_;
+                     if (((Xs | Ys) & ~0x3ff) == 0)
+                     {
+-                        M7HR_LOOKUP_4(Xs, Ys, p_tl, p_tr, p_bl, p_br,
+-                                      b_tl_raw_, VRAM1, 0x7f);
+-                        M7HR_BLEND_AND_WRITE(4 * x + sub,
+-                            p_tl, p_tr, p_bl, p_br, b_tl_raw_, Xfs, Yfs,
++                        M7HR_SAMPLE_BILINEAR(4 * x + sub, AA + BB, CC + DD,
++                        VRAM1, 0x7f,
+                             MATHS1_2, ADD_BRIGHTNESS,
+                             ((D + ((b & 0x80) ? 11 : 3))), ((D + ((b & 0x80) ? 11 : 3))), Offset, smooth);
+                     }
+@@ -34754,10 +34822,8 @@ static void DrawMode7BG2BL4XSub_Normal1x1 (uint32_t Left, uint32_t Right, int D)
+                     uint8_t b_tl_raw_;
+                     if (((Xs | Ys) & ~0x3ff) == 0)
+                     {
+-                        M7HR_LOOKUP_4(Xs, Ys, p_tl, p_tr, p_bl, p_br,
+-                                      b_tl_raw_, VRAM1, 0x7f);
+-                        M7HR_BLEND_AND_WRITE(4 * x + sub,
+-                            p_tl, p_tr, p_bl, p_br, b_tl_raw_, Xfs, Yfs,
++                        M7HR_SAMPLE_BILINEAR(4 * x + sub, AA + BB, CC + DD,
++                        VRAM1, 0x7f,
+                             REGMATH, SUB,
+                             ((D + ((b & 0x80) ? 11 : 3))), ((D + ((b & 0x80) ? 11 : 3))), Offset, smooth);
+                     }
+@@ -34861,10 +34927,8 @@ static void DrawMode7BG2BL4XSubF1_2_Normal1x1 (uint32_t Left, uint32_t Right, in
+                     uint8_t b_tl_raw_;
+                     if (((Xs | Ys) & ~0x3ff) == 0)
+                     {
+-                        M7HR_LOOKUP_4(Xs, Ys, p_tl, p_tr, p_bl, p_br,
+-                                      b_tl_raw_, VRAM1, 0x7f);
+-                        M7HR_BLEND_AND_WRITE(4 * x + sub,
+-                            p_tl, p_tr, p_bl, p_br, b_tl_raw_, Xfs, Yfs,
++                        M7HR_SAMPLE_BILINEAR(4 * x + sub, AA + BB, CC + DD,
++                        VRAM1, 0x7f,
+                             MATHF1_2, SUB,
+                             ((D + ((b & 0x80) ? 11 : 3))), ((D + ((b & 0x80) ? 11 : 3))), Offset, smooth);
+                     }
+@@ -34968,10 +35032,8 @@ static void DrawMode7BG2BL4XSubS1_2_Normal1x1 (uint32_t Left, uint32_t Right, in
+                     uint8_t b_tl_raw_;
+                     if (((Xs | Ys) & ~0x3ff) == 0)
+                     {
+-                        M7HR_LOOKUP_4(Xs, Ys, p_tl, p_tr, p_bl, p_br,
+-                                      b_tl_raw_, VRAM1, 0x7f);
+-                        M7HR_BLEND_AND_WRITE(4 * x + sub,
+-                            p_tl, p_tr, p_bl, p_br, b_tl_raw_, Xfs, Yfs,
++                        M7HR_SAMPLE_BILINEAR(4 * x + sub, AA + BB, CC + DD,
++                        VRAM1, 0x7f,
+                             MATHS1_2, SUB,
+                             ((D + ((b & 0x80) ? 11 : 3))), ((D + ((b & 0x80) ? 11 : 3))), Offset, smooth);
+                     }
+@@ -35048,6 +35110,85 @@ static void (*Renderers_DrawMode7BG2BL4XNormal1x1[9]) (uint32_t, uint32_t, int)
+  * Per-BG bake-ins are identical to the other M7 hires families.
+  *
+  * 2 BG x 7 math = 14 functions plus 2 dispatch arrays. */
++#if defined(TILE_HAVE_NEON)
++/* What m7hr_stable_pixel does, for 8 pixels of BG1 without color math.
++ * X and Y are the position of the first, in 1/256 texels, and dx and dy
++ * the way to the next. */
++static INLINE void m7hr_stable_row_neon (int X, int Y, int dx, int dy,
++      const uint8_t *vram, const uint16_t *colors, uint8_t z, uint8_t *db, uint16_t *s)
++{
++#define M7HR_TEXEL(X_, Y_) \
++	(vram[1 + (vram[(((Y_) & 0x3f8) << 5) + (((X_) >> 2) & 0xfe)] << 7) + (((Y_) & 7) << 4) + (((X_) & 7) << 1)])
++	const uint8x8_t  db_old = vld1_u8(db);
++	uint8x8_t        mask8  = vcgt_u8(vdup_n_u8(z), db_old);
++	uint8_t          left[8], right[8];
++	uint16_t         part[8], cl[8], cr[8], low[8];
++	const int        X0 = X, Y0 = Y;
++	int              n;
++
++	if (tile_mask_is_empty_neon(mask8))
++		return;
++
++	for (n = 0; n < 8; n++, X += dx, Y += dy)
++	{
++		const int Xi = X >> 8, Yi = Y >> 8;
++		const uint8_t *texel = vram + 1 + (vram[((Yi & 0x3f8) << 5) + ((Xi >> 2) & 0xfe)] << 7)
++			+ ((Yi & 7) << 4) + ((Xi & 7) << 1);
++		const uint8_t l = texel[0];
++		const uint8_t r = (Xi & 7) != 7 ? texel[2] : M7HR_TEXEL(Xi + 1, Yi);
++		left[n]  = l;
++		right[n] = r;
++		cl[n]    = colors[l];
++		cr[n]    = colors[r];
++		part[n]  = X & 0xff;
++	}
++
++	{
++		const uint16x8_t k31  = vdupq_n_u16(0x1f);
++		const uint8x8_t  l8   = vld1_u8(left), r8 = vld1_u8(right);
++		const uint16x8_t p    = vld1q_u16(part);
++		const uint8x8_t  is_l = vtst_u8(l8, l8), is_r = vtst_u8(r8, r8);
++		const uint16x8_t l16  = vreinterpretq_u16_s16(vmovl_s8(vreinterpret_s8_u8(is_l)));
++		const uint16x8_t r16  = vreinterpretq_u16_s16(vmovl_s8(vreinterpret_s8_u8(is_r)));
++		const uint16x8_t cl_  = vld1q_u16(cl), cr_ = vld1q_u16(cr);
++		/* What is transparent takes the color of its neighbour, whose weight then is all there is. */
++		const uint16x8_t a    = vbslq_u16(l16, cl_, cr_);
++		const uint16x8_t b    = vbslq_u16(r16, cr_, cl_);
++		const uint16x8_t ar = vshrq_n_u16(a, 11), ag = vandq_u16(vshrq_n_u16(a, 6), k31), ab = vandq_u16(a, k31);
++		const uint16x8_t br = vshrq_n_u16(b, 11), bg = vandq_u16(vshrq_n_u16(b, 6), k31), bb = vandq_u16(b, k31);
++		const uint16x8_t cr3 = vshrq_n_u16(vmlaq_u16(vshlq_n_u16(ar, 8), vsubq_u16(br, ar), p), 8);
++		const uint16x8_t cg3 = vshrq_n_u16(vmlaq_u16(vshlq_n_u16(ag, 8), vsubq_u16(bg, ag), p), 8);
++		const uint16x8_t cb3 = vshrq_n_u16(vmlaq_u16(vshlq_n_u16(ab, 8), vsubq_u16(bb, ab), p), 8);
++		uint16x8_t c = vorrq_u16(vorrq_u16(vshlq_n_u16(cr3, 11), vshlq_n_u16(cg3, 6)), cb3);
++		uint16x8_t same, mask16;
++
++		mask8 = vand_u8(mask8, vorr_u8(is_l, vand_u8(is_r, vmovn_u16(vtstq_u16(p, p)))));
++		if (tile_mask_is_empty_neon(mask8))
++			return;
++
++		/* Two equal texels keep the low bit of green, unless there is a gap below them. */
++		same = vandq_u16(vandq_u16(cl_, vdupq_n_u16(0x20)),
++			vreinterpretq_u16_s16(vmovl_s8(vreinterpret_s8_u8(vand_u8(vceq_u8(l8, r8), mask8)))));
++		if (!tile_mask_is_empty_neon(vmovn_u16(same)))
++		{
++			vst1q_u16(low, same);
++			for (n = 0; n < 8; n++)
++			{
++				const int Xi = (X0 + n * dx) >> 8, Yi = (Y0 + n * dy) >> 8;
++				if (low[n] && (!M7HR_TEXEL(Xi, Yi + 1) || !M7HR_TEXEL(Xi + 1, Yi + 1)))
++					low[n] = 0;
++			}
++			c = vorrq_u16(c, vld1q_u16(low));
++		}
++
++		mask16 = vreinterpretq_u16_s16(vmovl_s8(vreinterpret_s8_u8(mask8)));
++		vst1q_u16(s, vbslq_u16(mask16, c, vld1q_u16(s)));
++		vst1_u8(db, vbsl_u8(mask8, vdup_n_u8(z), db_old));
++	}
++#undef M7HR_TEXEL
++}
++#endif
++
+ /* BG1 fan-out: 7 math variants. Z = D + 7 const. MASK = 0xff.
+  * DCMODE follows $2130 bit 0 (Direct Colour Mode). */
+ static void DrawMode7BG1BL1X_Normal1x1 (uint32_t Left, uint32_t Right, int D)
+@@ -35106,7 +35247,13 @@ static void DrawMode7BG1BL1X_Normal1x1 (uint32_t Left, uint32_t Right, int D)
+         if (!S9xCurRenderRegs->Mode7Repeat)
+         {
+             /* Wrap path. */
+-            for (x = Left; x < Right; x++, AA += aa, CC += cc)
++            x = Left;
++#if defined(TILE_HAVE_NEON)
++            for (; !smooth && x + 8 <= Right; x += 8, AA += 8 * aa, CC += 8 * cc)
++                m7hr_stable_row_neon(AA + BB, CC + DD, aa, cc, VRAM, GFX.ScreenColors,
++                    D + 7, GFX.DB + Offset + x, GFX.S + Offset + x);
++#endif
++            for (; x < Right; x++, AA += aa, CC += cc)
+             {
+                 M7HR_SAMPLE_BILINEAR(x, AA + BB, CC + DD,
+                     VRAM1, 0xff,
+@@ -35120,6 +35267,17 @@ static void DrawMode7BG1BL1X_Normal1x1 (uint32_t Left, uint32_t Right, int D)
+              * or fill with tile 0 (mode 3). */
+             for (x = Left; x < Right; x++, AA += aa, CC += cc)
+             {
++#if defined(TILE_HAVE_NEON)
++                /* The way is straight: with both ends inside, all of it is. */
++                if (!smooth && x + 8 <= Right &&
++                    (((AA + BB) | (AA + BB + 7 * aa) | (CC + DD) | (CC + DD + 7 * cc)) & ~0x3ffff) == 0)
++                {
++                    m7hr_stable_row_neon(AA + BB, CC + DD, aa, cc, VRAM, GFX.ScreenColors,
++                        D + 7, GFX.DB + Offset + x, GFX.S + Offset + x);
++                    x += 7, AA += 7 * aa, CC += 7 * cc;
++                    continue;
++                }
++#endif
+                 int Xs = (AA + BB) >> 8;
+                 int Ys = (CC + DD) >> 8;
+                 uint32_t Xfs = (uint32_t)((AA + BB) & 0xff);
+@@ -35128,10 +35286,8 @@ static void DrawMode7BG1BL1X_Normal1x1 (uint32_t Left, uint32_t Right, int D)
+                 uint8_t b_tl_raw_;
+                 if (((Xs | Ys) & ~0x3ff) == 0)
+                 {
+-                    M7HR_LOOKUP_4(Xs, Ys, p_tl, p_tr, p_bl, p_br,
+-                                  b_tl_raw_, VRAM1, 0xff);
+-                    M7HR_BLEND_AND_WRITE(x,
+-                        p_tl, p_tr, p_bl, p_br, b_tl_raw_, Xfs, Yfs,
++                    M7HR_SAMPLE_BILINEAR(x, AA + BB, CC + DD,
++                        VRAM1, 0xff,
+                         NOMATH, ADD,
+                         ((D + 7)), ((D + 7)), Offset, smooth);
+                 }
+@@ -35227,10 +35383,8 @@ static void DrawMode7BG1BL1XAdd_Normal1x1 (uint32_t Left, uint32_t Right, int D)
+                 uint8_t b_tl_raw_;
+                 if (((Xs | Ys) & ~0x3ff) == 0)
+                 {
+-                    M7HR_LOOKUP_4(Xs, Ys, p_tl, p_tr, p_bl, p_br,
+-                                  b_tl_raw_, VRAM1, 0xff);
+-                    M7HR_BLEND_AND_WRITE(x,
+-                        p_tl, p_tr, p_bl, p_br, b_tl_raw_, Xfs, Yfs,
++                    M7HR_SAMPLE_BILINEAR(x, AA + BB, CC + DD,
++                        VRAM1, 0xff,
+                         REGMATH, ADD,
+                         ((D + 7)), ((D + 7)), Offset, smooth);
+                 }
+@@ -35326,10 +35480,8 @@ static void DrawMode7BG1BL1XAddBrightness_Normal1x1 (uint32_t Left, uint32_t Rig
+                 uint8_t b_tl_raw_;
+                 if (((Xs | Ys) & ~0x3ff) == 0)
+                 {
+-                    M7HR_LOOKUP_4(Xs, Ys, p_tl, p_tr, p_bl, p_br,
+-                                  b_tl_raw_, VRAM1, 0xff);
+-                    M7HR_BLEND_AND_WRITE(x,
+-                        p_tl, p_tr, p_bl, p_br, b_tl_raw_, Xfs, Yfs,
++                    M7HR_SAMPLE_BILINEAR(x, AA + BB, CC + DD,
++                        VRAM1, 0xff,
+                         REGMATH, ADD_BRIGHTNESS,
+                         ((D + 7)), ((D + 7)), Offset, smooth);
+                 }
+@@ -35425,10 +35577,8 @@ static void DrawMode7BG1BL1XAddF1_2_Normal1x1 (uint32_t Left, uint32_t Right, in
+                 uint8_t b_tl_raw_;
+                 if (((Xs | Ys) & ~0x3ff) == 0)
+                 {
+-                    M7HR_LOOKUP_4(Xs, Ys, p_tl, p_tr, p_bl, p_br,
+-                                  b_tl_raw_, VRAM1, 0xff);
+-                    M7HR_BLEND_AND_WRITE(x,
+-                        p_tl, p_tr, p_bl, p_br, b_tl_raw_, Xfs, Yfs,
++                    M7HR_SAMPLE_BILINEAR(x, AA + BB, CC + DD,
++                        VRAM1, 0xff,
+                         MATHF1_2, ADD,
+                         ((D + 7)), ((D + 7)), Offset, smooth);
+                 }
+@@ -35524,10 +35674,8 @@ static void DrawMode7BG1BL1XAddS1_2_Normal1x1 (uint32_t Left, uint32_t Right, in
+                 uint8_t b_tl_raw_;
+                 if (((Xs | Ys) & ~0x3ff) == 0)
+                 {
+-                    M7HR_LOOKUP_4(Xs, Ys, p_tl, p_tr, p_bl, p_br,
+-                                  b_tl_raw_, VRAM1, 0xff);
+-                    M7HR_BLEND_AND_WRITE(x,
+-                        p_tl, p_tr, p_bl, p_br, b_tl_raw_, Xfs, Yfs,
++                    M7HR_SAMPLE_BILINEAR(x, AA + BB, CC + DD,
++                        VRAM1, 0xff,
+                         MATHS1_2, ADD,
+                         ((D + 7)), ((D + 7)), Offset, smooth);
+                 }
+@@ -35623,10 +35771,8 @@ static void DrawMode7BG1BL1XAddS1_2Brightness_Normal1x1 (uint32_t Left, uint32_t
+                 uint8_t b_tl_raw_;
+                 if (((Xs | Ys) & ~0x3ff) == 0)
+                 {
+-                    M7HR_LOOKUP_4(Xs, Ys, p_tl, p_tr, p_bl, p_br,
+-                                  b_tl_raw_, VRAM1, 0xff);
+-                    M7HR_BLEND_AND_WRITE(x,
+-                        p_tl, p_tr, p_bl, p_br, b_tl_raw_, Xfs, Yfs,
++                    M7HR_SAMPLE_BILINEAR(x, AA + BB, CC + DD,
++                        VRAM1, 0xff,
+                         MATHS1_2, ADD_BRIGHTNESS,
+                         ((D + 7)), ((D + 7)), Offset, smooth);
+                 }
+@@ -35722,10 +35868,8 @@ static void DrawMode7BG1BL1XSub_Normal1x1 (uint32_t Left, uint32_t Right, int D)
+                 uint8_t b_tl_raw_;
+                 if (((Xs | Ys) & ~0x3ff) == 0)
+                 {
+-                    M7HR_LOOKUP_4(Xs, Ys, p_tl, p_tr, p_bl, p_br,
+-                                  b_tl_raw_, VRAM1, 0xff);
+-                    M7HR_BLEND_AND_WRITE(x,
+-                        p_tl, p_tr, p_bl, p_br, b_tl_raw_, Xfs, Yfs,
++                    M7HR_SAMPLE_BILINEAR(x, AA + BB, CC + DD,
++                        VRAM1, 0xff,
+                         REGMATH, SUB,
+                         ((D + 7)), ((D + 7)), Offset, smooth);
+                 }
+@@ -35821,10 +35965,8 @@ static void DrawMode7BG1BL1XSubF1_2_Normal1x1 (uint32_t Left, uint32_t Right, in
+                 uint8_t b_tl_raw_;
+                 if (((Xs | Ys) & ~0x3ff) == 0)
+                 {
+-                    M7HR_LOOKUP_4(Xs, Ys, p_tl, p_tr, p_bl, p_br,
+-                                  b_tl_raw_, VRAM1, 0xff);
+-                    M7HR_BLEND_AND_WRITE(x,
+-                        p_tl, p_tr, p_bl, p_br, b_tl_raw_, Xfs, Yfs,
++                    M7HR_SAMPLE_BILINEAR(x, AA + BB, CC + DD,
++                        VRAM1, 0xff,
+                         MATHF1_2, SUB,
+                         ((D + 7)), ((D + 7)), Offset, smooth);
+                 }
+@@ -35920,10 +36062,8 @@ static void DrawMode7BG1BL1XSubS1_2_Normal1x1 (uint32_t Left, uint32_t Right, in
+                 uint8_t b_tl_raw_;
+                 if (((Xs | Ys) & ~0x3ff) == 0)
+                 {
+-                    M7HR_LOOKUP_4(Xs, Ys, p_tl, p_tr, p_bl, p_br,
+-                                  b_tl_raw_, VRAM1, 0xff);
+-                    M7HR_BLEND_AND_WRITE(x,
+-                        p_tl, p_tr, p_bl, p_br, b_tl_raw_, Xfs, Yfs,
++                    M7HR_SAMPLE_BILINEAR(x, AA + BB, CC + DD,
++                        VRAM1, 0xff,
+                         MATHS1_2, SUB,
+                         ((D + 7)), ((D + 7)), Offset, smooth);
+                 }
+@@ -36028,10 +36168,8 @@ static void DrawMode7BG2BL1X_Normal1x1 (uint32_t Left, uint32_t Right, int D)
+                 uint8_t b_tl_raw_;
+                 if (((Xs | Ys) & ~0x3ff) == 0)
+                 {
+-                    M7HR_LOOKUP_4(Xs, Ys, p_tl, p_tr, p_bl, p_br,
+-                                  b_tl_raw_, VRAM1, 0x7f);
+-                    M7HR_BLEND_AND_WRITE(x,
+-                        p_tl, p_tr, p_bl, p_br, b_tl_raw_, Xfs, Yfs,
++                    M7HR_SAMPLE_BILINEAR(x, AA + BB, CC + DD,
++                        VRAM1, 0x7f,
+                         NOMATH, ADD,
+                         ((D + ((b & 0x80) ? 11 : 3))), ((D + ((b & 0x80) ? 11 : 3))), Offset, smooth);
+                 }
+@@ -36121,10 +36259,8 @@ static void DrawMode7BG2BL1XAdd_Normal1x1 (uint32_t Left, uint32_t Right, int D)
+                 uint8_t b_tl_raw_;
+                 if (((Xs | Ys) & ~0x3ff) == 0)
+                 {
+-                    M7HR_LOOKUP_4(Xs, Ys, p_tl, p_tr, p_bl, p_br,
+-                                  b_tl_raw_, VRAM1, 0x7f);
+-                    M7HR_BLEND_AND_WRITE(x,
+-                        p_tl, p_tr, p_bl, p_br, b_tl_raw_, Xfs, Yfs,
++                    M7HR_SAMPLE_BILINEAR(x, AA + BB, CC + DD,
++                        VRAM1, 0x7f,
+                         REGMATH, ADD,
+                         ((D + ((b & 0x80) ? 11 : 3))), ((D + ((b & 0x80) ? 11 : 3))), Offset, smooth);
+                 }
+@@ -36214,10 +36350,8 @@ static void DrawMode7BG2BL1XAddBrightness_Normal1x1 (uint32_t Left, uint32_t Rig
+                 uint8_t b_tl_raw_;
+                 if (((Xs | Ys) & ~0x3ff) == 0)
+                 {
+-                    M7HR_LOOKUP_4(Xs, Ys, p_tl, p_tr, p_bl, p_br,
+-                                  b_tl_raw_, VRAM1, 0x7f);
+-                    M7HR_BLEND_AND_WRITE(x,
+-                        p_tl, p_tr, p_bl, p_br, b_tl_raw_, Xfs, Yfs,
++                    M7HR_SAMPLE_BILINEAR(x, AA + BB, CC + DD,
++                        VRAM1, 0x7f,
+                         REGMATH, ADD_BRIGHTNESS,
+                         ((D + ((b & 0x80) ? 11 : 3))), ((D + ((b & 0x80) ? 11 : 3))), Offset, smooth);
+                 }
+@@ -36307,10 +36441,8 @@ static void DrawMode7BG2BL1XAddF1_2_Normal1x1 (uint32_t Left, uint32_t Right, in
+                 uint8_t b_tl_raw_;
+                 if (((Xs | Ys) & ~0x3ff) == 0)
+                 {
+-                    M7HR_LOOKUP_4(Xs, Ys, p_tl, p_tr, p_bl, p_br,
+-                                  b_tl_raw_, VRAM1, 0x7f);
+-                    M7HR_BLEND_AND_WRITE(x,
+-                        p_tl, p_tr, p_bl, p_br, b_tl_raw_, Xfs, Yfs,
++                    M7HR_SAMPLE_BILINEAR(x, AA + BB, CC + DD,
++                        VRAM1, 0x7f,
+                         MATHF1_2, ADD,
+                         ((D + ((b & 0x80) ? 11 : 3))), ((D + ((b & 0x80) ? 11 : 3))), Offset, smooth);
+                 }
+@@ -36400,10 +36532,8 @@ static void DrawMode7BG2BL1XAddS1_2_Normal1x1 (uint32_t Left, uint32_t Right, in
+                 uint8_t b_tl_raw_;
+                 if (((Xs | Ys) & ~0x3ff) == 0)
+                 {
+-                    M7HR_LOOKUP_4(Xs, Ys, p_tl, p_tr, p_bl, p_br,
+-                                  b_tl_raw_, VRAM1, 0x7f);
+-                    M7HR_BLEND_AND_WRITE(x,
+-                        p_tl, p_tr, p_bl, p_br, b_tl_raw_, Xfs, Yfs,
++                    M7HR_SAMPLE_BILINEAR(x, AA + BB, CC + DD,
++                        VRAM1, 0x7f,
+                         MATHS1_2, ADD,
+                         ((D + ((b & 0x80) ? 11 : 3))), ((D + ((b & 0x80) ? 11 : 3))), Offset, smooth);
+                 }
+@@ -36493,10 +36623,8 @@ static void DrawMode7BG2BL1XAddS1_2Brightness_Normal1x1 (uint32_t Left, uint32_t
+                 uint8_t b_tl_raw_;
+                 if (((Xs | Ys) & ~0x3ff) == 0)
+                 {
+-                    M7HR_LOOKUP_4(Xs, Ys, p_tl, p_tr, p_bl, p_br,
+-                                  b_tl_raw_, VRAM1, 0x7f);
+-                    M7HR_BLEND_AND_WRITE(x,
+-                        p_tl, p_tr, p_bl, p_br, b_tl_raw_, Xfs, Yfs,
++                    M7HR_SAMPLE_BILINEAR(x, AA + BB, CC + DD,
++                        VRAM1, 0x7f,
+                         MATHS1_2, ADD_BRIGHTNESS,
+                         ((D + ((b & 0x80) ? 11 : 3))), ((D + ((b & 0x80) ? 11 : 3))), Offset, smooth);
+                 }
+@@ -36586,10 +36714,8 @@ static void DrawMode7BG2BL1XSub_Normal1x1 (uint32_t Left, uint32_t Right, int D)
+                 uint8_t b_tl_raw_;
+                 if (((Xs | Ys) & ~0x3ff) == 0)
+                 {
+-                    M7HR_LOOKUP_4(Xs, Ys, p_tl, p_tr, p_bl, p_br,
+-                                  b_tl_raw_, VRAM1, 0x7f);
+-                    M7HR_BLEND_AND_WRITE(x,
+-                        p_tl, p_tr, p_bl, p_br, b_tl_raw_, Xfs, Yfs,
++                    M7HR_SAMPLE_BILINEAR(x, AA + BB, CC + DD,
++                        VRAM1, 0x7f,
+                         REGMATH, SUB,
+                         ((D + ((b & 0x80) ? 11 : 3))), ((D + ((b & 0x80) ? 11 : 3))), Offset, smooth);
+                 }
+@@ -36679,10 +36805,8 @@ static void DrawMode7BG2BL1XSubF1_2_Normal1x1 (uint32_t Left, uint32_t Right, in
+                 uint8_t b_tl_raw_;
+                 if (((Xs | Ys) & ~0x3ff) == 0)
+                 {
+-                    M7HR_LOOKUP_4(Xs, Ys, p_tl, p_tr, p_bl, p_br,
+-                                  b_tl_raw_, VRAM1, 0x7f);
+-                    M7HR_BLEND_AND_WRITE(x,
+-                        p_tl, p_tr, p_bl, p_br, b_tl_raw_, Xfs, Yfs,
++                    M7HR_SAMPLE_BILINEAR(x, AA + BB, CC + DD,
++                        VRAM1, 0x7f,
+                         MATHF1_2, SUB,
+                         ((D + ((b & 0x80) ? 11 : 3))), ((D + ((b & 0x80) ? 11 : 3))), Offset, smooth);
+                 }
+@@ -36772,10 +36896,8 @@ static void DrawMode7BG2BL1XSubS1_2_Normal1x1 (uint32_t Left, uint32_t Right, in
+                 uint8_t b_tl_raw_;
+                 if (((Xs | Ys) & ~0x3ff) == 0)
+                 {
+-                    M7HR_LOOKUP_4(Xs, Ys, p_tl, p_tr, p_bl, p_br,
+-                                  b_tl_raw_, VRAM1, 0x7f);
+-                    M7HR_BLEND_AND_WRITE(x,
+-                        p_tl, p_tr, p_bl, p_br, b_tl_raw_, Xfs, Yfs,
++                    M7HR_SAMPLE_BILINEAR(x, AA + BB, CC + DD,
++                        VRAM1, 0x7f,
+                         MATHS1_2, SUB,
+                         ((D + ((b & 0x80) ? 11 : 3))), ((D + ((b & 0x80) ? 11 : 3))), Offset, smooth);
+                 }
