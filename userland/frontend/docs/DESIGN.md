@@ -25,6 +25,7 @@ version above, all in the commit that changes the menus.
 | Date and time in the settings | "December 24 at 2:30 PM" | "December 24, 2:30 PM" | Like the dates of the saves |
 | System information | Linux "7.4.0" | "7.4.0-rg34xxsp" | What the kernel says of itself |
 | Power menu | Also Sleep | Hibernate and Shut down | The handheld starts so fast that hibernating does as well. Closing the lid and leaving it alone still sleep |
+| After hibernating | A game goes on as it was left | It waits in its pause menu | The owner wants to choose when it goes on |
 | Resting screen | Dark | Also with less light | It saves battery |
 | Home screen | Also pictures of a Nintendo DS and an arcade machine | Left out | There are no emulators for them |
 

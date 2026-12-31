@@ -1,5 +1,5 @@
 //! The film at the start, when a small program of its own plays it (`start`): that one needs nothing from the card, so the
-//! film is there almost as soon as the LCD is on. It and the menus never talk directly. They leave each other files in a
+//! film is there almost as soon as the LCD is on. It and the menus, or a game, never talk directly. They leave each other files in a
 //! folder, and the film's program holds a lock for as long as it has the screen, also if it crashes.
 
 use std::fs::{self, File};
@@ -14,6 +14,10 @@ use std::time::{Duration, Instant};
 #[cfg(target_os = "linux")]
 use super::splash;
 use super::splash::Cue;
+#[cfg(target_os = "linux")]
+use crate::draw::canvas::Canvas;
+#[cfg(target_os = "linux")]
+use crate::sys::screen::Screen;
 
 /// Where the files are.
 #[cfg(target_os = "linux")]
@@ -63,8 +67,20 @@ impl Notes {
         File::create(self.cue(cue)).map(drop)
     }
 
-    /// Tells the film's program that the menus have the screen.
-    pub(super) fn take(&self) -> io::Result<()> {
+    /// The film that has the screen now, or left its last picture there.
+    #[cfg(target_os = "linux")]
+    pub(crate) fn current() -> Option<Self> {
+        Self::find(Path::new(FOLDER))
+    }
+
+    /// Ends the film, and comes back once the screen can be taken. The film's last picture stays until [`Self::take`].
+    pub(crate) fn end(&self) -> io::Result<()> {
+        self.tell(Cue::Stop)?;
+        self.wait_for_end(&channel().1)
+    }
+
+    /// Tells the film's program that someone else has the screen.
+    pub(crate) fn take(&self) -> io::Result<()> {
         File::create(self.taken()).map(drop)
     }
 
@@ -110,19 +126,29 @@ impl Notes {
     }
 }
 
+/// Shows the film on a screen that is lent to it, and lets the next one have that. `lock` is from [`Notes::begin`].
+#[cfg(target_os = "linux")]
+pub(super) fn perform(
+    film: &[u8],
+    (notes, lock): (&Notes, File),
+    mut screen: Screen,
+) -> io::Result<()> {
+    splash::play(film, &notes.listen(), &mut |picture| screen.show(picture))?;
+    screen.wait()?;
+    screen.offer()?;
+    lock.unlock()?;
+    notes.hold();
+    Ok(())
+}
+
 /// The film's program. Standard input is the lock from [`Notes::begin`].
 #[cfg(target_os = "linux")]
 pub(crate) fn play(film: &Path) -> io::Result<()> {
     let lock = File::from(io::stdin().as_fd().try_clone_to_owned()?);
     let notes = Notes(FOLDER.into());
     let file = fs::read(film)?;
-    let mut screen = super::open_screen()?;
-    splash::play(&file, &notes.listen(), &mut |picture| screen.show(picture))?;
-    screen.wait()?;
-    screen.offer()?;
-    lock.unlock()?;
-    notes.hold();
-    Ok(())
+    let screen = super::handheld::take_screen(&Canvas::default())?;
+    perform(&file, (&notes, lock), screen)
 }
 
 #[cfg(test)]
@@ -144,6 +170,19 @@ mod tests {
         });
         let menus = Notes::find(&folder.join("notes")).unwrap();
         menus.wait_for_end(&cues).unwrap();
+        film.join().unwrap();
+    }
+
+    #[test]
+    fn a_game_ends_the_film_itself() {
+        let folder = test_folder("early-game");
+        let (notes, lock) = Notes::begin(&folder.join("notes")).unwrap();
+        let film = thread::spawn(move || {
+            let heard = notes.listen();
+            while heard.recv() != Ok(Cue::Stop) {}
+            lock.unlock().unwrap();
+        });
+        Notes::find(&folder.join("notes")).unwrap().end().unwrap();
         film.join().unwrap();
     }
 

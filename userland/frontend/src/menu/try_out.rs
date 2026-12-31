@@ -246,7 +246,11 @@ fn play_text(order: &Order) -> String {
     let state = order.state.as_ref();
     let state = state.map_or(String::new(), |path| format!(" {}", path.display()));
     let emulator = order.emulator.id;
-    format!("play {} disc {} {emulator}{state}", order.game, order.disc)
+    let paused = if order.begins_paused { " paused" } else { "" };
+    format!(
+        "play {} disc {} {emulator}{state}{paused}",
+        order.game, order.disc
+    )
 }
 
 fn write_facts(text: &mut String, groups: &[(&'static str, Vec<Row>)]) {

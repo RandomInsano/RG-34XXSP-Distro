@@ -64,7 +64,7 @@ type SharedAwake = Arc<Mutex<Awake>>;
 struct OwnScreen {
     screen: Option<Screen>,
     splash: Option<Splash>,
-    /// The film's program still shows its last picture, until the menus put theirs over it.
+    /// The film still shows its last picture, until the menus put theirs over it.
     offered: Option<Notes>,
     listener: SharedListener,
 }
@@ -72,14 +72,7 @@ struct OwnScreen {
 /// The film at the start, which plays while the menus read the drive.
 struct Splash {
     cues: Sender<Cue>,
-    thread: JoinHandle<io::Result<End>>,
-}
-
-/// How the menus get the screen after the film.
-enum End {
-    Returned(Screen),
-    /// By another program.
-    Offered(Notes),
+    thread: JoinHandle<io::Result<Notes>>,
 }
 
 /// Tells the menus that the film is over, also when its thread fails.
@@ -92,56 +85,67 @@ impl Drop for SplashEnding {
     }
 }
 
-/// Takes the screen as soon as nobody else has it.
+/// Takes the screen, also from a film.
 pub(crate) fn open_screen() -> io::Result<Screen> {
-    open_screen_with(&Canvas::default())
+    let film = Notes::current();
+    film.as_ref().map_or(Ok(()), Notes::end)?;
+    let screen = take_screen(&Canvas::default())?;
+    film.map_or(Ok(()), |film| film.take())?;
+    Ok(screen)
 }
 
-fn open_screen_with(canvas: &Canvas) -> io::Result<Screen> {
+/// Takes the screen as soon as nobody else has it.
+pub(super) fn take_screen(canvas: &Canvas) -> io::Result<Screen> {
+    patiently(|| Screen::open_with(canvas.pixels()))
+}
+
+/// Tries this until nobody else has the screen.
+pub(crate) fn patiently<T>(mut attempt: impl FnMut() -> io::Result<T>) -> io::Result<T> {
     let mut tries = 0_u32;
     loop {
-        match Screen::open_with(canvas.pixels()) {
+        match attempt() {
             Err(error) if tries >= SCREEN_TRIES => return Err(error),
             Err(_) => thread::sleep(SCREEN_WAIT),
-            Ok(screen) => return Ok(screen),
+            Ok(done) => return Ok(done),
         }
         tries = tries.saturating_add(1);
     }
 }
 
+/// Plays the film on a thread of this program, for a card whose boot loader does not know [`crate::start`].
+fn start_film(film: Vec<u8>, screen: Screen) -> io::Result<Notes> {
+    let (notes, lock) = Notes::begin(Path::new(early::FOLDER))?;
+    let own = notes.clone();
+    thread::spawn(move || {
+        if let Err(error) = early::perform(&film, (&own, lock), screen) {
+            eprintln!("rg-front: the film at the start: {error}");
+        }
+    });
+    Ok(notes)
+}
+
 impl OwnScreen {
     /// Takes the screen, or leaves it to a film that was not over yet.
     fn begin(&mut self, setup: &Setup, messages: Sender<Message>) -> io::Result<()> {
-        if let Some(notes) = Notes::find(Path::new(early::FOLDER)) {
-            self.await_early_film(notes, messages);
+        if let Some(notes) = Notes::current() {
+            self.await_film(notes, messages);
             return Ok(());
         }
         let screen = open_screen()?;
         if let Some(film) = splash::find(&setup.splash(), Path::new(splash::MARK)) {
-            self.start_splash(film, screen, messages);
+            self.await_film(start_film(film, screen)?, messages);
         } else {
             self.screen = Some(screen);
         }
         Ok(())
     }
 
-    fn await_early_film(&mut self, notes: Notes, messages: Sender<Message>) {
+    fn await_film(&mut self, notes: Notes, messages: Sender<Message>) {
         let (cues, heard) = channel();
         let thread = thread::spawn(move || {
             let _ending = SplashEnding(messages);
             notes.wait_for_end(&heard)?;
-            Ok(End::Offered(notes))
-        });
-        self.splash = Some(Splash { cues, thread });
-    }
-
-    /// Lends the screen to the film.
-    fn start_splash(&mut self, film: Vec<u8>, mut screen: Screen, messages: Sender<Message>) {
-        let (cues, heard) = channel();
-        let thread = thread::spawn(move || {
-            let _ending = SplashEnding(messages);
-            splash::play(&film, &heard, &mut |picture| screen.show(picture))?;
-            Ok(End::Returned(screen))
+            Ok(notes)
         });
         self.splash = Some(Splash { cues, thread });
     }
@@ -159,8 +163,7 @@ impl OwnScreen {
         if let Some(splash) = self.splash.take() {
             // The film must not take the menus with it.
             match splash.thread.join() {
-                Ok(Ok(End::Returned(screen))) => self.screen = Some(screen),
-                Ok(Ok(End::Offered(notes))) => self.offered = Some(notes),
+                Ok(Ok(notes)) => self.offered = Some(notes),
                 Ok(Err(_)) | Err(_) => self.screen = Some(open_screen()?),
             }
         }
@@ -174,7 +177,7 @@ impl OwnScreen {
 
     fn put_up(&mut self, canvas: &Canvas) -> io::Result<()> {
         if self.offered.is_some() {
-            self.screen = Some(open_screen_with(canvas)?);
+            self.screen = Some(take_screen(canvas)?);
             return self.accept();
         }
         let Some(screen) = &mut self.screen else {
@@ -188,13 +191,10 @@ impl OwnScreen {
 impl Display for OwnScreen {
     fn let_go(&mut self) {
         *lock(&self.listener) = Listener::Nobody;
-        if let Err(error) = self.end_splash() {
-            eprintln!("rg-front: the film at the start: {error}");
-        }
+        // A film goes on until the game has a picture, and the game ends it.
+        self.splash = None;
+        self.offered = None;
         self.screen = None;
-        if let Err(error) = self.accept() {
-            eprintln!("rg-front: the film at the start: {error}");
-        }
     }
 
     fn run(&mut self, command: Command) -> io::Result<Ending> {

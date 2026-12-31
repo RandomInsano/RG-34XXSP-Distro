@@ -25,6 +25,8 @@ pub struct Session {
     pub title: String,
     /// The save state to go on from.
     pub state: Option<PathBuf>,
+    /// It waits in the pause menu until the user goes on.
+    pub begins_paused: bool,
     /// The number of the disc, from 1.
     pub disc: u8,
     /// How many discs the game has.
@@ -52,7 +54,7 @@ fn number<T: FromStr>(arguments: &mut impl Iterator<Item = OsString>) -> Option<
 impl Session {
     /// The arguments for the program.
     #[must_use]
-    pub fn to_arguments(&self) -> [OsString; 13] {
+    pub fn to_arguments(&self) -> [OsString; 14] {
         let state = self.state.clone().unwrap_or_default();
         let players = self.players.iter();
         let players: Vec<_> = players.map(|player| player.number().to_string()).collect();
@@ -63,6 +65,7 @@ impl Session {
             self.version.clone().into(),
             self.title.clone().into(),
             state.into(),
+            u8::from(self.begins_paused).to_string().into(),
             self.disc.to_string().into(),
             self.discs.to_string().into(),
             self.shape.to_string().into(),
@@ -90,6 +93,7 @@ impl Session {
             version,
             title,
             state: Some(state).filter(|state| !state.as_os_str().is_empty()),
+            begins_paused: number::<u8>(next)? != 0,
             disc: number(next)?,
             discs: number(next)?,
             shape: number(next)?,
@@ -216,6 +220,7 @@ mod tests {
             version: "A Game (U) [!]".to_owned(),
             title: "Pokémon".to_owned(),
             state: None,
+            begins_paused: false,
             disc: 2,
             discs: 3,
             shape: 1111,
@@ -229,6 +234,7 @@ mod tests {
         let there = |session: &Session| Session::from_arguments(session.to_arguments().to_vec());
         assert_eq!(there(&session).as_ref(), Some(&session));
         session.state = Some("/a state".into());
+        session.begins_paused = true;
         assert_eq!(there(&session).as_ref(), Some(&session));
         assert_eq!(Session::from_arguments(vec!["gambatte".into()]), None);
     }

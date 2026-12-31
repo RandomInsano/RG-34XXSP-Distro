@@ -56,7 +56,7 @@ impl Overlay {
         let card = &screen.card;
         drm::Device::set_client_capability(card, ClientCapability::UniversalPlanes, true)?;
         drm::Device::set_client_capability(card, ClientCapability::Atomic, true)?;
-        let plane = find_plane(card, screen.crtc)?;
+        let plane = find_plane(card, screen.output.crtc)?;
         Ok(Self {
             plane,
             properties: Properties::of(card, plane)?,
@@ -81,7 +81,7 @@ impl Overlay {
     ) -> io::Result<()> {
         screen.wait()?;
         self.spare.fill(picture);
-        let request = self.request(Some((self.spare.framebuffer, screen.crtc)), at);
+        let request = self.request(Some((self.spare.framebuffer, screen.output.crtc)), at);
         screen.change_overlay(request)?;
         std::mem::swap(&mut self.visible, &mut self.spare);
         self.is_shown = true;

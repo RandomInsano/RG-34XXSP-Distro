@@ -403,12 +403,24 @@ impl World {
 
     /// Starts a game, from a save state or from the beginning.
     pub(crate) fn play(&mut self, id: &GameId, disc: u8, save: Option<&SaveState>) {
-        let Some(order) = self.order(id, disc, save) else {
-            return;
-        };
+        if let Some(order) = self.order(id, disc, save) {
+            self.start(order);
+        }
+    }
+
+    /// Goes back to a game that nobody asked for just now, so it waits in the pause menu.
+    pub(crate) fn play_paused(&mut self, id: &GameId, disc: u8, save: &SaveState) {
+        if let Some(mut order) = self.order(id, disc, Some(save)) {
+            order.begins_paused = true;
+            self.start(order);
+        }
+    }
+
+    fn start(&mut self, order: Order) {
+        let id = &order.game;
         self.troubles.remove(id);
         self.dismiss(id);
-        self.set_disc(id, disc);
+        self.set_disc(id, order.disc);
         self.settings.put_first(History::Recent, id.as_str());
         self.requests.push(Request::Play(Box::new(order)));
     }
@@ -425,6 +437,7 @@ impl World {
             source: self.source(game, disc)?.clone(),
             emulator: self.emulator_of(game)?,
             state: save.map(|save| save.path.clone()),
+            begins_paused: false,
         })
     }
 

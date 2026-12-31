@@ -6,8 +6,8 @@ use std::path::Path;
 use std::sync::mpsc::Sender;
 use std::time::Duration;
 
-use super::face::{Face, save_picture};
-use super::keeper::{Job, Keeper, Kept, NewState};
+use super::face::{Face, GameView, SaveSize, save_picture};
+use super::keeper::{self, Job, Keeper, Kept, NewState};
 use super::machine::{self, Card, Held};
 use super::memory::OnCard;
 use super::pause::{Answer, Choice, Page, Pause, Wish};
@@ -17,6 +17,7 @@ use super::states::{self, Place};
 use super::{Error, Message};
 use crate::bluetooth::Status;
 use crate::draw::canvas::Canvas;
+use crate::draw::picture::Picture;
 #[cfg(target_os = "linux")]
 use crate::draw::pixel::Pixel;
 use crate::draw::screens::paused::{PausePage, PauseView};
@@ -28,11 +29,13 @@ use crate::power::{Off, PowerMenu, Pressed, Situation};
 use crate::saves::{self, SaveReason};
 use crate::seats::Player;
 use crate::setup::Setup;
-use crate::sys::emulator::{self, Emulator};
+use crate::sys::emulator::{self, Emulator, Output};
 #[cfg(target_os = "linux")]
 use crate::sys::screen::Screen;
 
 const NOT_SAVED: &str = "Could not save";
+/// A game that has no picture for this long goes on without.
+const LONGEST_BLIND: Duration = Duration::from_secs(5);
 /// How long controllers and headphones take to come back after sleeping.
 const WAKING: Duration = Duration::from_secs(5);
 
@@ -55,6 +58,26 @@ enum Stage {
     Left,
 }
 
+/// A game that has not made a picture yet, or none since its save state was loaded.
+struct Unseen {
+    /// Since when it could have.
+    since: Duration,
+    /// What is shown until then: the picture that was saved with the state.
+    still: Option<Picture>,
+}
+
+impl Unseen {
+    /// A game that is played at once is seen soon enough.
+    fn of(session: &Session) -> Self {
+        let state = session.state.as_deref();
+        let state = state.filter(|_| session.begins_paused);
+        Self {
+            since: Duration::ZERO,
+            still: state.and_then(|state| keeper::picture(&state.with_extension("jpg"))),
+        }
+    }
+}
+
 /// A game in its emulator.
 pub(super) struct Game {
     setup: Setup,
@@ -75,6 +98,7 @@ pub(super) struct Game {
     idle: Idle,
     rest: RestFace,
     stage: Stage,
+    unseen: Option<Unseen>,
     /// What each player holds.
     held: [Held; Player::ALL.len()],
     /// Menu is down, and nothing else was done with it yet.
@@ -140,6 +164,9 @@ fn load(
     (place, card): (&Place, Card),
 ) -> Result<(Emulator, OnCard), Failure> {
     let mut emulator = machine::start(setup, session, card).map_err(|error| failed(&error))?;
+    for player in &session.players {
+        machine::hold(*player, &Held::default());
+    }
     match prepare(&mut emulator, place, session.state.as_deref()) {
         Ok(on_card) => Ok((emulator, on_card)),
         Err(failure) => {
@@ -148,6 +175,12 @@ fn load(
             Err(failure)
         }
     }
+}
+
+/// What there is to see of the game.
+fn view<'a>(unseen: Option<&'a Unseen>, output: &'a Output, session: &Session) -> GameView<'a> {
+    let still = unseen.and_then(|unseen| unseen.still.as_ref());
+    GameView::of(still, output, session.shape)
 }
 
 impl Game {
@@ -160,14 +193,26 @@ impl Game {
         fs::create_dir_all(&session.saves)?;
         let place = Place::of(&session);
         let (emulator, on_card) = load(setup, &session, (&place, card))?;
-        for player in &session.players {
-            machine::hold(*player, &Held::default());
+        let begins_paused = session.begins_paused;
+        let keeper = Keeper::start(place.clone(), messages);
+        let mut game = Self::new(setup, (session, place), (emulator, on_card, keeper));
+        if begins_paused {
+            game.pause();
         }
-        Ok(Self {
+        Ok(game)
+    }
+
+    fn new(
+        setup: &Setup,
+        (session, place): (Session, Place),
+        (emulator, on_card, keeper): (Emulator, OnCard, Keeper),
+    ) -> Self {
+        Self {
             setup: setup.clone(),
             saved: SavedStates::new(place.states(), setup.drive.unpacked()),
-            keeper: Keeper::start(place.clone(), messages),
+            keeper,
             idle: Idle::new(session.patience),
+            unseen: Some(Unseen::of(&session)),
             session,
             place,
             emulator,
@@ -186,7 +231,7 @@ impl Game {
             woken_at: None,
             now: Duration::ZERO,
             face: Face::new(setup.pace),
-        })
+        }
     }
 
     pub(super) const fn set_time(&mut self, now: Duration) {
@@ -202,6 +247,7 @@ impl Game {
     /// Goes on when the pause menu is gone, and says what is due because nobody has pressed a button. A game that is
     /// played is not left alone, however long that is.
     pub(super) fn look_after_itself(&mut self) -> Option<Due> {
+        self.look_for_picture();
         if self.is_resuming && self.face.menu_due().is_none() {
             self.go_on();
         }
@@ -210,6 +256,21 @@ impl Game {
             return None;
         }
         self.idle.take_due(self.now)
+    }
+
+    fn look_for_picture(&mut self) {
+        let is_late = |since| self.now.saturating_sub(since) > LONGEST_BLIND;
+        let has_waited = self.unseen.as_ref().is_some_and(|it| is_late(it.since));
+        if self.moves() && (has_waited || emulator::output().is_new) {
+            self.unseen = None;
+        }
+    }
+
+    /// Whether there is something to show while the game moves. Otherwise what the screen shows should stay.
+    #[cfg(target_os = "linux")]
+    pub(super) fn can_be_seen(&self) -> bool {
+        let is_still = |unseen: &Unseen| unseen.still.is_some() && !self.paints_itself();
+        self.unseen.as_ref().is_none_or(is_still)
     }
 
     /// Saves the game's place and goes to sleep, unless something is being unpacked.
@@ -515,6 +576,9 @@ impl Game {
         self.is_resuming = false;
         self.pause = None;
         self.lost = None;
+        if let Some(unseen) = &mut self.unseen {
+            unseen.since = self.now;
+        }
         self.saved.forget_pictures();
         self.face.notices.resume(self.now);
     }
@@ -576,7 +640,15 @@ impl Game {
             return;
         };
         self.emulator.copy_picture();
-        let picture = save_picture(&emulator::output(), self.session.shape);
+        let size = if self.stage == Stage::SwitchingOff(Some(Off::Hibernate)) {
+            SaveSize::Screen
+        } else {
+            SaveSize::List
+        };
+        let picture = save_picture(
+            view(self.unseen.as_ref(), &emulator::output(), &self.session),
+            size,
+        );
         self.keep(Job::State(NewState {
             state,
             picture,
@@ -682,7 +754,7 @@ impl Game {
         };
         let power = self.power.map(|power| power.view(situation));
         let output = emulator::output();
-        let picture = (&*output, self.session.shape);
+        let picture = view(self.unseen.as_ref(), &output, &self.session);
         let menus = (pause, self.saved.pictures(), power);
         self.face.show(picture, menus, self.now);
     }

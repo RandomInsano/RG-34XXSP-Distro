@@ -21,7 +21,7 @@ mod errands;
 #[cfg(target_os = "linux")]
 mod handheld;
 #[cfg(target_os = "linux")]
-pub(crate) use handheld::{open_screen, sleep};
+pub(crate) use handheld::{open_screen, patiently, sleep};
 mod launch;
 mod pictures;
 mod scripted;

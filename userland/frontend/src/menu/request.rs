@@ -104,6 +104,8 @@ pub struct Order {
     pub emulator: &'static Emulator,
     /// The save state to go on from.
     pub state: Option<PathBuf>,
+    /// It waits in the pause menu until the user goes on.
+    pub begins_paused: bool,
 }
 
 /// Something that happened outside the menus.

@@ -87,6 +87,7 @@ impl drm::buffer::Buffer for ChipBuffer {
 #[derive(Clone, Copy, Debug)]
 pub struct Adopted(framebuffer::Handle);
 
+#[derive(Clone, Copy)]
 struct Output {
     connector: connector::Handle,
     crtc: crtc::Handle,
@@ -96,7 +97,7 @@ struct Output {
 /// The screen, for as long as this value lives. Another program can have it once this is dropped.
 pub struct Screen {
     card: Card,
-    crtc: crtc::Handle,
+    output: Output,
     visible: Buffer,
     spare: Buffer,
     /// The kernel takes one change at a time.
@@ -127,25 +128,65 @@ impl Screen {
     ///
     /// See [`Self::open`].
     pub fn open_with(picture: &[Pixel]) -> io::Result<Self> {
-        let (card, output) = (0..4)
-            .find_map(find_output)
-            .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "there is no 720x480 screen"))?;
+        let (card, output) = find()?;
         drm::Device::acquire_master_lock(&card)?;
-        let mut visible = Buffer::new(&card, SIZE, DrmFourcc::Xrgb8888)?;
-        visible.fill(picture);
-        let spare = Buffer::new(&card, SIZE, DrmFourcc::Xrgb8888)?;
-        let connectors = [output.connector];
-        let shown = Some(visible.framebuffer);
-        card.set_crtc(output.crtc, shown, (0, 0), &connectors, Some(output.mode))?;
+        let mut screen = Self::with(card, output)?;
+        screen.visible.fill(picture);
+        screen.light_up()?;
+        Ok(screen)
+    }
+
+    /// Prepares everything while another program still has the screen. Nothing can be shown before [`Self::take_over`].
+    ///
+    /// # Errors
+    ///
+    /// When there is no such screen.
+    pub fn open_behind() -> io::Result<Self> {
+        let (card, output) = find()?;
+        Self::with(card, output)
+    }
+
+    /// Takes the screen from the program before, whose picture stays until the first [`Self::show`].
+    ///
+    /// # Errors
+    ///
+    /// When that program has not let go of it.
+    pub fn take_over(&mut self) -> io::Result<()> {
+        drm::Device::acquire_master_lock(&self.card)?;
+        // Its picture went with it if it crashed.
+        if self
+            .card
+            .get_crtc(self.output.crtc)?
+            .framebuffer()
+            .is_none()
+        {
+            self.light_up()?;
+        }
+        Ok(())
+    }
+
+    fn with(card: Card, output: Output) -> io::Result<Self> {
         Ok(Self {
+            visible: Buffer::new(&card, SIZE, DrmFourcc::Xrgb8888)?,
+            spare: Buffer::new(&card, SIZE, DrmFourcc::Xrgb8888)?,
             card,
-            crtc: output.crtc,
-            visible,
-            spare,
             pending: None,
             appeared: None,
             refreshes: refreshes_a_second(&output.mode),
+            output,
         })
+    }
+
+    /// Sets the screen up from scratch.
+    fn light_up(&self) -> io::Result<()> {
+        let Output {
+            connector,
+            crtc,
+            mode,
+        } = self.output;
+        let shown = Some(self.visible.framebuffer);
+        self.card
+            .set_crtc(crtc, shown, (0, 0), &[connector], Some(mode))
     }
 
     /// Lets another program take the screen. What is on it stays until then, or until this value is dropped.
@@ -224,7 +265,7 @@ impl Screen {
 
     fn flip_to(&mut self, framebuffer: framebuffer::Handle) -> io::Result<()> {
         self.card
-            .page_flip(self.crtc, framebuffer, PageFlipFlags::EVENT, None)?;
+            .page_flip(self.output.crtc, framebuffer, PageFlipFlags::EVENT, None)?;
         self.pending = Some(Change::Picture);
         Ok(())
     }
@@ -307,6 +348,11 @@ fn refreshes_a_second(mode: &Mode) -> f64 {
     } else {
         0.0
     }
+}
+
+fn find() -> io::Result<(Card, Output)> {
+    let found = (0..4).find_map(find_output);
+    found.ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "there is no 720x480 screen"))
 }
 
 /// The card with this number, if the built-in screen hangs off it. The other card only draws.

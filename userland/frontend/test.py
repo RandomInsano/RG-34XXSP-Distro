@@ -378,7 +378,7 @@ def power_menu():
     names = states()
     is_right = len(names) == 2 and names[-1].endswith(".auto.state") and "\nresume\t" in settings()
     check("hibernating saves the user's place", is_right, (names, settings()))
-    run("wait=4000 shot=121-goes-on-playing POWER DOWN A shot=122-game-shut-down")
+    run("wait=4000 shot=119-paused-after-hibernating A wait=4000 shot=121-goes-on-playing POWER DOWN A shot=122-game-shut-down")
     is_right = len(states()) == 2 and states()[-1] > names[-1] and "\nresume\t" not in settings()
     check("shutting down saves it too, but starts at the home screen", is_right, (states(), settings()))
     run("shot=123-home-again")

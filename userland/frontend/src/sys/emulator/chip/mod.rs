@@ -134,20 +134,20 @@ impl Chip {
         }))
     }
 
-    /// Lets the game go on for one picture.
-    pub(super) fn step(&mut self) {
+    /// Lets the game go on for one picture. Says whether it drew one.
+    pub(super) fn step(&mut self) -> bool {
         (self.run)();
-        self.finish();
+        self.finish()
     }
 
     /// Takes the picture that the emulator has drawn, if there is a new one.
-    fn finish(&mut self) {
+    fn finish(&mut self) -> bool {
         if !IS_DRAWN.swap(false, Ordering::Relaxed) {
-            return;
+            return false;
         }
         let Some(picture) = self.graphics.finish() else {
             eprintln!("rg-front: the graphics chip did not finish a picture");
-            return;
+            return false;
         };
         let last = self.newest.replace(picture);
         self.is_copied = false;
@@ -161,6 +161,7 @@ impl Chip {
         if let Some(last) = last.filter(|last| !is_given(*last)) {
             self.graphics.give_back(last);
         }
+        true
     }
 
     /// Puts the newest picture on the screen, if it is not there yet.

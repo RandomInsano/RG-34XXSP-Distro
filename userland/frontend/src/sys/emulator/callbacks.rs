@@ -94,6 +94,8 @@ pub struct Output {
     pub width: usize,
     /// The picture, row by row. Stays as it was when the emulator had nothing new.
     pub pixels: Vec<Pixel>,
+    /// The last step made a picture.
+    pub is_new: bool,
     /// How many times as wide as high the picture is shown. 0 or less if the emulator does not say.
     pub shape: f32,
     /// The sound since the step before. Some emulators make it on a thread of their own, also between two steps.
@@ -116,6 +118,7 @@ const NOTHING: Output = Output {
     format: PixelFormat::Rgb555,
     width: 0,
     pixels: Vec::new(),
+    is_new: false,
     shape: 0.0,
     samples: Vec::new(),
     pictures_a_second: 0.0,
@@ -146,7 +149,8 @@ pub(super) fn publish() {
         output: made,
         has_picture,
     } = &mut *making;
-    if std::mem::take(has_picture) {
+    output.is_new = std::mem::take(has_picture);
+    if output.is_new {
         std::mem::swap(&mut made.pixels, &mut output.pixels);
         output.width = made.width;
     }

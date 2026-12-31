@@ -163,7 +163,7 @@ impl Resume {
                 .and_then(|game| world.saves_of(game).next().cloned());
             // Without the save it would start from the beginning, which nobody wants to find out later.
             if let Some(save) = save {
-                world.play(&id, disc, Some(&save));
+                world.play_paused(&id, disc, &save);
             }
         }
         (!screens.is_empty()).then_some(screens)
@@ -239,6 +239,17 @@ mod tests {
         let mut again = next_start(&text);
         again.shows(&["Recent |", ">Alpha;"]);
         assert_eq!(again.asked(), ["unpack snes/Alpha Alpha (U) [!] disc 1"]);
+    }
+
+    #[test]
+    fn a_game_waits_in_its_pause_menu() {
+        let mut menus = TryOut::new(1000, &[("snes/Alpha", 1, 30)]);
+        let save = "0004-d1-1798122600-snes9x2010.auto.state";
+        menus.with_saves("snes/Alpha", "Alpha (U) [!]", &[save]);
+        let mut settings = Settings::parse("resume\tplay\t1 snes/Alpha\n");
+        Resume::take(&mut settings).go_on(&mut menus.menus.world);
+        let asked = menus.press("").asked();
+        assert!(asked.concat().ends_with(" paused"), "{asked:?}");
     }
 
     #[test]
