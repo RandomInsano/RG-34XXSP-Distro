@@ -60,7 +60,7 @@ Plug USB-C into a computer. The drive `RG34GAMES` appears, with `roms/`, `saves/
 ## Use
 
 - **Menu** during a game: save state, load state, quit. Hold it for three seconds to close a game that froze.
-- **Power** opens a menu to sleep, hibernate or shut down. Hibernating switches off too, but the next start goes back to where you were. Closing the lid sleeps.
+- **Power** opens a menu to sleep, hibernate or shut down. Hibernating switches off too, but the next start goes back to where you were. Closing the lid sleeps. When it is off, a short press turns it on; with the lid closed, the red LED blinks three times and it stays off.
 - **The volume keys** change the volume, which is remembered.
 - **Y** opens the settings: Wi-Fi, Bluetooth, date and time, brightness, box art, space for unpacked games.
 - **Saves** are in `saves/CONSOLE/GAME/` on the games drive. The games' own saves are written every 10 seconds and when you quit. Save states only load in the emulator and version that made them. A Nintendo 64 game's saves from before it had a `.srm` file, in its folder or in `saves/n64/`, are used when you next start it; the old files stay there, and once you've checked the game you can delete them. Keep a copy of your saves on a computer.
@@ -255,7 +255,7 @@ From [ROCKNIX](https://github.com/ROCKNIX/distribution) at commit [6e1b1bf4](htt
 | `kernel/patches/` from 0037 | Ours: the voltage LPDDR3 needs, X and Y on their own pins, and the Wi-Fi driver's hang on waking |
 | `kernel/configs/linux-rocknix-h700.config` | Unmodified; our changes are in `linux.fragment` |
 | `kernel/firmware/panels/` | Unmodified panel data. We have not found a stated licence for these two files |
-| `bootloader/uboot/`, `bootloader/atf/patches/` | Unmodified, except for U-Boot patch 0002, which we reworked, and what is ours: U-Boot patches from 0003 and `anbernic_rg35xx_h700_defconfig`, which adds finding out the memory and the LCD, and a faster start |
+| `bootloader/uboot/`, `bootloader/atf/patches/` | Unmodified, except for U-Boot patch 0002, which we reworked, and what is ours: U-Boot patches from 0003 and `anbernic_rg35xx_h700_defconfig`, which adds finding out the memory and the LCD, a faster start, and staying off with the lid closed |
 | [`rocknix-joypad`](https://github.com/ROCKNIX/rocknix-joypad) | Gamepad driver, downloaded during the build |
 
 The kernel patches are the work of Philippe Simons, Jernej Skrabec, Ryan Walklin, Chris Morgan, Richard Genoud, James Hilliard, Hironori KIKUCHI, Jacob Cook, Kailash (kailashrs), Ilya Titov, Arun Iyengar, tiopex, brooksytech, spycat88 and the ROCKNIX team. Some were written for the mainline kernel and collected by ROCKNIX. Each patch file names its author, links to the original and says what changed here. Keep those headers when regenerating patches.

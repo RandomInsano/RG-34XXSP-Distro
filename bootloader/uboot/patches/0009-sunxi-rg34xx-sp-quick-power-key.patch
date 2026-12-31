@@ -1,0 +1,116 @@
+From: RG34XX-SP Linux
+Subject: [PATCH] sunxi: turn an Anbernic RG34XX-SP on at once, but not when closed
+
+The AXP717 waited until the power key was held for a second. Make that 128 ms,
+the least it can do. It keeps this while the handheld is off, until the battery is
+empty or unplugged; SPL sets it at every start.
+
+A bump in a bag is now enough to turn it on. So SPL looks at the lid, and if it is
+closed, blinks the red LED three times and turns off again.
+
+Only when the key has just turned it on, not for a restart: REG20 still names the
+key after one. But the enable bit of DCDC3's DVM is set whenever the power comes on,
+and cleared since when SPL has set the voltage.
+---
+--- a/arch/arm/mach-sunxi/Kconfig
++++ b/arch/arm/mach-sunxi/Kconfig
+@@ -66,6 +66,15 @@
+ 	  device trees. This asks the LCD for its ID and sets $fdtfile, which
+ 	  a boot menu entry with "fdtdir" uses, and $panel_id.
+ 
++config RG34XX_SP_LID
++	bool "Stay off when an Anbernic RG34XX-SP is turned on with its lid closed"
++	depends on MACH_SUN50I_H616 && AXP717_POWER
++	help
++	  Makes the power key turn the handheld on after 128 ms and not a
++	  second. So that a bump in a bag does not leave it running, SPL then
++	  looks at the lid: if it is closed, the red LED blinks three times and
++	  the handheld turns off again.
++
+ config DRAM_SUN50I_A133
+ 	bool
+ 	help
+--- a/board/sunxi/board.c
++++ b/board/sunxi/board.c
+@@ -582,6 +582,47 @@
+ 	spl->dram_size = dram_size >> 20;
+ }
+ 
++#ifdef CONFIG_RG34XX_SP_LID
++#define LID_PIN		SUNXI_GPE(7)	/* low when closed */
++#define RED_LED_PIN	SUNXI_GPI(11)
++
++/* Before the voltages are set: after that, turning on and restarting look the same */
++static void rg34xx_sp_check_lid(void)
++{
++	u8 levels, cause, dcdc3;
++	int i, low = 0;
++
++	if (sunxi_get_boot_device() == BOOT_DEVICE_BOARD ||
++	    pmic_bus_read(AXP717_KEY_LEVELS, &levels) ||
++	    pmic_bus_read(AXP717_POWERON_STATUS, &cause) ||
++	    pmic_bus_read(AXP717_DCDC3_VOLTAGE, &dcdc3))
++		return;
++
++	if (levels & AXP717_KEY_ONLEVEL)
++		pmic_bus_write(AXP717_KEY_LEVELS, levels & ~AXP717_KEY_ONLEVEL);
++
++	/* Without a sensor this reads as open */
++	sunxi_gpio_set_pull(LID_PIN, SUNXI_GPIO_PULL_UP);
++	gpio_direction_input(LID_PIN);
++	for (i = 0; i < 5; i++) {
++		mdelay(1);
++		low += !gpio_get_value(LID_PIN);
++	}
++
++	if (low == 5 && (cause & AXP717_POWERON_KEY) && (dcdc3 & AXP717_DCDC3_DVM)) {
++		for (i = 0; i < 3; i++) {
++			gpio_direction_output(RED_LED_PIN, 1);
++			mdelay(150);
++			gpio_direction_output(RED_LED_PIN, 0);
++			mdelay(150);
++		}
++		printf("Turned on with the lid closed, shutting down.\n");
++		pmic_bus_setbits(AXP717_SHUTDOWN, AXP717_SHUTDOWN_POWEROFF);
++		mdelay(500);
++	}
++}
++#endif
++
+ void sunxi_board_init(void)
+ {
+ 	int power_failed = 0;
+@@ -631,6 +672,11 @@
+ #endif
+ 	}
+ 
++#ifdef CONFIG_RG34XX_SP_LID
++	if (!power_failed)
++		rg34xx_sp_check_lid();
++#endif
++
+ #ifdef CONFIG_AXP_DCDC1_VOLT
+ 	power_failed |= axp_set_dcdc1(CONFIG_AXP_DCDC1_VOLT);
+ #endif
+--- a/include/axp717.h
++++ b/include/axp717.h
+@@ -6,13 +6,19 @@
+ 
+ #define AXP717_PMU_STATUS1		0x00
+ #define AXP717_POWERON_STATUS		0x20
++#define AXP717_KEY_LEVELS		0x26
+ #define AXP717_SHUTDOWN			0x27
++#define AXP717_DCDC3_VOLTAGE		0x85
+ 
+ #define AXP717_STATUS_BAT_PRESENT	BIT(3)
+ /* REG20: the power key (POWERON mode, or EN mode held high) */
+ #define AXP717_POWERON_KEY		(BIT(0) | BIT(5))
+ /* REG20: VBUS inserted, battery charged past 3.3 V, battery inserted */
+ #define AXP717_POWERON_CHARGER		(BIT(2) | BIT(3) | BIT(4))
++/* REG26: how long to hold the power key to turn on, 0 is 128 ms. Kept while off, as long as there is a battery */
++#define AXP717_KEY_ONLEVEL		(BIT(0) | BIT(1))
++/* REG85: set whenever the power comes on. SPL clears it when it sets the voltage, and a restart leaves it so */
++#define AXP717_DCDC3_DVM		BIT(7)
+ /* REG27: soft power-off */
+ #define AXP717_SHUTDOWN_POWEROFF	BIT(0)
+ 
