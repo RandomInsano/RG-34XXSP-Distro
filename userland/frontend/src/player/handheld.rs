@@ -1,4 +1,5 @@
-//! Plays a game on the handheld: its screen, sound and battery, and the buttons that the menus pass on. The sound card sets the pace.
+//! Plays a game on the handheld: its screen, sound and battery, and the buttons that the menus pass on. The screen sets the pace of a game
+//! that is about as fast as it, and the sound card that of others.
 
 use std::io::{self, Read};
 use std::os::fd::AsFd;
@@ -18,7 +19,7 @@ use crate::idle::Due;
 use crate::key::{Action, Key};
 use crate::levels::Level;
 use crate::setup::Setup;
-use crate::sound::{Sample, Stretcher};
+use crate::sound::{ENOUGH, Sample, Stretcher, silence_first, speed_with_screen, steady_rate};
 use crate::sys::screen::{Overlay, Screen};
 use crate::sys::sound::Sound;
 use crate::sys::wireless::Strength;
@@ -46,14 +47,10 @@ pub(super) fn run(
         linked.send(Message::Bluetooth(links::look(&state))).is_ok()
     });
     start_watching(setup.battery, sender)?;
+    let pace = Pace::new(open_sound(), screen.refreshes_a_second());
     let mut player = Player {
         screen,
-        pace: Pace {
-            sound: open_sound(),
-            stretcher: Stretcher::default(),
-            samples: Vec::new(),
-            last_step: Instant::now(),
-        },
+        pace,
         game,
         link,
         owed: Vec::new(),
@@ -207,7 +204,8 @@ impl Player {
         if !self.game.moves() {
             return self.show_still();
         }
-        self.game.step();
+        // The next picture is made on another core while the last one is painted and its sound is played.
+        self.game.begin_step();
         // When the screen is still busy with the last picture, this one is left out: waiting would hold up the sound.
         if self.screen.is_ready()? {
             if self.game.paints_itself() {
@@ -217,6 +215,10 @@ impl Player {
             }
         }
         self.pace.keep();
+        self.game.finish_step();
+        if self.pace.has_time() {
+            self.screen.wait()?;
+        }
         Ok(())
     }
 }
@@ -241,20 +243,53 @@ impl Above {
 /// Keeps the game at its speed.
 struct Pace {
     sound: Option<Sound>,
+    /// How many pictures the screen shows a second.
+    refreshes: f64,
     stretcher: Stretcher,
     samples: Vec<Sample>,
     last_step: Instant,
 }
 
 impl Pace {
-    /// Plays the sound of a step, which takes as long as the sound card needs, or else just waits.
+    fn new(sound: Option<Sound>, refreshes: f64) -> Self {
+        Self {
+            sound,
+            refreshes,
+            stretcher: Stretcher::default(),
+            samples: Vec::new(),
+            last_step: Instant::now(),
+        }
+    }
+
+    /// Whether the game follows the screen, and enough sound waits to go on while the screen is busy. A game that is too
+    /// slow for the screen runs out of it, and then leaves out pictures in place of sound.
+    fn has_time(&self) -> bool {
+        let pictures = emulator::output().pictures_a_second;
+        let is_near = speed_with_screen(self.refreshes, pictures).is_some();
+        let sound = self.sound.as_ref().filter(|_| is_near);
+        sound.is_some_and(|sound| sound.filled() >= ENOUGH)
+    }
+
+    /// Plays the sound of a step. Unless the game follows the screen, that takes as long as the sound card needs. Without
+    /// sound this just waits, unless the screen will do that.
     fn keep(&mut self) {
         self.samples.clear();
-        let mut output = emulator::output();
-        let rates = (output.samples_a_second, RATE);
+        let output = emulator::output();
+        let mut rate = output.samples_a_second;
+        let speed = speed_with_screen(self.refreshes, output.pictures_a_second);
+        let sound = self.sound.as_ref().filter(|_| !output.samples.is_empty());
+        if let (Some(speed), Some(sound)) = (speed, sound) {
+            let filled = sound.filled();
+            if filled <= 0.0 {
+                // The start, or a gap: silence first, so that some sound waits from now on.
+                self.samples
+                    .resize(silence_first(sound.room()), Sample::default());
+            }
+            rate = steady_rate(rate, speed, filled);
+        }
+        let rates = (rate, RATE);
         self.stretcher
             .stretch(&output.samples, rates, &mut self.samples);
-        output.samples.clear();
         let step = Duration::try_from_secs_f64(1.0 / output.pictures_a_second);
         drop(output);
         let step = step.ok().filter(|step| *step <= GLANCE);
@@ -264,7 +299,7 @@ impl Pace {
                 eprintln!("rg-front: sound: {error}");
                 self.sound = None;
             }
-        } else {
+        } else if !self.has_time() {
             let taken = self.last_step.elapsed();
             thread::sleep(step.unwrap_or(USUAL_STEP).saturating_sub(taken));
         }

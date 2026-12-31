@@ -195,6 +195,8 @@ userland/frontend/test.py /tmp/rg-test    # the menus on this computer, compared
 userland/frontend/test-n64.py FRONTEND LIBRARIES    # a Nintendo 64 game in the real emulator; needs arm64 Linux
 ```
 
+How fast the emulators are is measured on the handheld, with free games to download: see [BUILD.md](userland/frontend/BUILD.md#free-games-to-measure-with).
+
 QEMU starts the kernel and userland, presses the power button, makes the games drive and hands it over a simulated cable. It cannot test the handheld's own hardware. On every push, GitHub Actions builds the whole image, with the menus, emulators and Bluetooth, runs the first three tests and keeps the image as a build artifact. The other two run when the menus changed.
 
 ### Change a patch

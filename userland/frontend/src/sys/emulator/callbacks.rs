@@ -86,7 +86,7 @@ pub(super) type AudioBatch = extern "C" fn(*const Sample, usize) -> usize;
 pub(super) type InputPoll = extern "C" fn();
 pub(super) type InputState = extern "C" fn(c_uint, c_uint, c_uint, c_uint) -> i16;
 
-/// What an emulator made.
+/// What an emulator made in its last finished step.
 #[derive(Debug)]
 pub struct Output {
     format: PixelFormat,
@@ -96,8 +96,7 @@ pub struct Output {
     pub pixels: Vec<Pixel>,
     /// How many times as wide as high the picture is shown. 0 or less if the emulator does not say.
     pub shape: f32,
-    /// The sound since it was last cleared, which is up to whoever plays it: some emulators make it on a thread of their
-    /// own, at any time.
+    /// The sound since the step before. Some emulators make it on a thread of their own, also between two steps.
     pub samples: Vec<Sample>,
     /// How many steps make a second.
     pub pictures_a_second: f64,
@@ -106,14 +105,14 @@ pub struct Output {
 }
 
 impl Output {
-    pub(super) const fn set(&mut self, info: &AvInfo) {
+    const fn set(&mut self, info: &AvInfo) {
         self.shape = info.geometry.aspect_ratio;
         self.pictures_a_second = info.pictures_a_second;
         self.samples_a_second = info.samples_a_second;
     }
 }
 
-static OUTPUT: Mutex<Output> = Mutex::new(Output {
+const NOTHING: Output = Output {
     format: PixelFormat::Rgb555,
     width: 0,
     pixels: Vec::new(),
@@ -121,7 +120,47 @@ static OUTPUT: Mutex<Output> = Mutex::new(Output {
     samples: Vec::new(),
     pictures_a_second: 0.0,
     samples_a_second: 0.0,
+};
+
+static OUTPUT: Mutex<Output> = Mutex::new(NOTHING);
+
+/// What the emulator is making in the step it is at, while others still look at [`OUTPUT`].
+struct Making {
+    output: Output,
+    has_picture: bool,
+}
+
+static MAKING: Mutex<Making> = Mutex::new(Making {
+    output: NOTHING,
+    has_picture: false,
 });
+
+fn making() -> MutexGuard<'static, Making> {
+    MAKING.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// Comes after a step: from now on, everyone sees what it made. The picture stays as it was if there is no new one.
+pub(super) fn publish() {
+    let (mut making, mut output) = (making(), output());
+    let Making {
+        output: made,
+        has_picture,
+    } = &mut *making;
+    if std::mem::take(has_picture) {
+        std::mem::swap(&mut made.pixels, &mut output.pixels);
+        output.width = made.width;
+    }
+    output.samples.clear();
+    std::mem::swap(&mut made.samples, &mut output.samples);
+    output.shape = made.shape;
+    output.pictures_a_second = made.pictures_a_second;
+    output.samples_a_second = made.samples_a_second;
+}
+
+/// What the emulator says about its pictures and sound.
+pub(super) fn set_info(info: &AvInfo) {
+    making().output.set(info);
+}
 
 /// Where an emulator finds and keeps files of its own.
 #[derive(Clone, Debug)]
@@ -140,6 +179,12 @@ static CHOSEN: OnceLock<Settings> = OnceLock::new();
 
 /// The emulator's settings, each at the value the emulator prefers. An emulator may keep pointers to them.
 static SETTINGS: Mutex<Vec<(&'static CStr, &'static CStr)>> = Mutex::new(Vec::new());
+
+/// Settings where the emulator's own preference is not the best for the handheld, which has four slow processor cores.
+const BETTER: [(&CStr, &CStr); 1] = [
+    // Draws the picture on a second core, and it comes out the same.
+    (c"snes9x_2010_threaded_ppu", c"enabled"),
+];
 
 /// What someone who plays holds.
 struct Held {
@@ -216,11 +261,11 @@ pub(super) extern "C" fn environment(question: c_uint, data: *mut c_void) -> boo
         // SAFETY: not null, and libretro.h says that this points to an enum, which is an int in C.
         SET_PIXEL_FORMAT => return set_format(unsafe { data.cast::<c_int>().read() }),
         // SAFETY: not null, and libretro.h says that this points to a retro_system_av_info.
-        SET_SYSTEM_AV_INFO => output().set(&unsafe { data.cast::<AvInfo>().read() }),
+        SET_SYSTEM_AV_INFO => set_info(&unsafe { data.cast::<AvInfo>().read() }),
         SET_GEOMETRY => {
             // SAFETY: not null, and libretro.h says that this points to a retro_game_geometry.
             let geometry = unsafe { data.cast::<Geometry>().read() };
-            output().shape = geometry.aspect_ratio;
+            making().output.shape = geometry.aspect_ratio;
         }
         SET_VARIABLES => read_settings(data.cast()),
         #[cfg(target_os = "linux")]
@@ -234,7 +279,7 @@ pub(super) extern "C" fn environment(question: c_uint, data: *mut c_void) -> boo
 }
 
 fn set_format(number: c_int) -> bool {
-    output().format = match number {
+    making().output.format = match number {
         0 => PixelFormat::Rgb555,
         1 => PixelFormat::Xrgb8888,
         2 => PixelFormat::Rgb565,
@@ -266,12 +311,23 @@ fn read_settings(mut list: *const Variable) {
         let key = unsafe { CStr::from_ptr(variable.key) };
         // SAFETY: as above.
         let value = unsafe { CStr::from_ptr(variable.value) };
-        if let Some(value) = first_value(value) {
+        if let Some(value) = better_value(key, value).or_else(|| first_value(value)) {
             settings.push((Box::leak(key.into()), Box::leak(value.into_boxed_c_str())));
         }
         // SAFETY: this one was not the last, so another follows.
         list = unsafe { list.add(1) };
     }
+}
+
+/// The value from [`BETTER`], if the emulator still knows it.
+fn better_value(key: &CStr, text: &CStr) -> Option<CString> {
+    let (_, better) = BETTER.iter().find(|(name, _)| *name == key)?;
+    let (_, values) = text.to_str().ok()?.split_once(';')?;
+    let is_known = values
+        .trim_ascii()
+        .split('|')
+        .any(|value| value.as_bytes() == better.to_bytes());
+    is_known.then(|| (*better).to_owned())
 }
 
 /// The value an emulator prefers: the first in `Description; value|value`.
@@ -313,7 +369,11 @@ pub(super) extern "C" fn video_refresh(
         super::chip::note_picture();
         return;
     }
-    let mut output = output();
+    let mut making = making();
+    let Making {
+        output,
+        has_picture,
+    } = &mut *making;
     let Some((row, length)) = sizes(output.format, width, height, pitch) else {
         return;
     };
@@ -325,6 +385,7 @@ pub(super) extern "C" fn video_refresh(
     // without the space that follows the others, which `length` leaves out.
     let bytes = unsafe { std::slice::from_raw_parts(data.cast::<u8>(), length) };
     let format = output.format;
+    *has_picture = true;
     output.width = row.checked_div(format.size()).unwrap_or_default();
     output.pixels.clear();
     for line in bytes.chunks(pitch) {
@@ -364,7 +425,7 @@ pub(super) extern "C" fn audio_batch(data: *const Sample, count: usize) -> usize
 }
 
 fn keep(samples: &[Sample]) {
-    let mut output = output();
+    let output = &mut making().output;
     if output.samples.len() < EMULATOR_SOUND_MAX_SAMPLES {
         output.samples.extend_from_slice(samples);
     }
@@ -426,6 +487,16 @@ mod tests {
         let before = output().pixels.len();
         video_refresh(ptr::without_provenance(ON_CHIP), 720, 480, 2880);
         assert_eq!(output().pixels.len(), before);
+    }
+
+    #[test]
+    fn a_better_value_counts_only_while_the_emulator_knows_it() {
+        let value = |key: &CStr, text: &CStr| better_value(key, text);
+        let threaded = c"snes9x_2010_threaded_ppu";
+        let enabled = Some(c"enabled".to_owned());
+        assert_eq!(value(threaded, c"Threads; disabled|enabled"), enabled);
+        assert_eq!(value(threaded, c"Threads; no|yes"), None);
+        assert_eq!(value(c"speed", c"Speed; disabled|enabled"), None);
     }
 
     #[test]

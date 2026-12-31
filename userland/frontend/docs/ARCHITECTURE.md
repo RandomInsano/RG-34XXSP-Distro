@@ -87,16 +87,29 @@ checks, and that `menu/` stays away from the device.
     seconds and has a thread for that time. Until a network answers, only `/run` knows its password, so one that does not
     work is never kept.
   - One thread reads pictures, one waits for buttons, one looks every two seconds at the battery and the drive.
-- While a game runs, one thread does everything for each picture: a step of the emulator, enlarging, the screen, the
-  sound. Writing to a full sound card waits, and that sets the pace. If the screen is still busy with the last picture,
-  this one is left out, because waiting for it would leave gaps in the sound. Saves are written by another thread.
+- While a game runs, one thread enlarges and shows each picture and plays its sound. Meanwhile the emulator makes the next
+  one in a thread of its own (`sys/emulator/runner`). Both are done before anything else happens, so saves and menus never
+  see half a step. Saves are written by another thread.
+  - A game within 1 % of the screen's 60 pictures a second follows the screen: each picture waits for the one before it,
+    and the sound is stretched by as little to keep half of the sound card's room filled. When less than 30 % is, the game
+    is too slow, and a picture is left out if the screen is still busy: waiting for it would leave gaps in the sound.
+  - For other games (WonderSwan, Virtual Boy, European ones) writing to a full sound card waits, and that sets the pace.
+    Pictures are left out in the same way.
+  - Snes9x 2010 draws on yet another core: `BETTER` in `sys/emulator/callbacks` holds settings like that.
+  - Measured on 2026-12-30 with `examples/replay-movie`, while Super Mario World scrolls. When all games followed the sound
+    card, 226 of 1,800 pictures were left out at 1416 MHz, as its clock and the screen's drift past each other. Following the
+    screen, none were. At 480 MHz, the lowest speed, a third was left out while one thread did everything (20 ms a picture), and
+    none of 1,200 since the emulator has its own (11.4 ms, at worst 19).
 - Nintendo 64 games run in Mupen64Plus-Next, a libretro emulator like the others, so saves, save states, settings and players
   work the same way for all games. Until 2026-12 it was the standalone Mupen64Plus, for its speed patches: they are carried over now
-  (`patches/n64_gliden64/`), but not measured again on the handheld.
+  (`patches/n64_gliden64/`). On the handheld, 400 pictures as fast as possible took it 13.6 s in Conker's Bad Fur Day (13.0 before),
+  7.0 in Zelda (7.0) and 1.7 in Perfect Dark (2.3), measured once each.
   - It draws with the graphics chip, into buffers that our screen shows without a copy (`sys/emulator/chip`). The last picture
     is copied only for the pause menu and saves.
-  - It draws on the thread that calls it, and plays the game on others of its own. It is told to make one refresh of the N64 at a
-    time, whether that has a new picture or not, so the sound card sets the pace as for all emulators.
+  - The chip draws for one thread only, so this emulator does not run in `sys/emulator/runner`, but on the thread that shows its
+    pictures. It plays the game on threads of its own meanwhile, and its sound can come between two steps.
+  - It is told to make one refresh of the N64 at a time, whether that has a new picture or not. The old one is then given to
+    the screen again, which copies nothing, so these games follow the screen like others. That was not tried on the handheld yet.
   - Its sound comes at the rate the game chose, and the menus' own resampler does the rest.
   - The cartridge's memory is in the game's folder in `saves/n64/` as one `.srm` file, like all other games'. If there is none yet, the
     emulator reads what the standalone Mupen64Plus left, there or in `saves/n64/`. If that cannot be read, the game does not start.

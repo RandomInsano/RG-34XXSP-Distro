@@ -8,6 +8,7 @@
 mod callbacks;
 #[cfg(target_os = "linux")]
 mod chip;
+mod runner;
 
 use std::ffi::{CStr, CString, c_char, c_uint, c_void};
 use std::fmt;
@@ -21,6 +22,7 @@ use std::sync::MutexGuard;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use libloading::Library;
+use runner::Runner;
 
 use super::library::{function, open};
 use crate::limits::{EMULATOR_MEMORY_MAX_SIZE, EMULATOR_STATE_MAX_SIZE};
@@ -90,6 +92,8 @@ pub enum Error {
     OtherVersion(u32),
     /// The game's name or file cannot be passed on.
     GameFile(io::Error),
+    /// The system gives it no thread to run in.
+    NoThread(io::Error),
     /// The emulator does not accept the game.
     GameRefused,
     /// The emulator does not accept the save state.
@@ -107,6 +111,7 @@ impl fmt::Display for Error {
                 write!(formatter, "the emulator uses libretro {version}, not 1")
             }
             Self::GameFile(error) => write!(formatter, "the game cannot be read: {error}"),
+            Self::NoThread(error) => write!(formatter, "the emulator has no thread: {error}"),
             Self::GameRefused => formatter.write_str("the emulator does not accept this game"),
             Self::StateRefused => formatter.write_str("the emulator does not accept this state"),
             Self::NoChip(error) => write!(formatter, "the graphics chip: {error}"),
@@ -133,7 +138,7 @@ pub struct Emulator {
     /// The emulator's name for itself.
     pub name: String,
     library: &'static Library,
-    run: extern "C" fn(),
+    runner: Runner,
     /// Some emulators keep reading from here.
     _game: Vec<u8>,
     #[cfg(target_os = "linux")]
@@ -169,7 +174,7 @@ impl Emulator {
         Ok(Self {
             name: name_in(&info),
             library,
-            run: function(library, c"retro_run")?,
+            runner: Runner::new(function(library, c"retro_run")?).map_err(Error::NoThread)?,
             _game: game,
             #[cfg(target_os = "linux")]
             chip: None,
@@ -184,18 +189,36 @@ impl Emulator {
     /// When it wants to, but there is no chip.
     #[cfg(target_os = "linux")]
     pub fn give_chip(&mut self, screen: Option<RawFd>) -> Result<(), Error> {
-        self.chip = Chip::start(screen)?;
+        self.chip = Chip::start(screen, function(self.library, c"retro_run")?)?;
         Ok(())
     }
 
     /// Lets the game go on for one picture.
     pub fn step(&mut self) -> MutexGuard<'_, Output> {
-        (self.run)();
+        self.begin_step();
+        self.finish_step();
+        callbacks::output()
+    }
+
+    /// Lets the game go on for one picture on another core. Until [`Self::finish_step`], [`output`] stays as it was. An
+    /// emulator that draws with the graphics chip does so here and now: the chip draws for one thread only, and such an
+    /// emulator has threads of its own.
+    pub fn begin_step(&mut self) {
+        self.finish_step();
         #[cfg(target_os = "linux")]
         if let Some(chip) = &mut self.chip {
-            chip.finish();
+            chip.step();
+            callbacks::publish();
+            return;
         }
-        callbacks::output()
+        self.runner.begin();
+    }
+
+    /// Waits until that is done, if it was begun.
+    pub fn finish_step(&mut self) {
+        if self.runner.finish() {
+            callbacks::publish();
+        }
     }
 
     /// Whether `show` puts its pictures on the screen. [`Output`] only has them after [`Self::copy_picture`].
@@ -207,7 +230,7 @@ impl Emulator {
         false
     }
 
-    /// Shows the last picture of an emulator that [paints itself](Self::paints_itself), if it is new.
+    /// Shows the last picture of an emulator that [paints itself](Self::paints_itself).
     ///
     /// # Errors
     ///
@@ -227,6 +250,7 @@ impl Emulator {
 
     /// Everything about where the game is now. `None` if the emulator cannot say.
     pub fn state(&mut self) -> Option<Vec<u8>> {
+        self.finish_step();
         let size = function::<extern "C" fn() -> usize>(self.library, c"retro_serialize_size");
         let size = size.ok()?();
         if size == 0 || size > EMULATOR_STATE_MAX_SIZE {
@@ -245,6 +269,7 @@ impl Emulator {
     ///
     /// When the emulator does not take it. Some only do so after the first step.
     pub fn restore(&mut self, state: &[u8]) -> Result<(), Error> {
+        self.finish_step();
         let load = c"retro_unserialize";
         let load = function::<extern "C" fn(*const c_void, usize) -> bool>(self.library, load)?;
         if load(state.as_ptr().cast(), state.len()) {
@@ -255,7 +280,8 @@ impl Emulator {
     }
 
     /// Where memory is that outlives the power switch, and its size. `None` if there is none.
-    fn memory(&self, kind: Memory) -> Option<(*mut u8, usize)> {
+    fn memory(&mut self, kind: Memory) -> Option<(*mut u8, usize)> {
+        self.finish_step();
         let get_size = c"retro_get_memory_size";
         let get_size = function::<extern "C" fn(c_uint) -> usize>(self.library, get_size);
         let get_data = c"retro_get_memory_data";
@@ -285,7 +311,8 @@ impl Emulator {
     }
 
     /// Takes the game out and stops the emulator. Its library stays loaded.
-    pub fn stop(self) {
+    pub fn stop(mut self) {
+        self.finish_step();
         #[cfg(target_os = "linux")]
         if let Some(chip) = &self.chip {
             chip.announce_end();
@@ -349,7 +376,8 @@ fn connect(library: &'static Library) -> Result<(), Error> {
 fn ask_and_plug_in(library: &'static Library) -> Result<(), Error> {
     let mut av_info = AvInfo::default();
     function::<extern "C" fn(&mut AvInfo)>(library, c"retro_get_system_av_info")?(&mut av_info);
-    callbacks::output().set(&av_info);
+    callbacks::set_info(&av_info);
+    callbacks::publish();
     let set_device = c"retro_set_controller_port_device";
     let set_device = function::<extern "C" fn(c_uint, c_uint)>(library, set_device)?;
     for port in 0..PORTS {

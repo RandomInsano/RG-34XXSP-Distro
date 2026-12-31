@@ -82,6 +82,8 @@ pub(super) fn note_picture() {
 #[derive(Debug)]
 pub(super) struct Chip {
     graphics: Graphics,
+    /// Lets the emulator go on for one picture.
+    run: Event,
     events: Events,
     /// Open while there is no screen.
     _card: Option<File>,
@@ -90,8 +92,6 @@ pub(super) struct Chip {
     newest: Option<Finished>,
     /// The last one given to the screen, which may not be on it yet, and the one before.
     given: [Option<Finished>; 2],
-    /// Something else was on the screen since then.
-    is_covered: bool,
     /// The newest was copied for the menus.
     is_copied: bool,
 }
@@ -106,7 +106,7 @@ fn open_card() -> Result<File, Error> {
 impl Chip {
     /// Lets the emulator draw with the chip, if it wants to. From now on it must be called from this thread only.
     /// `screen` is the kernel's file for the screen, which has to stay open.
-    pub(super) fn start(screen: Option<RawFd>) -> Result<Option<Self>, Error> {
+    pub(super) fn start(screen: Option<RawFd>, run: Event) -> Result<Option<Self>, Error> {
         let Some(events) = EVENTS.get().copied() else {
             return Ok(None);
         };
@@ -117,18 +117,24 @@ impl Chip {
         (events.reset)();
         Ok(Some(Self {
             graphics,
+            run,
             events,
             _card: card,
             adopted: Vec::new(),
             newest: None,
             given: [None; 2],
-            is_covered: false,
             is_copied: false,
         }))
     }
 
+    /// Lets the game go on for one picture.
+    pub(super) fn step(&mut self) {
+        (self.run)();
+        self.finish();
+    }
+
     /// Takes the picture that the emulator has drawn, if there is a new one.
-    pub(super) fn finish(&mut self) {
+    fn finish(&mut self) {
         if !IS_DRAWN.swap(false, Ordering::Relaxed) {
             return;
         }
@@ -144,21 +150,18 @@ impl Chip {
         }
     }
 
-    /// Puts the newest picture on the screen, if it is not there yet.
+    /// Puts the newest picture on the screen, also when it is there already: the game follows the screen, and many games
+    /// only draw every other time. That copies nothing.
     pub(super) fn show(&mut self, screen: &mut Screen) -> io::Result<()> {
         let [last, before] = self.given;
         let Some(newest) = self.newest else {
             return Ok(());
         };
-        if last == self.newest {
-            if std::mem::take(&mut self.is_covered) {
-                self.put_on(screen, newest)?;
-            }
-            return Ok(());
-        }
         // This waits until the picture before is on the screen. So the one before that is not any more.
         self.put_on(screen, newest)?;
-        self.is_covered = false;
+        if last == self.newest {
+            return Ok(());
+        }
         self.given = [self.newest, last];
         if let Some(before) = before {
             self.graphics.give_back(before);
@@ -183,15 +186,17 @@ impl Chip {
 
     /// Copies the newest picture to [`super::Output`], for menus over it and for saves.
     pub(super) fn copy(&mut self) {
-        self.is_covered = true;
-        let Some(newest) = self.newest.filter(|_| !self.is_copied) else {
+        let Some(newest) = self.newest else {
             return;
         };
+        // The emulator left room beside its picture itself. Each step brings back the shape it says.
+        callbacks::output().shape = SCREEN_SHAPE;
+        if self.is_copied {
+            return;
+        }
         if let Some(pixels) = self.graphics.copy(newest) {
             let mut output = callbacks::output();
             output.width = SCREEN_WIDTH;
-            // The emulator left room beside its picture itself.
-            output.shape = SCREEN_SHAPE;
             output.pixels = pixels;
             self.is_copied = true;
         }
