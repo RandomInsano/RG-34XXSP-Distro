@@ -27,13 +27,14 @@ until screen=$(pidof rg-screen || pidof rg-status); do
 	sleep 0.5
 done
 speed=/sys/devices/system/cpu/cpufreq/policy0/scaling_max_freq
-usual=$(cat $speed)
-back() { echo "$usual" > $speed; rm -rf /tmp/replay-movie; kill $screen; kill -CONT $screen; }
+governor=/sys/devices/system/cpu/cpufreq/policy0/scaling_governor
+usual=$(cat $speed) governs=$(cat $governor)
+back() { echo "$usual" > $speed; echo "$governs" > $governor; rm -rf /tmp/replay-movie; kill $screen; kill -CONT $screen; }
 trap back EXIT; trap 'exit 1' HUP INT TERM
 kill -STOP $screen
 # More than once: right after another run, the menus may only just be starting.
 for _ in 1 2 3 4; do killall frontend rg-front ld-linux-aarch64.so.1 2>/dev/null; sleep 0.5; done
-cd /tmp/replay-movie; chmod +x program; echo "$5" > $speed
+cd /tmp/replay-movie; chmod +x program; echo "$5" > $speed; echo performance > $governor
 movie=movie; [ -f movie ] || movie=-
 export ALSA_CONFIG_PATH=$menus/data/alsa.conf
 [ ! -r /opt/bluetooth/data/alsa.conf ] || export ALSA_CONFIG_PATH=/opt/bluetooth/data/alsa.conf

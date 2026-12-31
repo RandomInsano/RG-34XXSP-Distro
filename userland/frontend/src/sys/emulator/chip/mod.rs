@@ -92,6 +92,8 @@ pub(super) struct Chip {
     newest: Option<Finished>,
     /// The last one given to the screen, which may not be on it yet, and the one before.
     given: [Option<Finished>; 2],
+    /// Something else was on the screen since then.
+    is_covered: bool,
     /// The newest was copied for the menus.
     is_copied: bool,
 }
@@ -123,6 +125,7 @@ impl Chip {
             adopted: Vec::new(),
             newest: None,
             given: [None; 2],
+            is_covered: false,
             is_copied: false,
         }))
     }
@@ -150,18 +153,21 @@ impl Chip {
         }
     }
 
-    /// Puts the newest picture on the screen, also when it is there already: the game follows the screen, and many games
-    /// only draw every other time. That copies nothing.
+    /// Puts the newest picture on the screen, if it is not there yet.
     pub(super) fn show(&mut self, screen: &mut Screen) -> io::Result<()> {
         let [last, before] = self.given;
         let Some(newest) = self.newest else {
             return Ok(());
         };
-        // This waits until the picture before is on the screen. So the one before that is not any more.
-        self.put_on(screen, newest)?;
         if last == self.newest {
+            if std::mem::take(&mut self.is_covered) {
+                self.put_on(screen, newest)?;
+            }
             return Ok(());
         }
+        // This waits until the picture before is on the screen. So the one before that is not any more.
+        self.put_on(screen, newest)?;
+        self.is_covered = false;
         self.given = [self.newest, last];
         if let Some(before) = before {
             self.graphics.give_back(before);
@@ -186,6 +192,7 @@ impl Chip {
 
     /// Copies the newest picture to [`super::Output`], for menus over it and for saves.
     pub(super) fn copy(&mut self) {
+        self.is_covered = true;
         let Some(newest) = self.newest else {
             return;
         };

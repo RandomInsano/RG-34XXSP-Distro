@@ -47,7 +47,7 @@ pub(super) fn run(
         linked.send(Message::Bluetooth(links::look(&state))).is_ok()
     });
     start_watching(setup.battery, sender)?;
-    let pace = Pace::new(open_sound(), screen.refreshes_a_second());
+    let pace = Pace::new(open_sound(), &game, &screen);
     let mut player = Player {
         screen,
         pace,
@@ -243,7 +243,7 @@ impl Above {
 /// Keeps the game at its speed.
 struct Pace {
     sound: Option<Sound>,
-    /// How many pictures the screen shows a second.
+    /// How many pictures the screen shows a second. 0 if the game does not follow it.
     refreshes: f64,
     stretcher: Stretcher,
     samples: Vec<Sample>,
@@ -251,7 +251,14 @@ struct Pace {
 }
 
 impl Pace {
-    fn new(sound: Option<Sound>, refreshes: f64) -> Self {
+    fn new(sound: Option<Sound>, game: &Game, screen: &Screen) -> Self {
+        // When the graphics chip draws, a picture can reach the screen a refresh late, and waiting for it would slow the
+        // game.
+        let refreshes = if game.paints_itself() {
+            0.0
+        } else {
+            screen.refreshes_a_second()
+        };
         Self {
             sound,
             refreshes,
@@ -270,8 +277,15 @@ impl Pace {
         sound.is_some_and(|sound| sound.filled() >= ENOUGH)
     }
 
+    /// Whether some sound waits, but not enough. A step that made none does not sleep then: the Nintendo 64 makes its sound
+    /// in pieces longer than a step, and must catch up before the last one ends.
+    fn is_behind(&self) -> bool {
+        let sound = self.sound.as_ref();
+        sound.is_some_and(|sound| (f64::MIN_POSITIVE..ENOUGH).contains(&sound.filled()))
+    }
+
     /// Plays the sound of a step. Unless the game follows the screen, that takes as long as the sound card needs. Without
-    /// sound this just waits, unless the screen will do that.
+    /// sound this just waits.
     fn keep(&mut self) {
         self.samples.clear();
         let output = emulator::output();
@@ -299,7 +313,7 @@ impl Pace {
                 eprintln!("rg-front: sound: {error}");
                 self.sound = None;
             }
-        } else if !self.has_time() {
+        } else if !self.is_behind() {
             let taken = self.last_step.elapsed();
             thread::sleep(step.unwrap_or(USUAL_STEP).saturating_sub(taken));
         }

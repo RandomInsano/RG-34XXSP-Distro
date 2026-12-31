@@ -108,8 +108,9 @@ checks, and that `menu/` stays away from the device.
     is copied only for the pause menu and saves.
   - The chip draws for one thread only, so this emulator does not run in `sys/emulator/runner`, but on the thread that shows its
     pictures. It plays the game on threads of its own meanwhile, and its sound can come between two steps.
-  - It is told to make one refresh of the N64 at a time, whether that has a new picture or not. The old one is then given to
-    the screen again, which copies nothing, so these games follow the screen like others. That was not tried on the handheld yet.
+  - It is told to make one refresh of the N64 at a time, whether that has a new picture or not. The
+    sound card sets the pace, not the screen: the chip is often still drawing when the screen gets a picture, which then
+    appears a refresh late. Waiting for that let Zelda run out of sound 8 times a second, at any clock.
   - Its sound comes at the rate the game chose, and the menus' own resampler does the rest.
   - The cartridge's memory is in the game's folder in `saves/n64/` as one `.srm` file, like all other games'. If there is none yet, the
     emulator reads what the standalone Mupen64Plus left, there or in `saves/n64/`. If that cannot be read, the game does not start.
@@ -165,7 +166,9 @@ checks, and that `menu/` stays away from the device.
   at the game's speed: the mean clock was 501 MHz in Harvest Moon 64, 544 in Perfect Dark, 601 in Zelda and 978 in Conker's Bad
   Fur Day. The first three fell at most 43 ms behind, with 70 ms of sound in reserve. Conker stalled once for about 80 ms, as it
   does at 1416 MHz. `schedutil` jumps to the highest clock more often, and looking every 50 ms let Zelda fall more than
-  40 ms behind. While the menus have the screen, the clock stays at 1008 MHz or more (`sys/speed`): at 480 MHz the home
+  40 ms behind. In the real menus, from their title pictures on, Zelda (20 pictures a second), Harvest Moon (30) and Perfect Dark
+  (41 to 48) took a mean of 484 to 556 MHz, with one gap in the sound in 44 seconds. Conker took about 1000, and has gaps where a
+  scene begins, as at 1416 MHz. Super Nintendo games took 480 to 500, at full speed and without a gap. While the menus have the screen, the clock stays at 1008 MHz or more (`sys/speed`): at 480 MHz the home
   screen takes 17 to 28 ms to draw. The battery's current was not measured.
 - How strong the Wi-Fi signal is comes from `/proc/net/wireless`, on the thread that looks at the battery.
 - `timer` knows no clock and nothing about what it is for. It can stop and go on, so it can also count how long a game is
