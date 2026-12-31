@@ -26,15 +26,16 @@ until screen=$(pidof rg-screen || pidof rg-status); do
 	tries=$((tries + 1)); [ $tries -lt 20 ] || { echo "replay-movie: rg-screen is not running" >&2; exit 1; }
 	sleep 0.5
 done
-speed=/sys/devices/system/cpu/cpufreq/policy0/scaling_max_freq
-governor=/sys/devices/system/cpu/cpufreq/policy0/scaling_governor
-usual=$(cat $speed) governs=$(cat $governor)
-back() { echo "$usual" > $speed; echo "$governs" > $governor; rm -rf /tmp/replay-movie; kill $screen; kill -CONT $screen; }
+# The clock is held by its limits. With another governor, the kernel would forget what S20hardware set for the usual one.
+speed=/sys/devices/system/cpu/cpufreq/policy0
+usual=$(cat $speed/scaling_max_freq) lowest=$(cat $speed/scaling_min_freq)
+clock() { cat $speed/cpuinfo_min_freq > $speed/scaling_min_freq; echo "$2" > $speed/scaling_max_freq; echo "$1" > $speed/scaling_min_freq; }
+back() { clock "$lowest" "$usual"; rm -rf /tmp/replay-movie; kill $screen; kill -CONT $screen; }
 trap back EXIT; trap 'exit 1' HUP INT TERM
 kill -STOP $screen
 # More than once: right after another run, the menus may only just be starting.
 for _ in 1 2 3 4; do killall frontend rg-front ld-linux-aarch64.so.1 2>/dev/null; sleep 0.5; done
-cd /tmp/replay-movie; chmod +x program; echo "$5" > $speed; echo performance > $governor
+cd /tmp/replay-movie; chmod +x program; clock "$5" "$5"
 movie=movie; [ -f movie ] || movie=-
 export ALSA_CONFIG_PATH=$menus/data/alsa.conf
 [ ! -r /opt/bluetooth/data/alsa.conf ] || export ALSA_CONFIG_PATH=/opt/bluetooth/data/alsa.conf
