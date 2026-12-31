@@ -10,7 +10,8 @@ from their design.
 | `script` | The commands `test.py` gives in place of buttons | done |
 | `app/` | Runs the menus: the main loop, errands on the drive, unpacking, reading pictures, starting a game | done |
 | `setup` | Where everything is, and what tests change about it | done |
-| `player/` | Plays a game, in a program of its own: the pause menu with its list of saves (`pause`, `saved`), notices, saves. `game` knows neither screen nor clock; `handheld` and `scripted` run it | done |
+| `movie` | Reads speedruns: the buttons of every picture | done |
+| `player/` | Plays a game, in a program of its own: the pause menu with its list of saves (`pause`, `saved`), notices, saves; or shows a speedrun (`watch`), then without any saves. `game` knows neither screen nor clock; `handheld` and `scripted` run it | done |
 | `names/` | What a game file's name says: title, languages, kind of version | done |
 | `consoles` | The consoles, their folders and emulators | done |
 | `drive`, `files` | Where things are on the games drive, and writing them safely | done |

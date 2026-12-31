@@ -97,6 +97,10 @@ fn is_usable(name: &str) -> bool {
     !base_name(name).starts_with('.') && !name.contains(['\t', '\n', '\r'])
 }
 
+fn is_wanted(console: &Console, name: &str) -> bool {
+    index::is_archive(name) || index::is_movie(console, name) || console.has_game_ending(name)
+}
+
 struct Scan<'a> {
     drive: &'a Drive,
     doubted: Option<&'a str>,
@@ -136,7 +140,7 @@ impl Scan<'_> {
             let path = format!("{folder}/{name}");
             if is_folder && depth < GAME_FOLDER_MAX_DEPTH {
                 self.look_in(console, &path, depth.saturating_add(1));
-            } else if !is_folder && (index::is_archive(&name) || console.has_game_ending(&name)) {
+            } else if !is_folder && is_wanted(console, &name) {
                 self.look_at(console, path);
             }
         }
@@ -173,6 +177,8 @@ impl Scan<'_> {
             // A damaged archive has no games. It is looked at again once it changes.
             let listing = archive::list(&self.drive.file(&file.path)).unwrap_or_default();
             file.content = Content::Archive(members(file.console, &listing));
+        } else if index::is_movie(file.console, &file.path) {
+            file.content = Content::Movie;
         }
         self.found.push(file);
         self.is_changed = true;

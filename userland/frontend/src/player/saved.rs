@@ -166,6 +166,7 @@ mod tests {
             },
             zone: Zone::named("Asia/Tokyo").unwrap(),
             players: Vec::new(),
+            movie: None,
         }
     }
 

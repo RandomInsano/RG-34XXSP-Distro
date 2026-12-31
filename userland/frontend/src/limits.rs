@@ -44,6 +44,9 @@ pub const DEVICES_MAX: usize = 64;
 /// The longest text about the handheld, in letters.
 pub const FACT_MAX_LENGTH: usize = 64;
 
+/// The largest speedrun file, in bytes. An hour of one player takes half a megabyte.
+pub const MOVIE_MAX_SIZE: u64 = 16 * 1024 * 1024;
+
 /// The highest number a disc can have.
 pub const DISC_MAX_NUMBER: u8 = 30;
 

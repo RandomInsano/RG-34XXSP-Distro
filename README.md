@@ -55,6 +55,7 @@ Plug USB-C into a computer. The drive `RG34GAMES` appears, with `roms/`, `saves/
 | `ws` | WonderSwan | Beetle Cygne |
 
 - **Archives:** games can be zip, 7z or rar archives, or not packed. An archive may hold many versions of a game: names from GoodTools, No-Intro and Redump are read, one version is suggested and the others can be chosen.
+- **Speedruns** of Super Nintendo games can be watched: put the speedrun next to the game's file with the same name, such as `Super Mario World.zip` and `Super Mario World.smv`. Once the game is unpacked, its page has "Watch speedrun". Menu pauses or quits; nothing is saved, and your own saves are not touched. It has to be an SMV file of Snes9x for one player, recorded from switching the console on, with the same version of the game. **Most downloaded speedruns go wrong after a while**: they were recorded in other emulators, whose timing differs a little from Snes9x 2010.
 - There is no arcade or Nintendo DS yet.
 
 ## Use

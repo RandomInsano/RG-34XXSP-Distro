@@ -13,13 +13,14 @@ use super::versions::VersionsPage;
 use super::view::{Body, GameView, Progress, Row};
 use super::world::{Notice, Start, World};
 use crate::key::Key;
-use crate::library::{Game, GameId};
+use crate::library::{Game, GameId, Source};
 use crate::text;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Action {
     Play,
     Continue,
+    Watch,
     Unpack,
     StartWhenReady,
     Disc,
@@ -81,6 +82,7 @@ impl GamePage {
         let (disc, _) = world.disc_of(game);
         match action {
             Action::Play => world.play(id, disc, None),
+            Action::Watch => world.watch(id, disc),
             Action::Unpack => {
                 self.focus = None;
                 let want = world.want(game, disc);
@@ -188,7 +190,12 @@ fn room(world: &World, game: &Game) -> String {
 fn actions(world: &World, game: &Game) -> Actions {
     let (disc, _) = world.disc_of(game);
     let mut actions = if world.has_disc(game, disc) {
-        to_play(world, game)
+        let has_movie = |source: &Source| source.movie.is_some();
+        let has_movie = world.source(game, disc).is_some_and(has_movie);
+        let watch = (Action::Watch, Row::new("Watch speedrun", ""));
+        let mut actions = to_play(world, game);
+        actions.extend(has_movie.then_some(watch));
+        actions
     } else if world.is_unpacking(&game.id, disc) {
         let start = match world.job(&game.id).and_then(|job| job.want.save.as_ref()) {
             Some((_, start)) => Row::new("Continue when ready", start.text()),
@@ -294,6 +301,8 @@ fn unpacking_failed(world: &World, game: &GameId) -> bool {
             | Trouble::NeedsBios
             | Trouble::NotAccepted
             | Trouble::SaveUnreadable
+            | Trouble::MovieRefused
+            | Trouble::MovieForOther
             | Trouble::NoEmulator
             | Trouble::Crashed
             | Trouble::Frozen,
@@ -305,31 +314,39 @@ fn unpacking_failed(world: &World, game: &GameId) -> bool {
 /// What went wrong, and what to do about it.
 fn problem(world: &World, game: &Game) -> Option<(String, String)> {
     let trouble = world.troubles.get(&game.id)?;
-    let (what, help) = explain(*trouble);
-    let mut help = help.replace("FILE", game.console.bios.unwrap_or_default());
+    let what = what_happened(*trouble);
+    let mut help = what_to_do(*trouble).replace("FILE", game.console.bios.unwrap_or_default());
     let has_others = world.emulators(game.console).len() > 1;
-    let is_about_save = *trouble == Trouble::SaveUnreadable;
-    if has_others && !is_about_save && !unpacking_failed(world, &game.id) {
+    let is_about_game = !matches!(
+        trouble,
+        Trouble::SaveUnreadable | Trouble::MovieRefused | Trouble::MovieForOther
+    );
+    if has_others && is_about_game && !unpacking_failed(world, &game.id) {
         help += " Another emulator may do better with it.";
     }
     Some((what.to_owned(), help))
 }
 
-/// FILE stands for the file that the console needs.
-const fn explain(trouble: Trouble) -> (&'static str, &'static str) {
-    let what = match trouble {
+const fn what_happened(trouble: Trouble) -> &'static str {
+    match trouble {
         Trouble::Damaged => "This archive can’t be unpacked.",
         Trouble::NoRoom => "There isn’t enough room to unpack this.",
         Trouble::CannotWrite => "The games drive didn’t take it.",
         Trouble::NeedsBios => "This game needs a file to run.",
         Trouble::NotAccepted => "The emulator can’t open this game.",
         Trouble::SaveUnreadable => "This save can’t be loaded.",
+        Trouble::MovieRefused => "This speedrun can’t be played.",
+        Trouble::MovieForOther => "This speedrun is for another version.",
         Trouble::NoEmulator => "The emulator doesn’t start.",
         Trouble::Crashed => "The game stopped by itself.",
         Trouble::Frozen => "The game froze and was closed.",
         Trouble::Cancelled => "Unpacking was stopped.",
-    };
-    let help = match trouble {
+    }
+}
+
+/// FILE stands for the file that the console needs.
+const fn what_to_do(trouble: Trouble) -> &'static str {
+    match trouble {
         Trouble::Damaged => {
             "It’s damaged, or a kind the handheld can’t read. Copy it to the games drive again."
         }
@@ -338,11 +355,14 @@ const fn explain(trouble: Trouble) -> (&'static str, &'static str) {
         Trouble::NeedsBios => "Copy FILE to the bios folder on the games drive.",
         Trouble::NotAccepted => "Its file may be damaged.",
         Trouble::SaveUnreadable => "Choose another save, or start the game from the beginning.",
+        Trouble::MovieRefused => {
+            "It has to be an SMV file for one player, recorded from switching the console on."
+        }
+        Trouble::MovieForOther => "Choose the version of the game that it was recorded with.",
         Trouble::NoEmulator => "The system may need to be written to the card again.",
         Trouble::Crashed | Trouble::Frozen => "Your saves are kept.",
         Trouble::Cancelled => "",
-    };
-    (what, help)
+    }
 }
 
 #[cfg(test)]
@@ -352,6 +372,7 @@ mod tests {
     use super::super::request::{Event, Trouble};
     use super::super::try_out::TryOut;
     use crate::copies::Finding;
+    use crate::library::GameId;
 
     const TO_ALPHA: &str = "DOWN A A";
 
@@ -443,6 +464,19 @@ mod tests {
         menus.shows(&["Alpha | USA\n"]);
         menus.menus.set_lists(HashSet::new());
         assert_eq!(menus.menus.check(), None);
+    }
+
+    #[test]
+    fn a_speedrun_beside_the_game_can_be_watched() {
+        let mut menus = TryOut::new(1000, &[("snes/Beta", 1, 30)]);
+        menus
+            .press("DOWN A RIGHT A")
+            .shows(&["Beta | USA", "> Play\n", "Watch speedrun\n"]);
+        menus.press("DOWN A");
+        assert_eq!(menus.asked(), ["watch snes/Beta disc 1 snes9x2010"]);
+        let trouble = Event::GameEnded(GameId::new("snes/Beta"), Err(Trouble::MovieForOther));
+        menus.menus.handle(trouble);
+        menus.shows(&["This speedrun is for another version.", "Watch speedrun"]);
     }
 
     #[test]

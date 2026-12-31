@@ -32,6 +32,7 @@ const GAMES: &str = "library 1\n\
     M\t30000000\t30000000\t0\tAlpha (U) [!].sfc\n\
     F\tsnes\t1\t1\troms/snes/Beta (U) [!].zip\n\
     M\t30000000\t30000000\t0\tBeta (U) [!].sfc\n\
+    F\tsnes\t1\t1\troms/snes/Beta (U) [!].smv\n\
     F\tsnes\t1\t1\troms/snes/Nihongo (J).zip\n\
     M\t30000000\t30000000\t0\tNihongo (J).sfc\n\
     F\tgb\t1\t1\troms/gb/Card.7z\n\
@@ -246,7 +247,12 @@ fn play_text(order: &Order) -> String {
     let state = order.state.as_ref();
     let state = state.map_or(String::new(), |path| format!(" {}", path.display()));
     let emulator = order.emulator.id;
-    format!("play {} disc {} {emulator}{state}", order.game, order.disc)
+    let way = if order.movie.is_some() {
+        "watch"
+    } else {
+        "play"
+    };
+    format!("{way} {} disc {} {emulator}{state}", order.game, order.disc)
 }
 
 fn write_facts(text: &mut String, groups: &[(&'static str, Vec<Row>)]) {

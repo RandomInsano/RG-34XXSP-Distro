@@ -54,7 +54,7 @@ by itself on the battery. Remove an item when it is done, and never report a che
 - Menu logic is deterministic: a test sends button presses and a made-up time, then checks the resulting screen. No
   device, network or real clock.
 - Every parser of outside input has a fuzz target: game file names, saved settings (`frontend.txt`), the library index
-  (`.library`), save states, lists of box art, what `rg-wifi`, `rg-bluetooth`, `rg-about` and the kernel's list of radios say, and our handling of what the archive library returns. An input that crashed one becomes a permanent
+  (`.library`), save states, speedruns (`.smv`), lists of box art, what `rg-wifi`, `rg-bluetooth`, `rg-about` and the kernel's list of radios say, and our handling of what the archive library returns. An input that crashed one becomes a permanent
   seed. Run `ci/fuzz-all.sh` after changing a parser. Never schedule fuzzing.
 - `test.py` runs the built program on this computer, on a made-up games drive, by pressing buttons. Its games run in
   `examples/test-emulator.rs`, which stands in for every real emulator.

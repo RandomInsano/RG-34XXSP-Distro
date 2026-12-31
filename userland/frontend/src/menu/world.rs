@@ -403,12 +403,26 @@ impl World {
 
     /// Starts a game, from a save state or from the beginning.
     pub(crate) fn play(&mut self, id: &GameId, disc: u8, save: Option<&SaveState>) {
-        let Some(order) = self.order(id, disc, save) else {
-            return;
-        };
+        if let Some(order) = self.order(id, disc, save) {
+            self.start(order);
+        }
+    }
+
+    /// Shows the speedrun of a game. It only stays in step in one emulator, so the user's choice does not count.
+    pub(crate) fn watch(&mut self, id: &GameId, disc: u8) {
+        if let Some(mut order) = self.order(id, disc, None) {
+            order.movie.clone_from(&order.source.movie);
+            let emulators = self.emulators(order.console);
+            order.emulator = emulators.first().unwrap_or(&order.emulator);
+            self.start(order);
+        }
+    }
+
+    fn start(&mut self, order: Order) {
+        let id = &order.game;
         self.troubles.remove(id);
         self.dismiss(id);
-        self.set_disc(id, disc);
+        self.set_disc(id, order.disc);
         self.settings.put_first(History::Recent, id.as_str());
         self.requests.push(Request::Play(Box::new(order)));
     }
@@ -425,6 +439,7 @@ impl World {
             source: self.source(game, disc)?.clone(),
             emulator: self.emulator_of(game)?,
             state: save.map(|save| save.path.clone()),
+            movie: None,
         })
     }
 

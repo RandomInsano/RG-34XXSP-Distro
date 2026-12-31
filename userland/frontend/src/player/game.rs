@@ -2,6 +2,7 @@
 //! time it is and what happens to the buttons.
 
 use std::fs;
+use std::io;
 use std::path::Path;
 use std::sync::mpsc::Sender;
 use std::time::Duration;
@@ -10,10 +11,11 @@ use super::face::{Face, save_picture};
 use super::keeper::{Job, Keeper, Kept, NewState};
 use super::machine::{self, Card, Held};
 use super::memory::OnCard;
-use super::pause::{Answer, Choice, Page, Pause, Wish};
+use super::pause::{Answer, Choice, Kind, Page, Pause, Wish};
 use super::saved::{Saved as SavedStates, Way};
 use super::session::{Failure, Left, Saved, Session};
 use super::states::{self, Place};
+use super::watch::Watch;
 use super::{Error, Message};
 use crate::bluetooth::Status;
 use crate::draw::canvas::Canvas;
@@ -25,7 +27,7 @@ use crate::key::{Action, Key};
 #[cfg(target_os = "linux")]
 use crate::levels::Level;
 use crate::power::{Off, PowerMenu, Pressed, Situation};
-use crate::saves::{self, SaveReason};
+use crate::saves::{self, SaveReason, SaveState};
 use crate::seats::Player;
 use crate::setup::Setup;
 use crate::sys::emulator::{self, Emulator};
@@ -75,6 +77,8 @@ pub(super) struct Game {
     idle: Idle,
     rest: RestFace,
     stage: Stage,
+    /// The speedrun that is shown. Then nobody plays, and nothing is loaded or saved.
+    watch: Option<Watch>,
     /// What each player holds.
     held: [Held; Player::ALL.len()],
     /// Menu is down, and nothing else was done with it yet.
@@ -140,6 +144,12 @@ fn load(
     (place, card): (&Place, Card),
 ) -> Result<(Emulator, OnCard), Failure> {
     let mut emulator = machine::start(setup, session, card).map_err(|error| failed(&error))?;
+    for player in &session.players {
+        machine::hold(*player, &Held::default());
+    }
+    if session.movie.is_some() {
+        return Ok((emulator, OnCard::default()));
+    }
     match prepare(&mut emulator, place, session.state.as_deref()) {
         Ok(on_card) => Ok((emulator, on_card)),
         Err(failure) => {
@@ -150,6 +160,15 @@ fn load(
     }
 }
 
+/// The save states there are, with a folder for more. A speedrun needs neither.
+fn states_of(session: &Session, place: &Place) -> io::Result<Vec<SaveState>> {
+    if session.movie.is_some() {
+        return Ok(Vec::new());
+    }
+    fs::create_dir_all(&session.saves)?;
+    Ok(place.states())
+}
+
 impl Game {
     /// Starts the emulator with the game, where the user left it.
     pub(super) fn start(
@@ -157,15 +176,13 @@ impl Game {
         session: Session,
         (messages, card): (Sender<Message>, Card),
     ) -> Result<Self, Error> {
-        fs::create_dir_all(&session.saves)?;
+        let watch = Watch::of(&session)?;
         let place = Place::of(&session);
+        let states = states_of(&session, &place)?;
         let (emulator, on_card) = load(setup, &session, (&place, card))?;
-        for player in &session.players {
-            machine::hold(*player, &Held::default());
-        }
         Ok(Self {
             setup: setup.clone(),
-            saved: SavedStates::new(place.states(), setup.drive.unpacked()),
+            saved: SavedStates::new(states, setup.drive.unpacked()),
             keeper: Keeper::start(place.clone(), messages),
             idle: Idle::new(session.patience),
             session,
@@ -179,6 +196,7 @@ impl Game {
             is_resuming: false,
             rest: RestFace::default(),
             stage: Stage::Running,
+            watch,
             held: Default::default(),
             is_menu_down: false,
             links: None,
@@ -308,6 +326,7 @@ impl Game {
 
     /// Lets the game go on for one picture.
     pub(super) fn step(&mut self) {
+        self.hold_for_watching();
         drop(self.emulator.step());
         self.look_at_memory();
     }
@@ -315,6 +334,7 @@ impl Game {
     /// Lets the game go on for one picture while the last one is painted. Nothing else may come before the end of that.
     #[cfg(target_os = "linux")]
     pub(super) fn begin_step(&mut self) {
+        self.hold_for_watching();
         self.emulator.begin_step();
     }
 
@@ -323,6 +343,12 @@ impl Game {
     pub(super) fn finish_step(&mut self) {
         self.emulator.finish_step();
         self.look_at_memory();
+    }
+
+    fn hold_for_watching(&mut self) {
+        if let Some(watch) = &mut self.watch {
+            machine::hold(Player::One, watch.next());
+        }
     }
 
     fn look_at_memory(&mut self) {
@@ -416,13 +442,18 @@ impl Game {
 
     /// Tells the game what a player holds.
     fn hold(&self, player: Player) {
-        if let Some(held) = self.held.get(player.place()) {
+        let held = self.held.get(player.place());
+        if let Some(held) = held.filter(|_| self.watch.is_none()) {
             machine::hold(player, held);
         }
     }
 
     fn pause(&mut self) {
-        self.pause = Some(Pause::new());
+        let kind = match self.watch {
+            Some(_) => Kind::Watching,
+            None => Kind::Playing,
+        };
+        self.pause = Some(Pause::new(kind));
         self.face.notices.pause();
         self.keep_memory();
     }
@@ -573,6 +604,9 @@ impl Game {
     }
 
     fn save(&mut self, reason: SaveReason) {
+        if self.watch.is_some() {
+            return self.note_state(Saved::Nothing);
+        }
         self.keep_memory();
         let Some(state) = self.emulator.state() else {
             self.note_state(Saved::No);
@@ -589,6 +623,9 @@ impl Game {
     }
 
     fn keep_memory(&mut self) {
+        if self.watch.is_some() {
+            return;
+        }
         let changes = self
             .on_card
             .changes(&self.place, &mut self.emulator, self.now);
@@ -621,13 +658,14 @@ impl Game {
     /// A save state was made, or could not be.
     fn note_state(&mut self, saved: Saved) {
         self.stage = match self.stage {
-            Stage::Quitting if saved == Saved::Yes => Stage::Left,
+            Stage::Quitting if saved != Saved::No => Stage::Left,
             Stage::Quitting => {
                 self.stay();
                 Stage::Running
             }
             Stage::Running => {
                 let note = match saved {
+                    Saved::Nothing => "",
                     Saved::Yes => "Saved",
                     Saved::No => NOT_SAVED,
                 };

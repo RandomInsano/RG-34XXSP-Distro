@@ -21,6 +21,15 @@ const ALL: [Choice; 5] = [
     Choice::Quit,
 ];
 
+/// What the game that is paused is there for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Kind {
+    /// The user plays.
+    Playing,
+    /// A speedrun is shown, so there is nothing to save or load.
+    Watching,
+}
+
 /// What the menu shows. Saves are named by their place in the list.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Page {
@@ -58,15 +67,17 @@ pub(super) struct Pause {
     pub(super) note: Option<(Choice, &'static str)>,
     /// The save the buttons act on could not be loaded.
     pub(super) is_unloadable: bool,
+    kind: Kind,
 }
 
 impl Pause {
-    pub(super) const fn new() -> Self {
+    pub(super) const fn new(kind: Kind) -> Self {
         Self {
             choice: Choice::Resume,
             page: Page::Menu,
             note: None,
             is_unloadable: false,
+            kind,
         }
     }
 
@@ -84,7 +95,7 @@ impl Pause {
     }
 
     fn press_in_menu(&mut self, key: Key, count: usize) -> Option<Wish> {
-        let choices = choices(count);
+        let choices = self.choices(count);
         let place = choices.iter().position(|choice| *choice == self.choice);
         let place = place.unwrap_or_default();
         let next = if key == Key::Up {
@@ -155,7 +166,7 @@ impl Pause {
 
     /// The choices with their values, and which of them the buttons act on.
     pub(super) fn rows(&self, count: usize) -> (Vec<(&'static str, String)>, usize) {
-        let choices = choices(count);
+        let choices = self.choices(count);
         let focus = choices.iter().position(|choice| *choice == self.choice);
         let row = |choice: &Choice| {
             let note = self.note.filter(|(about, _)| about == choice);
@@ -164,17 +175,22 @@ impl Pause {
                 None if *choice == Choice::Load => text::saves(count),
                 None => String::new(),
             };
-            (label(*choice), value)
+            let is_plain = *choice == Choice::Quit && self.kind == Kind::Watching;
+            let label = if is_plain { "Quit" } else { label(*choice) };
+            (label, value)
         };
         (choices.iter().map(row).collect(), focus.unwrap_or_default())
     }
-}
 
-/// There is nothing to load until there is a save.
-fn choices(count: usize) -> Vec<Choice> {
-    let mut choices = ALL.to_vec();
-    choices.retain(|choice| *choice != Choice::Load || count > 0);
-    choices
+    /// There is nothing to load until there is a save.
+    fn choices(&self, count: usize) -> Vec<Choice> {
+        if self.kind == Kind::Watching {
+            return vec![Choice::Resume, Choice::Quit];
+        }
+        let mut choices = ALL.to_vec();
+        choices.retain(|choice| *choice != Choice::Load || count > 0);
+        choices
+    }
 }
 
 const fn label(choice: Choice) -> &'static str {
@@ -202,7 +218,7 @@ mod tests {
 
     #[test]
     fn there_is_nothing_to_load_until_there_is_a_save() {
-        let mut pause = Pause::new();
+        let mut pause = Pause::new(Kind::Playing);
         assert_eq!(pause.rows(0).0.len(), 4);
         for key in [Key::Up, Key::Down, Key::Left, Key::X] {
             assert_eq!(pause.press(key, 0), None);
@@ -217,15 +233,26 @@ mod tests {
     }
 
     #[test]
+    fn a_speedrun_can_only_go_on_or_end() {
+        let mut pause = Pause::new(Kind::Watching);
+        let rows = pause.rows(0).0;
+        assert_eq!(
+            rows.iter().map(|row| row.0).collect::<Vec<_>>(),
+            ["Resume", "Quit"]
+        );
+        assert_eq!(press(&mut pause, &[Key::Down, Key::A], 0), Some(Wish::Quit));
+    }
+
+    #[test]
     fn the_last_choice_is_the_end() {
-        let mut pause = Pause::new();
+        let mut pause = Pause::new(Kind::Playing);
         assert_eq!(press(&mut pause, &[Key::Down; 9], 0), None);
         assert_eq!(pause.press(Key::A, 0), Some(Wish::Quit));
     }
 
     #[test]
     fn a_save_is_picked_from_the_list_and_back_leads_to_the_menu() {
-        let mut pause = Pause::new();
+        let mut pause = Pause::new(Kind::Playing);
         press(&mut pause, &[Key::Down, Key::Down, Key::A], 3);
         assert_eq!(pause.page, Page::Saves(0));
         press(&mut pause, &[Key::Down; 5], 3);
@@ -238,7 +265,7 @@ mod tests {
 
     #[test]
     fn deleting_is_asked_first_and_the_next_save_takes_its_place() {
-        let mut pause = Pause::new();
+        let mut pause = Pause::new(Kind::Playing);
         press(&mut pause, &[Key::Down, Key::Down, Key::A, Key::Down], 2);
         assert_eq!(press(&mut pause, &[Key::X, Key::A], 2), None);
         assert_eq!(pause.page, Page::Saves(1));

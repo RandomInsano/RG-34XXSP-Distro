@@ -259,6 +259,11 @@ def run(script, battery=72, expected="", **more):
     return end(start(script, battery, **more), expected)
 
 
+def read_file(path):
+    with open(path, "rb") as file:
+        return file.read()
+
+
 def read(path, mode="r"):
     try:
         with open(GAMES + path, mode) as file:
@@ -354,6 +359,29 @@ def saves_while_playing():
     run("DOWN RIGHT A A A wait=4000 MENU DOWN A B hold=UP=300 MENU DOWN A DOWN shot=210-paused-with-saves A shot=211-pick-newest DOWN "
         "shot=212-pick-older X shot=213-delete-while-paused DOWN shot=214-delete-it A shot=215-deleted B B MENU")
     check("a save is deleted while playing", names() == ["0002"], names())
+
+
+def a_speedrun():
+    """A movie beside a game moves the square without anyone playing, and there are no saves of it."""
+    game, content = ROMS + "/snes/Aardvark (U) [!]", b"GAME" + data(0.03)
+    known = read_file(GAMES + "/saves/frontend.txt")
+    # As if nothing was played yet, so that the buttons lead to the game.
+    write(GAMES + "/saves/frontend.txt", b"setting\tzone\tAtlantic/Reykjavik\n")
+    write(game + ".sfc", content)
+
+    def movie(checksum):
+        header = b"SMV\x1a" + struct.pack("<IIII", 1, 0, 0, 120) + bytes([1, 1, 1, 0x57]) + struct.pack("<II", 62, 64)
+        write(game + ".smv", (header + bytes(3) + struct.pack("<I", checksum)).ljust(64, b"\0") + struct.pack("<H", 0x100) * 40 + bytes(160))
+
+    movie(zlib.crc32(content))
+    run("DOWN A RIGHT A shot=220-watch-a-speedrun DOWN A shot=221-watching hold=LEFT=3000 wait=4000 shot=222-watched-to-the-end MENU "
+        "shot=223-watching-paused B POWER A wait=5000 MENU DOWN A settle shot=224-watched")
+    check("a speedrun saves nothing", not os.path.exists(GAMES + "/saves/snes/Aardvark"))
+    movie(1)
+    run("A DOWN A settle shot=225-speedrun-for-another", expected="ended with")
+    os.remove(game + ".smv")
+    os.remove(game + ".sfc")
+    write(GAMES + "/saves/frontend.txt", known)
 
 
 def switching_off():
@@ -616,7 +644,7 @@ def main():
     for part in (names, looking_around, a_zip, versions, emulators, playing, switching_off, power_menu, left_alone, known_copies, clock_and_levels,
                  games_that_do_not_start, discs, making_room, failures_to_unpack,
                  storage_and_settings, wifi, bluetooth, box_art, a_queue, resting_while_unpacking, power_menu_while_unpacking,
-                 saves_while_playing, other_discs, games_that_are_gone, screens):
+                 saves_while_playing, other_discs, a_speedrun, games_that_are_gone, screens):
         since = time.monotonic()
         part()
         if os.environ.get("TIMES"): print(f"     {part.__name__}: {time.monotonic() - since:.1f} s")

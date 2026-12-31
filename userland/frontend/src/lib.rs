@@ -33,6 +33,7 @@ pub mod levels;
 pub mod library;
 pub mod limits;
 pub mod menu;
+pub mod movie;
 pub mod names;
 pub mod pad;
 pub mod player;

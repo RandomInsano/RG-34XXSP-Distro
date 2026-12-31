@@ -104,6 +104,8 @@ pub struct Order {
     pub emulator: &'static Emulator,
     /// The save state to go on from.
     pub state: Option<PathBuf>,
+    /// The path on the drive of the speedrun to watch, if the user does not play.
+    pub movie: Option<String>,
 }
 
 /// Something that happened outside the menus.
@@ -211,6 +213,10 @@ pub enum Trouble {
     NotAccepted,
     /// The game's save cannot be loaded.
     SaveUnreadable,
+    /// The speedrun is damaged, or of a kind that we do not know.
+    MovieRefused,
+    /// The speedrun is for another version of the game.
+    MovieForOther,
     /// The emulator is not there or does not start.
     NoEmulator,
     /// It ended by itself.

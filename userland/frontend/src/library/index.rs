@@ -33,6 +33,8 @@ pub enum Content {
     Game,
     /// Games in an archive. None if it could not be read.
     Archive(Vec<Member>),
+    /// The buttons of a speedrun, for the game in the file beside it with the same name.
+    Movie,
 }
 
 /// A game, or one disc of it, in an archive.
@@ -61,6 +63,12 @@ pub enum Extent {
 #[must_use]
 pub fn is_archive(name: &str) -> bool {
     has_ending(name, &ARCHIVE_ENDINGS)
+}
+
+/// Whether a file is a speedrun for a game of this console, by its name.
+#[must_use]
+pub fn is_movie(console: &Console, name: &str) -> bool {
+    console.id == "snes" && has_ending(name, &["smv"])
 }
 
 /// Reads the index. Lines that make no sense are left out, and so are games in a file that is left out.
@@ -105,6 +113,8 @@ fn parse_file(line: &str) -> Option<FoundFile> {
         changed,
         content: if is_archive(path) {
             Content::Archive(Vec::new())
+        } else if is_movie(console, path) {
+            Content::Movie
         } else {
             Content::Game
         },
@@ -138,7 +148,7 @@ pub fn to_text(found: &[FoundFile]) -> String {
         // Writing to memory cannot fail.
         let _ = writeln!(text, "F\t{}\t{size}\t{changed}\t{path}", file.console.id);
         let members = match &file.content {
-            Content::Game => &[],
+            Content::Game | Content::Movie => &[],
             Content::Archive(members) => members.as_slice(),
         };
         for Member {

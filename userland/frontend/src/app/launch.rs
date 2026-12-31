@@ -53,6 +53,7 @@ fn command(setup: &Setup, order: &Order, menus: &Menus, file: &Path) -> Command 
         patience: menus.patience(),
         zone: menus.zone(),
         players: menus.players(),
+        movie: order.movie.as_ref().map(|path| setup.drive.file(path)),
     };
     // Not this program's own file: on the handheld that is the loader, which needs to be told more.
     let mut command = Command::new(setup.root.join("frontend"));
@@ -76,6 +77,10 @@ fn result(setup: &Setup, order: &Order, status: ExitStatus) -> Result<Left, Trou
         Trouble::NoEmulator
     } else if is(Failure::SaveUnreadable) {
         Trouble::SaveUnreadable
+    } else if is(Failure::MovieRefused) {
+        Trouble::MovieRefused
+    } else if is(Failure::MovieForOther) {
+        Trouble::MovieForOther
     } else if needs_bios {
         Trouble::NeedsBios
     } else if is(Failure::NotAccepted) {

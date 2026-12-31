@@ -90,6 +90,8 @@ pub struct Source {
     pub file_size: u64,
     /// The game inside it, if the file is an archive.
     pub member: Option<Member>,
+    /// The path on the drive of the speedrun beside it, if there is one.
+    pub movie: Option<String>,
 }
 
 /// One version of a game.

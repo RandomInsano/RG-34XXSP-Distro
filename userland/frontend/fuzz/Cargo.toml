@@ -98,3 +98,10 @@ path = "fuzz_targets/about.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "movie"
+path = "fuzz_targets/movie.rs"
+test = false
+doc = false
+bench = false

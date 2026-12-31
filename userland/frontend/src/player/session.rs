@@ -37,6 +37,8 @@ pub struct Session {
     pub zone: Zone,
     /// Who has something to play with.
     pub players: Vec<Player>,
+    /// The speedrun to watch. Then nobody plays, and nothing is loaded or saved.
+    pub movie: Option<PathBuf>,
 }
 
 /// The next argument, if it is text.
@@ -49,10 +51,16 @@ fn number<T: FromStr>(arguments: &mut impl Iterator<Item = OsString>) -> Option<
     text(arguments)?.parse().ok()
 }
 
+/// The next argument, if there is one: a path, or nothing if it is empty.
+fn path(arguments: &mut impl Iterator<Item = OsString>) -> Option<Option<PathBuf>> {
+    let path = PathBuf::from(arguments.next()?);
+    Some(Some(path).filter(|path| !path.as_os_str().is_empty()))
+}
+
 impl Session {
     /// The arguments for the program.
     #[must_use]
-    pub fn to_arguments(&self) -> [OsString; 13] {
+    pub fn to_arguments(&self) -> [OsString; 14] {
         let state = self.state.clone().unwrap_or_default();
         let players = self.players.iter();
         let players: Vec<_> = players.map(|player| player.number().to_string()).collect();
@@ -70,6 +78,7 @@ impl Session {
             self.patience.sleep.as_secs().to_string().into(),
             self.zone.name().into(),
             players.join(" ").into(),
+            self.movie.clone().unwrap_or_default().into(),
         ]
     }
 
@@ -82,14 +91,14 @@ impl Session {
         let emulator = text(next)?;
         let (file, saves): (PathBuf, PathBuf) = (next.next()?.into(), next.next()?.into());
         let (version, title) = (text(next)?, text(next)?);
-        let state: PathBuf = next.next()?.into();
+        let state = path(next)?;
         let session = Self {
             emulator,
             file,
             saves,
             version,
             title,
-            state: Some(state).filter(|state| !state.as_os_str().is_empty()),
+            state,
             disc: number(next)?,
             discs: number(next)?,
             shape: number(next)?,
@@ -99,6 +108,7 @@ impl Session {
             },
             zone: Zone::named(&text(next)?)?,
             players: text(next)?.split(' ').filter_map(Player::named).collect(),
+            movie: path(next)?,
         };
         arguments.next().is_none().then_some(session)
     }
@@ -111,6 +121,8 @@ pub enum Saved {
     Yes,
     /// It could not be made or written.
     No,
+    /// There is none, as nobody played.
+    Nothing,
 }
 
 impl Saved {
@@ -120,6 +132,7 @@ impl Saved {
         match self {
             Self::Yes => format!("Your place in {game} is saved."),
             Self::No => format!("Your place in {game} could not be saved."),
+            Self::Nothing => String::new(),
         }
     }
 }
@@ -136,13 +149,15 @@ pub enum Left {
 }
 
 impl Left {
-    const ALL: [Self; 6] = [
+    const ALL: [Self; 8] = [
         Self::ToMenus,
         Self::ToSave,
         Self::ToSwitchOff(Off::Hibernate, Saved::Yes),
         Self::ToSwitchOff(Off::Hibernate, Saved::No),
         Self::ToSwitchOff(Off::ShutDown, Saved::Yes),
         Self::ToSwitchOff(Off::ShutDown, Saved::No),
+        Self::ToSwitchOff(Off::Hibernate, Saved::Nothing),
+        Self::ToSwitchOff(Off::ShutDown, Saved::Nothing),
     ];
 
     /// The number the program ends with. Others mean that something went wrong.
@@ -155,6 +170,8 @@ impl Left {
             Self::ToSwitchOff(Off::ShutDown, Saved::Yes) => 8,
             Self::ToSwitchOff(Off::ShutDown, Saved::No) => 9,
             Self::ToSave => 10,
+            Self::ToSwitchOff(Off::Hibernate, Saved::Nothing) => 11,
+            Self::ToSwitchOff(Off::ShutDown, Saved::Nothing) => 12,
         }
     }
 
@@ -175,6 +192,10 @@ pub enum Failure {
     NotAccepted,
     /// The game's saves are there but cannot be read, so playing on would replace them.
     SaveUnreadable,
+    /// The speedrun is damaged, or of a kind that we do not know.
+    MovieRefused,
+    /// The speedrun is for another version of the game.
+    MovieForOther,
 }
 
 impl Failure {
@@ -185,6 +206,8 @@ impl Failure {
             Self::NoEmulator => 3,
             Self::NotAccepted => 4,
             Self::SaveUnreadable => 5,
+            Self::MovieRefused => 13,
+            Self::MovieForOther => 14,
         }
     }
 }
@@ -202,6 +225,8 @@ mod tests {
             Failure::NoEmulator,
             Failure::NotAccepted,
             Failure::SaveUnreadable,
+            Failure::MovieRefused,
+            Failure::MovieForOther,
         ] {
             assert_eq!(Left::from_code(failure.code().into()), None);
         }
@@ -225,10 +250,12 @@ mod tests {
             },
             zone: Zone::named("Asia/Tokyo").unwrap(),
             players: vec![Player::One, Player::Three],
+            movie: None,
         };
         let there = |session: &Session| Session::from_arguments(session.to_arguments().to_vec());
         assert_eq!(there(&session).as_ref(), Some(&session));
         session.state = Some("/a state".into());
+        session.movie = Some("/a movie".into());
         assert_eq!(there(&session).as_ref(), Some(&session));
         assert_eq!(Session::from_arguments(vec!["gambatte".into()]), None);
     }

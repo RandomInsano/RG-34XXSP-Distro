@@ -1,6 +1,7 @@
 //! From files to games: an archive is one game with all its versions, and loose files with the same title belong
 //! together.
 
+use std::collections::HashMap;
 use std::mem;
 use std::panic::resume_unwind;
 use std::thread;
@@ -47,11 +48,22 @@ struct Piece {
     source: Source,
 }
 
-fn pieces(file: FoundFile) -> Vec<Piece> {
+/// Speedruns by the name of the game's file: its path without the ending, without regard to capitals.
+type Movies = HashMap<String, String>;
+
+fn without_ending(path: &str) -> String {
+    let (name, _) = path.rsplit_once('.').unwrap_or((path, ""));
+    name.to_lowercase()
+}
+
+fn pieces(file: FoundFile, movies: &Movies) -> Vec<Piece> {
+    let movie = (!movies.is_empty()).then(|| movies.get(&without_ending(&file.path)));
+    let movie = movie.flatten();
     let own_name = stem(&file.path);
     let title = names::read_title(own_name);
     let members = match &file.content {
-        Content::Game => return vec![piece(&file, &title, own_name, None)],
+        Content::Game => return vec![piece((&file, movie), &title, own_name, None)],
+        Content::Movie => return Vec::new(),
         Content::Archive(members) => members,
     };
     let is_alone = members.len() == 1;
@@ -63,12 +75,17 @@ fn pieces(file: FoundFile) -> Vec<Piece> {
         } else {
             stem(&member.name)
         };
-        piece(&file, &title, name, Some(member.clone()))
+        piece((&file, movie), &title, name, Some(member.clone()))
     };
     members.iter().map(named).collect()
 }
 
-fn piece(file: &FoundFile, title: &Title, name: &str, member: Option<Member>) -> Piece {
+fn piece(
+    (file, movie): (&FoundFile, Option<&String>),
+    title: &Title,
+    name: &str,
+    member: Option<Member>,
+) -> Piece {
     let (without_disc, disc) = names::without_disc(name);
     Piece {
         console: file.console,
@@ -80,6 +97,7 @@ fn piece(file: &FoundFile, title: &Title, name: &str, member: Option<Member>) ->
             path: file.path.clone(),
             file_size: file.size,
             member,
+            movie: movie.cloned(),
         },
     }
 }
@@ -87,8 +105,11 @@ fn piece(file: &FoundFile, title: &Title, name: &str, member: Option<Member>) ->
 /// Puts the games of these files in order.
 #[must_use]
 pub fn build(found: Vec<FoundFile>) -> Library {
+    let movies = found.iter().filter(|file| file.content == Content::Movie);
+    let movies = movies.map(|file| (without_ending(&file.path), file.path.clone()));
+    let movies: Movies = movies.collect();
     let mut pieces = in_parts(found, |files| {
-        let pieces = files.into_iter().flat_map(pieces);
+        let pieces = files.into_iter().flat_map(|file| pieces(file, &movies));
         let mut pieces: Vec<_> = pieces.map(|piece| (sort_key(&piece), piece)).collect();
         pieces.sort_by(|(one, _), (other, _)| one.cmp(other));
         pieces
@@ -240,5 +261,25 @@ mod tests {
         assert_eq!(trip.versions.len(), 1);
         assert_eq!(trip.versions[0].discs.len(), 2);
         assert!(trip.versions[0].discs[0].path.contains("Disc 1"));
+    }
+
+    #[test]
+    fn a_speedrun_belongs_to_the_file_beside_it_with_its_name() {
+        let index = "library 1\n\
+            F\tsnes\t9\t1\troms/snes/Ape.7z\n\
+            M\t5\t5\t0\tApe (U) [!].sfc\n\
+            M\t5\t10\t0\tApe (J).sfc\n\
+            F\tsnes\t9\t1\troms/snes/APE.SMV\n\
+            F\tsnes\t9\t1\troms/snes/Bee.sfc\n\
+            F\tsnes\t9\t1\troms/snes/more/Bee.smv\n\
+            F\tsnes\t9\t1\troms/snes/Nobody.smv\n";
+        let library = build(crate::library::index::parse(index));
+        let [ape, bee] = library.games() else {
+            panic!("two games");
+        };
+        for version in &ape.versions {
+            assert_eq!(version.discs[0].movie.as_deref(), Some("roms/snes/APE.SMV"));
+        }
+        assert_eq!(bee.versions[0].discs[0].movie, None);
     }
 }

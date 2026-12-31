@@ -15,6 +15,7 @@ mod saved;
 mod scripted;
 pub mod session;
 pub mod states;
+mod watch;
 
 use std::io;
 use std::sync::mpsc::{Receiver, channel};

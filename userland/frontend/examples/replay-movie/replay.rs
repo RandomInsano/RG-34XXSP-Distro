@@ -17,6 +17,7 @@ use std::time::Instant;
 use rg_front::draw::canvas::Canvas;
 use rg_front::draw::enlarge::Enlarger;
 use rg_front::key::Key;
+use rg_front::movie::{self, Movie};
 use rg_front::seats::Player;
 use rg_front::sound::{ENOUGH, Sample, Stretcher, silence_first, speed_with_screen, steady_rate};
 use rg_front::sys::emulator::{self, Emulator, Folders, hold_buttons};
@@ -24,21 +25,6 @@ use rg_front::sys::screen::Screen;
 use rg_front::sys::sound::Sound;
 
 const RATE: u32 = 48_000;
-const BITS: [(u16, Key); 12] = [
-    (0x8000, Key::B),
-    (0x4000, Key::Y),
-    (0x2000, Key::Select),
-    (0x1000, Key::Start),
-    (0x800, Key::Up),
-    (0x400, Key::Down),
-    (0x200, Key::Left),
-    (0x100, Key::Right),
-    (0x80, Key::A),
-    (0x40, Key::X),
-    (0x20, Key::L1),
-    (0x10, Key::R1),
-];
-
 pub(crate) fn main() -> ExitCode {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
     match run(&arguments) {
@@ -68,8 +54,7 @@ fn spread(name: &str, times: &mut [f64]) {
 
 /// Where the buttons come from.
 enum Presses {
-    /// A movie, and where its first picture is.
-    Movie(Vec<u8>, usize),
+    Movie(Movie),
     /// Start and A now and then to get past a title, and from the 900th picture on right, with B now and then.
     Usual,
 }
@@ -79,34 +64,23 @@ impl Presses {
         if path == "-" {
             return Ok(Self::Usual);
         }
-        let movie = std::fs::read(path)?;
-        let start = movie.get(28..32).ok_or("this is not a movie")?;
-        let start = u32::from_le_bytes(start.try_into()?) as usize;
-        Ok(Self::Movie(movie, start))
-    }
-
-    /// As in a movie: a bit for each of [`BITS`].
-    fn at(&self, picture: usize) -> u16 {
-        match self {
-            Self::Movie(movie, start) => {
-                let place = start + picture * 2;
-                let word = movie.get(place..place + 2);
-                word.map_or(0, |bytes| u16::from_le_bytes([bytes[0], bytes[1]]))
-            }
-            Self::Usual if picture >= 900 && picture % 20 < 10 => 0x8100,
-            Self::Usual if picture >= 900 => 0x100,
-            Self::Usual => match picture % 240 {
-                60..66 => 0x1000,
-                120..126 => 0x80,
-                _ => 0,
-            },
-        }
+        let movie = movie::load(Path::new(path))?;
+        let movie = movie.ok_or("not a movie of one player from the start")?;
+        Ok(Self::Movie(movie))
     }
 
     fn hold(&self, picture: usize) {
-        let word = self.at(picture);
-        let held = BITS.iter().filter(|(bit, _)| word & bit != 0);
-        let held: Vec<Key> = held.map(|(_, key)| *key).collect();
+        let mut held = Vec::new();
+        match self {
+            Self::Movie(movie) => movie.hold(picture, &mut held),
+            Self::Usual if picture >= 900 && picture % 20 < 10 => held.extend([Key::B, Key::Right]),
+            Self::Usual if picture >= 900 => held.push(Key::Right),
+            Self::Usual => match picture % 240 {
+                60..66 => held.push(Key::Start),
+                120..126 => held.push(Key::A),
+                _ => {}
+            },
+        }
         hold_buttons(Player::One, &held, [0; 4]);
     }
 }
