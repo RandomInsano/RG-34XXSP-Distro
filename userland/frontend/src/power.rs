@@ -2,23 +2,20 @@
 
 use crate::key::Key;
 
-/// A way to put the handheld away.
+/// A way to switch the handheld off. Closing the lid puts it to sleep, and so does leaving it alone.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Off {
-    /// It keeps everything in memory, and is back at once.
-    Sleep,
-    /// It switches off, and comes back to the same place.
+    /// It comes back to the same place.
     Hibernate,
-    /// It switches off, and starts on the home screen.
+    /// It starts on the home screen.
     ShutDown,
 }
 
 impl Off {
-    const ALL: [Self; 3] = [Self::Sleep, Self::Hibernate, Self::ShutDown];
+    const ALL: [Self; 2] = [Self::Hibernate, Self::ShutDown];
 
     const fn label(self) -> &'static str {
         match self {
-            Self::Sleep => "Sleep",
             Self::Hibernate => "Hibernate",
             Self::ShutDown => "Shut down",
         }
@@ -28,7 +25,6 @@ impl Off {
     #[must_use]
     pub const fn title(self) -> &'static str {
         match self {
-            Self::Sleep => "",
             Self::Hibernate => "Hibernating",
             Self::ShutDown => "Shutting down",
         }
@@ -48,7 +44,7 @@ pub struct Situation<'a> {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PowerView {
     /// What can be chosen.
-    pub rows: [&'static str; 3],
+    pub rows: [&'static str; 2],
     /// The row the buttons act on.
     pub focus: usize,
     /// What that will do.
@@ -74,7 +70,7 @@ pub struct PowerMenu {
 
 impl Default for PowerMenu {
     fn default() -> Self {
-        Self { at: Off::Sleep }
+        Self { at: Off::Hibernate }
     }
 }
 
@@ -113,30 +109,17 @@ impl PowerMenu {
 }
 
 fn about(off: Off, Situation { game, is_unpacking }: Situation<'_>) -> String {
-    let start = game.map_or_else(
+    let mut text = game.map_or_else(
         || "Switches off.".to_owned(),
         |game| format!("Saves your place in {game} and switches off."),
     );
-    let (mut text, later) = match (off, game) {
-        (Off::Sleep, _) => (
-            "Wakes right away. Uses a little battery.".to_owned(),
-            " Unpacking waits until then.",
-        ),
-        (Off::Hibernate, Some(_)) => (
-            format!("{start} Turn it on again to go on playing."),
-            " Unpacking goes on then.",
-        ),
-        (Off::Hibernate, None) => (
-            format!("{start} Turn it on again to come back here."),
-            " Unpacking goes on then.",
-        ),
-        (Off::ShutDown, _) => (
-            format!("{start} Next time it starts on the home screen."),
-            " Unpacking goes on then.",
-        ),
+    text += match (off, game) {
+        (Off::Hibernate, Some(_)) => " Turn it on again to go on playing.",
+        (Off::Hibernate, None) => " Turn it on again to come back here.",
+        (Off::ShutDown, _) => " Next time it starts on the home screen.",
     };
     if is_unpacking {
-        text += later;
+        text += " Unpacking goes on then.";
     }
     text
 }
@@ -146,10 +129,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn it_starts_on_sleep_and_stays_within_its_rows() {
+    fn it_starts_on_hibernate_and_stays_within_its_rows() {
         let mut menu = PowerMenu::default();
         assert_eq!(menu.press(Key::Up), Pressed::Nothing);
-        assert_eq!(menu.press(Key::A), Pressed::Chose(Off::Sleep));
+        assert_eq!(menu.press(Key::A), Pressed::Chose(Off::Hibernate));
         for _ in 0..5 {
             menu.press(Key::Down);
         }
@@ -161,8 +144,7 @@ mod tests {
 
     #[test]
     fn it_says_what_becomes_of_the_game_and_of_unpacking() {
-        let mut menu = PowerMenu::default();
-        menu.press(Key::Down);
+        let menu = PowerMenu::default();
         let playing = Situation {
             game: Some("Alpha"),
             is_unpacking: true,

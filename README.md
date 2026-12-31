@@ -60,7 +60,7 @@ Plug USB-C into a computer. The drive `RG34GAMES` appears, with `roms/`, `saves/
 ## Use
 
 - **Menu** during a game: save state, load state, quit. Hold it for three seconds to close a game that froze.
-- **Power** opens a menu to sleep, hibernate or shut down. Hibernating switches off too, but the next start goes back to where you were. Closing the lid sleeps. When it is off, a short press turns it on; with the lid closed, the red LED blinks three times and it stays off.
+- **Power** opens a menu to hibernate or shut down. Both switch off; after hibernating, the next start goes back to where you were. Closing the lid sleeps, and so does leaving the handheld alone. When it is off, a short press turns it on; with the lid closed, the red LED blinks three times and it stays off.
 - **The volume keys** change the volume, which is remembered.
 - **Y** opens the settings: Wi-Fi, Bluetooth, date and time, brightness, box art, space for unpacked games.
 - **Saves** are in `saves/CONSOLE/GAME/` on the games drive. The games' own saves are written every 10 seconds and when you quit. Save states only load in the emulator and version that made them. A Nintendo 64 game's saves from before it had a `.srm` file, in its folder or in `saves/n64/`, are used when you next start it; the old files stay there, and once you've checked the game you can delete them. Keep a copy of your saves on a computer.

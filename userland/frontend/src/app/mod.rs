@@ -272,7 +272,7 @@ impl App {
                 self.wifi.watch(Audience::Gone);
             }
             Some(Due::Sleep) if display.may_sleep() && !self.menus.is_unpacking() => {
-                return self.put_away(Off::Sleep, "", display);
+                return self.sleep(display);
             }
             Some(Due::Sleep) | None => {}
         }
@@ -407,16 +407,19 @@ impl App {
         self.curtain.lift();
     }
 
+    /// Everything is as it was once the handheld is awake again.
+    fn sleep(&mut self, display: &mut dyn Display) -> io::Result<()> {
+        self.look_up(None);
+        display.show(&Canvas::default())?;
+        display.sleep();
+        self.wake(display);
+        self.come_back();
+        Ok(())
+    }
+
     /// `text` is what to say while it switches off.
     fn put_away(&mut self, off: Off, text: &str, display: &mut dyn Display) -> io::Result<()> {
         self.look_up(None);
-        if off == Off::Sleep {
-            display.show(&Canvas::default())?;
-            display.sleep();
-            self.wake(display);
-            self.come_back();
-            return Ok(());
-        }
         self.canvas.farewell(off.title(), text);
         display.show(&self.canvas)?;
         self.errands.finish();

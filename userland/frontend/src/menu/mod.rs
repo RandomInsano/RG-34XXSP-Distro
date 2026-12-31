@@ -352,12 +352,11 @@ impl Menus {
         }
     }
 
-    /// Sleeps or switches off. `played` is the game that did so, if its place is saved.
+    /// Switches off. `played` is the game that did so, if its place is saved.
     pub fn put_away(&mut self, off: Off, played: Option<&Order>) {
         self.power = None;
         let play = played.map(|order| (order.disc, order.game.clone()));
         let resume = match off {
-            Off::Sleep => Resume::default(),
             Off::Hibernate => Resume::of(&self.world, &self.screens, play),
             Off::ShutDown => Resume::of(&self.world, &[], None),
         };

@@ -222,7 +222,7 @@ mod tests {
     #[test]
     fn hibernating_comes_back_to_the_same_screen_once() {
         let mut menus = TryOut::new(1000, &[]);
-        let (text, off) = choose(&mut menus, "DOWN A RIGHT A POWER DOWN A");
+        let (text, off) = choose(&mut menus, "DOWN A RIGHT A POWER A");
         assert_eq!(off, Some(Off::Hibernate));
         let mut again = next_start(&text);
         again.shows(&["Beta | USA", "> Unpack"]);
@@ -234,7 +234,7 @@ mod tests {
     #[test]
     fn unpacking_goes_on_after_shutting_down_but_the_screen_does_not_come_back() {
         let mut menus = TryOut::new(1000, &[]);
-        let (text, off) = choose(&mut menus, "DOWN A A A POWER DOWN DOWN A");
+        let (text, off) = choose(&mut menus, "DOWN A A A POWER DOWN A");
         assert_eq!(off, Some(Off::ShutDown));
         let mut again = next_start(&text);
         again.shows(&["Recent |", ">Alpha;"]);

@@ -149,7 +149,7 @@ impl Left {
     #[must_use]
     pub fn code(self) -> u8 {
         match self {
-            Self::ToMenus | Self::ToSwitchOff(Off::Sleep, _) => 0,
+            Self::ToMenus => 0,
             Self::ToSwitchOff(Off::Hibernate, Saved::Yes) => 6,
             Self::ToSwitchOff(Off::Hibernate, Saved::No) => 7,
             Self::ToSwitchOff(Off::ShutDown, Saved::Yes) => 8,

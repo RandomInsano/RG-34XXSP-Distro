@@ -17,6 +17,8 @@ pub(super) const WIDTH: i32 = 330;
 /// The bar at the bottom stays.
 pub(super) const HEIGHT: i32 = SCREEN.h - BAR_HEIGHT;
 const ROW_HEIGHT: i32 = 48;
+/// Where the rows of the power menu begin.
+const TOP: i32 = 63;
 /// From one row to the next.
 const STEP: i32 = ROW_HEIGHT + ROW_GAP;
 const SCRIM: Pixel = colour(0x05_06_08);
@@ -150,7 +152,7 @@ impl PowerPanel {
         canvas.text((x, 35), Style::bold(26, TEXT), "Power");
         let motion = &mut self.drawer.motion;
         let labels = view.rows.map(|label| (label, String::new()));
-        rows(canvas, motion, (x, 63, width), &labels, view.focus);
+        rows(canvas, motion, (x, TOP, width), &labels, view.focus);
         let focus = view.focus.to_string();
         let fresh = motion.fresh(Topic::About, ("", &focus), CHANGE);
         let block = Block {
@@ -159,7 +161,7 @@ impl PowerPanel {
             max_lines: 7,
         };
         let style = Style::regular(18, tint(BACKGROUND, DIM, fresh));
-        let y = 227 + ((1.0 - fresh) * 6.0).round() as i32;
+        let y = TOP + STEP * labels.len() as i32 + 8 + ((1.0 - fresh) * 6.0).round() as i32;
         canvas.paragraph((x, y), style, block, &view.about);
     }
 }

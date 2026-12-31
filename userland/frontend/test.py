@@ -370,15 +370,15 @@ def switching_off():
 
 def power_menu():
     """The program ends here when it would switch the handheld off, and the next start is the next time it is on."""
-    run("DOWN POWER shot=110-power DOWN DOWN shot=111-power-shut-down B shot=112-power-closed POWER A shot=113-slept")
-    run("A POWER DOWN A shot=114-hibernating")
+    run("DOWN POWER shot=110-power DOWN shot=111-power-shut-down B shot=112-power-closed")
+    run("A POWER A shot=114-hibernating")
     run("shot=115-back-on-the-game")
     run("A A A hold=RIGHT=200 wait=4000 POWER shot=116-power-in-game B MENU POWER shot=117-power-over-pause B "
-        "shot=118-still-paused B POWER A wait=100 shot=119-game-after-sleep POWER DOWN A shot=120-game-hibernating")
+        "shot=118-still-paused B POWER A shot=120-game-hibernating")
     names = states()
     is_right = len(names) == 2 and names[-1].endswith(".auto.state") and "\nresume\t" in settings()
     check("hibernating saves the user's place", is_right, (names, settings()))
-    run("wait=4000 shot=121-goes-on-playing POWER DOWN DOWN A shot=122-game-shut-down")
+    run("wait=4000 shot=121-goes-on-playing POWER DOWN A shot=122-game-shut-down")
     is_right = len(states()) == 2 and states()[-1] > names[-1] and "\nresume\t" not in settings()
     check("shutting down saves it too, but starts at the home screen", is_right, (states(), settings()))
     run("shot=123-home-again")
@@ -425,7 +425,7 @@ def power_menu_while_unpacking():
     name = "Long Journey (USA) (Disc 3)"
     os.remove(f"{ROMS}/psx/{name}.7z")
     seven(f"{ROMS}/psx/{name}.7z", {name + ".cue": f'GAME\nFILE "{name}.bin" BINARY\n'.encode(), name + ".bin": data(24)})
-    run("DOWN RIGHT DOWN A A A POWER shot=124-power-unpacking DOWN DOWN A")
+    run("DOWN RIGHT DOWN A A A POWER shot=124-power-unpacking DOWN A")
     was_there = unpacked("psx/Long Journey")
     run("settle shot=125-unpacked-after-start")
     check("unpacking goes on at the next start", not was_there and "3" in unpacked("psx/Long Journey"),

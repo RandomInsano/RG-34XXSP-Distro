@@ -43,7 +43,7 @@ enum Stage {
     Running,
     /// The user saved and quit. If saving fails, the game is still there.
     Quitting,
-    /// The user puts the handheld to sleep.
+    /// Nobody has pressed a button for long, and the game's place is being saved.
     FallingAsleep,
     /// The same, and all is written.
     Asleep,
@@ -212,7 +212,7 @@ impl Game {
         self.idle.take_due(self.now)
     }
 
-    /// The same as when the user chooses to sleep, unless something is being unpacked.
+    /// Saves the game's place and goes to sleep, unless something is being unpacked.
     pub(super) fn fall_asleep(&mut self) {
         if !self.is_something_unpacked() {
             self.stage = Stage::FallingAsleep;
@@ -439,10 +439,7 @@ impl Game {
             Pressed::Nothing => {}
             Pressed::Close => self.close_power(),
             Pressed::Chose(off) => {
-                self.stage = match off {
-                    Off::Sleep => Stage::FallingAsleep,
-                    Off::Hibernate | Off::ShutDown => Stage::SwitchingOff(Some(off)),
-                };
+                self.stage = Stage::SwitchingOff(Some(off));
                 self.save(SaveReason::Left);
             }
         }
