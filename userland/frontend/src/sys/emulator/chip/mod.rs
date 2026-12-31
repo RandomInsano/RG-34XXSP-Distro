@@ -13,7 +13,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use super::{Error, callbacks};
 use crate::draw::{SCREEN_HEIGHT, SCREEN_WIDTH};
-use crate::sys::screen::{Adopted, ChipBuffer, Screen};
+use crate::sys::screen::{Adopted, Screen};
 use graphics::{Finished, Graphics, LookUp};
 
 /// OpenGL ES 2, 3 and "the version I say", as libretro.h numbers them.
@@ -78,6 +78,13 @@ pub(super) fn note_picture() {
     IS_DRAWN.store(true, Ordering::Relaxed);
 }
 
+/// A picture that the screen has been given.
+#[derive(Clone, Copy, Debug)]
+struct Shown {
+    picture: Finished,
+    buffer: Adopted,
+}
+
 /// The chip, and the pictures that the emulator has drawn with it.
 #[derive(Debug)]
 pub(super) struct Chip {
@@ -87,11 +94,9 @@ pub(super) struct Chip {
     events: Events,
     /// Open while there is no screen.
     _card: Option<File>,
-    /// Buffers the screen knows already. The chip uses a few of them in turn.
-    adopted: Vec<(ChipBuffer, Adopted)>,
     newest: Option<Finished>,
     /// The last one given to the screen, which may not be on it yet, and the one before.
-    given: [Option<Finished>; 2],
+    given: [Option<Shown>; 2],
     /// Something else was on the screen since then.
     is_covered: bool,
     /// The newest was copied for the menus.
@@ -122,7 +127,6 @@ impl Chip {
             run,
             events,
             _card: card,
-            adopted: Vec::new(),
             newest: None,
             given: [None; 2],
             is_covered: false,
@@ -148,7 +152,13 @@ impl Chip {
         let last = self.newest.replace(picture);
         self.is_copied = false;
         // The screen was still busy, so nobody has seen it.
-        if let Some(last) = last.filter(|last| !self.given.contains(&Some(*last))) {
+        let is_given = |picture| {
+            self.given
+                .iter()
+                .flatten()
+                .any(|shown| shown.picture == picture)
+        };
+        if let Some(last) = last.filter(|last| !is_given(*last)) {
             self.graphics.give_back(last);
         }
     }
@@ -159,35 +169,30 @@ impl Chip {
         let Some(newest) = self.newest else {
             return Ok(());
         };
-        if last == self.newest {
+        if let Some(last) = last.filter(|last| last.picture == newest) {
             if std::mem::take(&mut self.is_covered) {
-                self.put_on(screen, newest)?;
+                screen.show_adopted(last.buffer)?;
             }
             return Ok(());
         }
         // This waits until the picture before is on the screen. So the one before that is not any more.
-        self.put_on(screen, newest)?;
+        let shown = self.put_on(screen, newest)?;
         self.is_covered = false;
-        self.given = [self.newest, last];
+        self.given = [Some(shown), last];
         if let Some(before) = before {
-            self.graphics.give_back(before);
+            screen.forget(before.buffer)?;
+            self.graphics.give_back(before.picture);
         }
         Ok(())
     }
 
-    fn put_on(&mut self, screen: &mut Screen, picture: Finished) -> io::Result<()> {
-        let Some(buffer) = self.graphics.describe(picture) else {
-            return Err(io::ErrorKind::InvalidData.into());
-        };
-        let known = self.adopted.iter().find(|(known, _)| *known == buffer);
-        let adopted = if let Some((_, adopted)) = known {
-            *adopted
-        } else {
-            let adopted = screen.adopt(&buffer)?;
-            self.adopted.push((buffer, adopted));
-            adopted
-        };
-        screen.show_adopted(adopted)
+    /// The screen gets to know the buffer afresh each time. Mesa frees one it has not needed for a while, and the next
+    /// has the same number: the screen would go on showing the old one, with a picture from long ago.
+    fn put_on(&self, screen: &mut Screen, picture: Finished) -> io::Result<Shown> {
+        let buffer = self.graphics.describe(picture);
+        let buffer = screen.adopt(&buffer.ok_or(io::ErrorKind::InvalidData)?)?;
+        screen.show_adopted(buffer)?;
+        Ok(Shown { picture, buffer })
     }
 
     /// Copies the newest picture to [`super::Output`], for menus over it and for saves.

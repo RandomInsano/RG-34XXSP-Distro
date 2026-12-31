@@ -216,13 +216,22 @@ impl Screen {
         self.card.as_fd().as_raw_fd()
     }
 
-    /// Makes a buffer known to the screen, for as long as this value lives.
+    /// Makes a buffer known to the screen, until [`Self::forget`] or for as long as this value lives.
     ///
     /// # Errors
     ///
     /// When the kernel does not take it.
     pub fn adopt(&mut self, buffer: &ChipBuffer) -> io::Result<Adopted> {
         self.card.add_framebuffer(buffer, 24, 32).map(Adopted)
+    }
+
+    /// Lets go of a buffer that is not on the screen any more.
+    ///
+    /// # Errors
+    ///
+    /// When the kernel does not know it.
+    pub fn forget(&mut self, buffer: Adopted) -> io::Result<()> {
+        self.card.destroy_framebuffer(buffer.0)
     }
 
     /// Shows a buffer without copying it, once the picture before it is on the screen.

@@ -105,7 +105,9 @@ checks, and that `menu/` stays away from the device.
   (`patches/n64_gliden64/`). On the handheld, 400 pictures as fast as possible took it 13.6 s in Conker's Bad Fur Day (13.0 before),
   7.0 in Zelda (7.0) and 1.7 in Perfect Dark (2.3), measured once each.
   - It draws with the graphics chip, into buffers that our screen shows without a copy (`sys/emulator/chip`). The last picture
-    is copied only for the pause menu and saves.
+    is copied only for the pause menu and saves. The screen gets to know a buffer for one picture at a time: Mesa frees one that
+    it has not needed for 1,000 pictures, and the next can have the same number. Remembering them made every fourth picture an
+    old one, after a minute or two of Conker's Bad Fur Day.
   - The chip draws for one thread only, so this emulator does not run in `sys/emulator/runner`, but on the thread that shows its
     pictures. It plays the game on threads of its own meanwhile, and its sound can come between two steps.
   - It is told to make one refresh of the N64 at a time, whether that has a new picture or not. The
@@ -168,7 +170,8 @@ checks, and that `menu/` stays away from the device.
   does at 1416 MHz. `schedutil` jumps to the highest clock more often, and looking every 50 ms let Zelda fall more than
   40 ms behind. In the real menus, from their title pictures on, Zelda (20 pictures a second), Harvest Moon (30) and Perfect Dark
   (41 to 48) took a mean of 484 to 556 MHz, with one gap in the sound in 44 seconds. Conker took about 1000, and has gaps where a
-  scene begins, as at 1416 MHz. Super Nintendo games took 480 to 500, at full speed and without a gap. While the menus have the screen, the clock stays at 1008 MHz or more (`sys/speed`): at 480 MHz the home
+  scene begins, as at 1416 MHz. In play on 2026-12-31, the same walk took as many pictures a second as at 1416 MHz: 24 in
+  Conker's first meadow (a mean of 1264 to 1288 MHz) and 22 to 23 in Perfect Dark's first mission (882 to 898). Super Nintendo games took 480 to 500, at full speed and without a gap. While the menus have the screen, the clock stays at 1008 MHz or more (`sys/speed`): at 480 MHz the home
   screen takes 17 to 28 ms to draw. The battery's current was not measured.
 - How strong the Wi-Fi signal is comes from `/proc/net/wireless`, on the thread that looks at the battery.
 - `timer` knows no clock and nothing about what it is for. It can stop and go on, so it can also count how long a game is
