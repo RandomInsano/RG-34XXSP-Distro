@@ -193,12 +193,21 @@ image() {
 	chmod 600 "$r/etc/shadow"
 	# Built apart, in a container (see the README); included when their folders are here
 	local p; for p in frontend n64 bluetooth; do [ ! -d "$OUT/$p" ] || { mkdir -p "$r/opt"; cp -a "$OUT/$p" "$r/opt/"; chmod -R go-w "$r/opt/$p"; }; done
+	# A film for the start, if you have one. Not in git: see the README
+	[ ! -f "$TOP/local/splash/splash.ivf" ] || [ ! -d "$r/opt/frontend" ] || install -m644 "$TOP/local/splash/splash.ivf" "$r/opt/frontend/"
 	chmod 700 "$r/root"
 
 	rm -f "$b" "$OUT/root.ext4" "$img"
 	truncate -s ${BOOT_MB}M "$b"; mkfs.vfat -F 32 -n RG34BOOT "$b" >/dev/null
 	mmd -i "$b" ::/extlinux
-	mcopy -i "$b" "$TOP/bootloader/extlinux/extlinux.conf" ::/extlinux/
+	cp "$TOP/bootloader/extlinux/extlinux.conf" "$OUT/extlinux.conf"
+	# With the program that plays it, the film starts as soon as the LCD is on
+	if [ -f "$OUT/rg-start" ] && [ -f "$TOP/local/splash/splash.ivf" ]; then
+		"$TOP/tools/early-film.sh" pack "$OUT/rg-start" "$TOP/local/splash/splash.ivf" "$OUT/film.cpio.gz"
+		sed -i 's,^\([[:space:]]*\)kernel .*,&\n\1initrd /film.cpio.gz,' "$OUT/extlinux.conf"
+		mcopy -i "$b" "$OUT/film.cpio.gz" ::/
+	fi
+	mcopy -i "$b" "$OUT/extlinux.conf" ::/extlinux/
 	mcopy -i "$b" "$OUT/Image" "$OUT/rg34xx-sp.dtb" "$OUT/rg34xx-sp-v2-panel.dtb" ::/
 	# The only way to log in (see rg-keys). Not in git, and can be put on the card later as well
 	if [ -f "$TOP/local/authorized_keys" ]; then mcopy -i "$b" "$TOP/local/authorized_keys" ::/

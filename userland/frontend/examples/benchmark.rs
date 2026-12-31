@@ -1,4 +1,4 @@
-//! Times the drawing, without a screen. Only the numbers from the handheld count (see CLAUDE.md).
+//! Times the drawing, without a screen, and a film if its file is named. Only the numbers from the handheld count (see CLAUDE.md).
 #![expect(clippy::arithmetic_side_effects, reason = "a tool for developers")]
 
 use std::time::{Duration, Instant};
@@ -9,6 +9,7 @@ use rg_front::draw::canvas::Canvas;
 use rg_front::draw::colour::{BACKGROUND, SOLID, colour};
 use rg_front::draw::consoles;
 use rg_front::draw::enlarge::Enlarger;
+use rg_front::draw::film::Film;
 use rg_front::draw::motion::Pace;
 use rg_front::draw::picture::Picture;
 use rg_front::draw::screens::Painter;
@@ -36,6 +37,9 @@ fn main() {
             enlarger.draw(picture.pixels(), &mut canvas);
         });
     }
+    if let Some(path) = std::env::args_os().nth(1) {
+        film(&std::fs::read(path).unwrap_or_default());
+    }
     let tile = pattern(128, 128);
     time("a screen of box art", || tiles(&mut canvas, &tile));
     let mut names = names(&tile);
@@ -47,6 +51,27 @@ fn main() {
     time("a game with 7,000 versions", || versions(&mut canvas));
     let mut change = change();
     time("one screen changing to another", || change(&mut canvas));
+}
+
+/// Every picture of a film for the start. Each has 33 ms.
+fn film(file: &[u8]) {
+    let (mut canvas, mut times) = (Canvas::default(), Vec::new());
+    match Film::new(file) {
+        Ok(mut film) => loop {
+            let start = Instant::now();
+            if !matches!(film.draw_next(canvas.pixels_mut()), Ok(true)) {
+                break;
+            }
+            times.push(start.elapsed().as_secs_f64() * 1000.0);
+        },
+        Err(error) => println!("{error}"),
+    }
+    let (sum, slowest) = (
+        times.iter().sum::<f64>(),
+        times.iter().copied().fold(0.0, f64::max),
+    );
+    let count = times.len();
+    println!("a film of {count} pictures: {sum:.1} ms in all, the slowest {slowest:.2}");
 }
 
 /// A console's games, with the highlight on another one every 100 ms, painted every 10 ms.

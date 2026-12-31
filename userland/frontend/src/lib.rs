@@ -43,6 +43,8 @@ pub mod seats;
 pub mod settings;
 pub mod setup;
 pub mod sound;
+#[cfg(target_os = "linux")]
+pub mod start;
 pub mod sys;
 mod test_folder;
 pub mod text;

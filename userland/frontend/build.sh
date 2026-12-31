@@ -3,6 +3,7 @@
 # Runs inside an ubuntu:26.04 arm64 container as root, with this folder at /s; writes a
 # self-contained folder to /out/frontend:
 #   build.sh deps, sources, cores [NAME...], front, bundle
+#   build.sh start      only for a film at the start: /out/rg-start, for tools/early-film.sh
 set -euo pipefail
 S=$(cd "$(dirname "$0")" && pwd); P=${OUT:-/out}/frontend; W=${WORK:-/work}; J=${JOBS:-$(nproc)}
 OPT="-O2 -mcpu=cortex-a53 -mno-outline-atomics"
@@ -74,6 +75,16 @@ front() {
 	CARGO_TARGET_DIR="$W/front" RUSTFLAGS="-C target-cpu=cortex-a53" \
 		cargo build --release --locked --manifest-path "$S/Cargo.toml" -j"$J"
 	cp "$W/front/release/rg-front" "$P/bin/"
+}
+
+# It runs before there is any system, so it brings everything in itself. The sound library is only named, never used: an
+# empty one does, as Ubuntu has none to build in.
+start() {
+	mkdir -p "$W/empty"; rm -f "$W/empty/libasound.a"; ar rcs "$W/empty/libasound.a"
+	CARGO_TARGET_DIR="$W/start" RUSTFLAGS="-C target-cpu=cortex-a53 -C target-feature=+crt-static -C strip=symbols -L native=$W/empty" \
+		cargo build --release --locked --target "$(uname -m)-unknown-linux-gnu" --manifest-path "$S/Cargo.toml" --bin rg-start -j"$J"
+	cp "$W/start/$(uname -m)-unknown-linux-gnu/release/rg-start" "${OUT:-/out}/"
+	! ldd "${OUT:-/out}/rg-start" 2>/dev/null | grep '=>' || { echo "rg-start still needs libraries" >&2; return 1; }
 }
 
 # The handheld has no shared libraries of its own: bring the loader and everything needed.

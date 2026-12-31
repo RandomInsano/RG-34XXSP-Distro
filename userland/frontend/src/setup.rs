@@ -127,4 +127,10 @@ impl Setup {
     pub fn emulators(&self) -> PathBuf {
         self.root.join("cores")
     }
+
+    /// The film for the start. Most handhelds have none.
+    #[must_use]
+    pub fn splash(&self) -> PathBuf {
+        self.root.join("splash.ivf")
+    }
 }

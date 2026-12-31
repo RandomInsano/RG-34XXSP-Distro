@@ -139,7 +139,7 @@ Please report problems in the [issues](https://github.com/RandomInsano/RG-34XXSP
 | `tools/` | Our own compiled programs, one folder each, and scripts for a computer |
 | `tests/` | The image in QEMU, the game checker and the box art cache |
 | `debug/` | Recorders for starts and hangs, see [Problems](#problems) |
-| `build/`, `local/`, `image/` | What `build.sh` makes, your SSH key, and images you keep; git ignores all three |
+| `build/`, `local/`, `image/` | What `build.sh` makes, your SSH key and film for the start, and images you keep; git ignores all three |
 
 `build.sh` builds the system; `sources.txt` pins each of its downloads by checksum.
 
@@ -155,6 +155,17 @@ The system, on Debian or Ubuntu (arm64 or x86-64, a virtual machine will do), in
 Everything is built in `build/`, which git ignores and you can delete at any time. To build elsewhere, set `WORK` to that folder.
 
 With your public key in `local/authorized_keys`, `build.sh` puts it on the boot partition, so you can [log in](#a-shell-on-the-handheld) from the first start. **Keep such an image to yourself:** your key opens every handheld that runs it, until its owner deletes the file.
+
+A film in `local/splash/splash.ivf` plays at each start while the menus read the games drive, and any button skips it: VP8 without sound, 720 by 480, 30 pictures a second, at most 4 MB. `tools/update-handheld.sh` installs it too. Releases have none.
+
+To have it start as soon as the LCD is on, about 0.4 seconds sooner, build the small program that plays it before the system is there, with the step `start` of the [menus](userland/frontend/BUILD.md)' `build.sh`. `./build.sh image` then puts both on the boot partition. On a handheld that runs already, also after changing the film:
+
+```sh
+tools/early-film.sh pack build/out/rg-start local/splash/splash.ivf film.cpio.gz
+tools/early-film.sh install film.cpio.gz    # tools/early-film.sh remove goes back
+```
+
+If it does not start any more after that, put the card in a computer and rename `extlinux/before-film.conf` on `RG34BOOT` to `extlinux.conf`.
 
 That image has no menus, emulators or Bluetooth: it shows a status page. Those are built apart, each in an Ubuntu 26.04 **arm64** container that sees its folder as `/s` and the output folder as `/out`. With Docker, starting from the top of the repository:
 

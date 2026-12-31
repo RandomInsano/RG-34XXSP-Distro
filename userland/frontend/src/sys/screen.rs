@@ -118,11 +118,21 @@ impl Screen {
     ///
     /// When there is no such screen, or another program is using it.
     pub fn open() -> io::Result<Self> {
+        Self::open_with(&[])
+    }
+
+    /// Takes the built-in screen, and has this picture on it from the first moment.
+    ///
+    /// # Errors
+    ///
+    /// See [`Self::open`].
+    pub fn open_with(picture: &[Pixel]) -> io::Result<Self> {
         let (card, output) = (0..4)
             .find_map(find_output)
             .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "there is no 720x480 screen"))?;
         drm::Device::acquire_master_lock(&card)?;
-        let visible = Buffer::new(&card, SIZE, DrmFourcc::Xrgb8888)?;
+        let mut visible = Buffer::new(&card, SIZE, DrmFourcc::Xrgb8888)?;
+        visible.fill(picture);
         let spare = Buffer::new(&card, SIZE, DrmFourcc::Xrgb8888)?;
         let connectors = [output.connector];
         let shown = Some(visible.framebuffer);
@@ -136,6 +146,15 @@ impl Screen {
             appeared: None,
             refreshes: refreshes_a_second(&output.mode),
         })
+    }
+
+    /// Lets another program take the screen. What is on it stays until then, or until this value is dropped.
+    ///
+    /// # Errors
+    ///
+    /// When it was not ours.
+    pub fn offer(&self) -> io::Result<()> {
+        drm::Device::release_master_lock(&self.card)
     }
 
     /// Waits until the last picture given to [`Self::show`] is on the screen.

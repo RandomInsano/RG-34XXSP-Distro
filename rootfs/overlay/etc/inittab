@@ -1,4 +1,6 @@
+# First what the film at the start needs, then the rest beside it, so that neither waits for the other.
 ::sysinit:/etc/init.d/rcS
+::once:/etc/init.d/rcS services
 # A shell only on the serial pads inside the handheld, which QEMU uses too. The LCD has the menus or the status page.
 # Everything else is SSH, with a key from the boot partition: see rg-keys.
 ::respawn:-/bin/sh

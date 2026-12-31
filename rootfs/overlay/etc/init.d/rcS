@@ -1,20 +1,28 @@
 #!/bin/sh
+#   rcS             what the film at the start needs (see rg-screen); init waits for it, so nothing else belongs here
+#   rcS services    the rest, beside the film. /run/rg-starting is there until it is done
 export PATH=/sbin:/usr/sbin:/bin:/usr/bin
-mount -t proc proc /proc
-mount -t sysfs sysfs /sys
-mountpoint -q /dev || mount -t devtmpfs devtmpfs /dev
+if [ "$1" != services ]; then
+	mount -t proc proc /proc
+	mount -t sysfs sysfs /sys
+	mountpoint -q /dev || mount -t devtmpfs devtmpfs /dev
+	# There already if a film started before the system (userland/frontend/src/start.rs)
+	mountpoint -q /run || mount -t tmpfs -o mode=755 tmpfs /run
+	: > /run/rg-starting
+	mkdir -p /run/log
+	exit
+fi
 mkdir -p /dev/pts /dev/shm
 mount -t devpts devpts /dev/pts
 mount -t tmpfs tmpfs /dev/shm
-mount -t tmpfs -o mode=755 tmpfs /run
 mount -t tmpfs -o mode=1777 tmpfs /tmp
 mount -t configfs configfs /sys/kernel/config 2>/dev/null
 mount -o remount,rw /
 hostname -F /etc/hostname
 ip link set lo up
-mkdir -p /run/log
 rg-games welcome
 for s in /etc/init.d/S[0-9]*; do
 	[ -x "$s" ] && "$s" start
 done
+rm -f /run/rg-starting
 echo "rg34xxsp: boot complete"
