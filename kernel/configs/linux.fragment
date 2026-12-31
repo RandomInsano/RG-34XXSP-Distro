@@ -1,4 +1,5 @@
-CONFIG_LOCALVERSION="-rg34xxsp"
+# Its number goes up when modules move: two kernels on one card must not share a folder in /lib/modules
+CONFIG_LOCALVERSION="-rg34xxsp-2"
 CONFIG_INITRAMFS_SOURCE=""
 CONFIG_EXTRA_FIRMWARE="panels/anbernic,rg34xx-sp-panel.panel panels/anbernic,rg34xx-sp-v2-panel.panel rtw88/rtw8821c_fw.bin rtl_bt/rtl8821cs_fw.bin rtl_bt/rtl8821cs_config.bin regulatory.db regulatory.db.p7s"
 CONFIG_EXTRA_FIRMWARE_DIR="external-firmware"
@@ -39,3 +40,49 @@ CONFIG_HID_WIIMOTE=m
 # Radios and controllers made of software, used only by tests
 CONFIG_BT_HCIVHCI=m
 CONFIG_INPUT_UINPUT=y
+# The boot loader reads the whole kernel before anything can happen, at 20 MB a second. So what the start does not need is a
+# module: S10devices loads it while the film at the start plays.
+CONFIG_CFG80211=m
+CONFIG_MAC80211=m
+CONFIG_RTW88=m
+CONFIG_RTW88_8821CS=m
+CONFIG_SND_USB_AUDIO=m
+CONFIG_MEDIA_SUPPORT=m
+CONFIG_SCSI=m
+CONFIG_BLK_DEV_SD=m
+CONFIG_BLK_DEV_SR=m
+CONFIG_USB_STORAGE=m
+CONFIG_USB_UAS=m
+CONFIG_BLK_DEV_NBD=m
+CONFIG_BLK_DEV_MD=m
+CONFIG_BLK_DEV_DM=m
+CONFIG_BTRFS_FS=m
+CONFIG_F2FS_FS=m
+CONFIG_NTFS3_FS=m
+CONFIG_ISO9660_FS=m
+CONFIG_UDF_FS=m
+CONFIG_SQUASHFS=m
+CONFIG_OVERLAY_FS=m
+CONFIG_FUSE_FS=m
+CONFIG_NFS_FS=m
+CONFIG_NF_CONNTRACK=m
+CONFIG_IP_VS=m
+CONFIG_VLAN_8021Q=m
+CONFIG_CRYPTO_USER=m
+CONFIG_CRYPTO_CAMELLIA=m
+CONFIG_CRYPTO_SM4_GENERIC=m
+CONFIG_CRYPTO_KRB5=m
+# These cannot be modules. The handheld has no use for them: it runs no virtual machines, has no PCI and no flash chips
+# CONFIG_VIRTUALIZATION is not set
+# CONFIG_BPF_SYSCALL is not set
+# CONFIG_PCI is not set
+# CONFIG_MTD is not set
+# CONFIG_ROOT_NFS is not set
+# CONFIG_IP_PNP is not set
+# CONFIG_KALLSYMS_ALL is not set
+# CONFIG_NET_SCHED is not set
+# CONFIG_CRYPTO_DEV_CCREE is not set
+# CONFIG_ARM_CCI_PMU is not set
+# CONFIG_ARM_SMMU_V3_PMU is not set
+# CONFIG_ARM_SPE_PMU is not set
+# CONFIG_ARM_DSU_PMU is not set
