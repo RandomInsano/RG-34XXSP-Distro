@@ -206,7 +206,7 @@ Every patch is a plain diff with a note at the top that says who wrote it, where
 |---|---|
 | `kernel/patches/`, `bootloader/uboot/patches/`, `bootloader/atf/patches/` | `./build.sh unpack` |
 | `userland/mupen64plus/patches/core/`, `gliden64/` | `userland/mupen64plus/build.sh sources` |
-| `userland/frontend/patches/snes9x2010/` | `userland/frontend/build.sh sources` |
+| `userland/frontend/patches/` (a folder for each emulator) | `userland/frontend/build.sh sources` |
 
 Sources that were unpacked before stay as they are: remove their folder in `build/src` (or the container's `/work`) after changing a patch.
 
