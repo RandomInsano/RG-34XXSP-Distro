@@ -255,7 +255,7 @@ From [ROCKNIX](https://github.com/ROCKNIX/distribution) at commit [6e1b1bf4](htt
 | `kernel/patches/` from 0037 | Ours: the voltage LPDDR3 needs, X and Y on their own pins, and the Wi-Fi driver's hang on waking |
 | `kernel/configs/linux-rocknix-h700.config` | Unmodified; our changes are in `linux.fragment` |
 | `kernel/firmware/panels/` | Unmodified panel data. We have not found a stated licence for these two files |
-| `bootloader/uboot/`, `bootloader/atf/patches/` | Unmodified, except for U-Boot patch 0002, which we reworked, and what is ours: U-Boot patches from 0003 and `anbernic_rg35xx_h700_defconfig`, which adds finding out the memory and the LCD |
+| `bootloader/uboot/`, `bootloader/atf/patches/` | Unmodified, except for U-Boot patch 0002, which we reworked, and what is ours: U-Boot patches from 0003 and `anbernic_rg35xx_h700_defconfig`, which adds finding out the memory and the LCD, and a faster start |
 | [`rocknix-joypad`](https://github.com/ROCKNIX/rocknix-joypad) | Gamepad driver, downloaded during the build |
 
 The kernel patches are the work of Philippe Simons, Jernej Skrabec, Ryan Walklin, Chris Morgan, Richard Genoud, James Hilliard, Hironori KIKUCHI, Jacob Cook, Kailash (kailashrs), Ilya Titov, Arun Iyengar, tiopex, brooksytech, spycat88 and the ROCKNIX team. Some were written for the mainline kernel and collected by ROCKNIX. Each patch file names its author, links to the original and says what changed here. Keep those headers when regenerating patches.

@@ -1,0 +1,167 @@
+From: RG34XX-SP Linux
+Subject: [PATCH] sunxi: get to Linux sooner
+
+Measured on an RG34XX-SP with bootstage, for a kernel of 30 MB. Together 0.6 s, and
+1.3 s for the same kernel packed with LZ4:
+
+- The instruction cache was off in SPL and in U-Boot until it had moved itself.
+  Turn it on, in SPL after the memory setup: 0.30 s.
+- SPL copied each part of the FIT to its place without the data cache. Put them
+  behind the FIT at whole blocks, so that it reads them there: 0.18 s.
+- booti moved the whole kernel, because it was loaded where it cannot run. Load it
+  at the first 2 MB boundary that ATF leaves free: 0.19 s.
+- An LZ4 kernel was moved twice after it was unpacked. Run it where it is: 0.15 s.
+- Unpacking it took 0.79 s and now takes 0.11 s: lz4.c calls memcpy() for every 16
+  bytes, and U-Boot's own copies them one by one. Let the compiler do it.
+---
+--- a/arch/arm/dts/sunxi-u-boot.dtsi
++++ b/arch/arm/dts/sunxi-u-boot.dtsi
+@@ -45,6 +45,12 @@
+ 			description = "Configuration to load U-Boot and firmware";
+ 			#address-cells = <1>;
+ 			fit,fdt-list = "of-list";
++			/*
++			 * Behind the FIT, at whole blocks: SPL then reads each part to where it runs. Inside of it, SPL had to copy
++			 * them there, which is slow without the data cache.
++			 */
++			fit,external-offset = <CONFIG_FIT_EXTERNAL_OFFSET>;
++			fit,align = <512>;
+ 
+ 			images {
+ 				uboot {
+--- a/arch/arm/lib/relocate_64.S
++++ b/arch/arm/lib/relocate_64.S
+@@ -84,11 +84,11 @@
+ 2:	mrs	x0, sctlr_el2
+ 	b	0f
+ 1:	mrs	x0, sctlr_el1
+-0:	tbz	w0, #2, 5f	/* skip flushing cache if disabled */
+-	tbz	w0, #12, 4f	/* skip invalidating i-cache if disabled */
++0:	tbz	w0, #12, 4f	/* skip invalidating i-cache if disabled */
+ 	ic	iallu		/* i-cache invalidate all */
+ 	isb	sy
+-4:	ldp	x0, x1, [sp, #16]
++4:	tbz	w0, #2, 5f	/* skip flushing cache if disabled */
++	ldp	x0, x1, [sp, #16]
+ 	bl	__asm_flush_dcache_range
+ 	bl     __asm_flush_l3_dcache
+ 5:	ldp	x29, x30, [sp],#32
+--- a/board/sunxi/board.c
++++ b/board/sunxi/board.c
+@@ -11,6 +11,7 @@
+  */
+ 
+ #include <clock_legacy.h>
++#include <cpu_func.h>
+ #include <dm.h>
+ #include <env.h>
+ #include <hang.h>
+@@ -63,6 +64,26 @@
+ 
+ DECLARE_GLOBAL_DATA_PTR;
+ 
++#ifdef CONFIG_ARM64
++/*
++ * U-Boot turns the instruction cache on only after it moved itself to the end of the memory, and SPL never does.
++ * Reading every instruction from the memory took most of the time until then.
++ */
++int mach_cpu_init(void)
++{
++	icache_enable();
++	return 0;
++}
++
++#ifdef CONFIG_XPL_BUILD
++/* The next program finds the processor as it always did */
++void spl_board_prepare_for_boot(void)
++{
++	icache_disable();
++}
++#endif
++#endif
++
+ void i2c_init_board(void)
+ {
+ #ifdef CONFIG_I2C0_ENABLE
+@@ -681,6 +702,10 @@
+ 		clock_set_pll1(get_board_sys_clk());
+ 	else
+ 		printf("Failed to set core voltage! Can't set CPU frequency\n");
++
++	/* Not before the memory is set up: that part is left as it was */
++	if (IS_ENABLED(CONFIG_ARM64))
++		icache_enable();
+ }
+ #endif /* CONFIG_XPL_BUILD */
+ 
+--- a/cmd/booti.c
++++ b/cmd/booti.c
+@@ -69,10 +69,12 @@
+ 				 decomp_len, &dest_end);
+ 		if (ret)
+ 			return ret;
+-		/* dest_end contains the uncompressed Image size */
+-		memmove((void *) ld, (void *)dest, dest_end);
++		/* Run it where it is: booti_setup() moves it if it cannot */
++		unmap_sysmem(temp);
++		ld = dest;
++	} else {
++		unmap_sysmem(temp);
+ 	}
+-	unmap_sysmem((void *)ld);
+ 
+ 	ret = booti_setup(ld, &relocated_addr, &image_size, false);
+ 	if (ret)
+--- a/include/configs/sunxi-common.h
++++ b/include/configs/sunxi-common.h
+@@ -71,14 +71,14 @@
+ #ifdef CONFIG_ARM64
+ /*
+  * Boards seem to come with at least 512MB of DRAM.
+- * The kernel should go at 512K, which is the default text offset (that will
+- * be adjusted at runtime if needed).
++ * The kernel goes at 2M, the first place it can run at that ATF does not use,
++ * because anywhere else booti moves all of it before it starts.
+  * There is no compression for arm64 kernels (yet), so leave some space
+  * for really big kernels, say 256MB for now.
+  * Scripts, PXE and DTBs should go afterwards, leaving the rest for the initrd.
+  */
+ #define BOOTM_SIZE        __stringify(0xa000000)
+-#define KERNEL_ADDR_R     __stringify(SDRAM_OFFSET(0080000))
++#define KERNEL_ADDR_R     __stringify(SDRAM_OFFSET(0200000))
+ #define KERNEL_COMP_ADDR_R __stringify(SDRAM_OFFSET(4000000))
+ #define KERNEL_COMP_SIZE  __stringify(0xb000000)
+ #define FDT_ADDR_R        __stringify(SDRAM_OFFSET(FA00000))
+--- a/lib/Makefile
++++ b/lib/Makefile
+@@ -91,6 +91,12 @@
+ obj-$(CONFIG_$(PHASE_)LZO) += lzo/
+ obj-$(CONFIG_$(PHASE_)LZMA) += lzma/
+ obj-$(CONFIG_$(PHASE_)LZ4) += lz4_wrapper.o
++ifdef CONFIG_ARM64
++ifndef CONFIG_XPL_BUILD
++# It runs with the MMU on, where the processor reads and writes at any address
++CFLAGS_lz4_wrapper.o += -O2 -mno-strict-align
++endif
++endif
+ 
+ obj-$(CONFIG_$(PHASE_)LIB_RATIONAL) += rational.o
+ 
+--- a/lib/lz4_wrapper.c
++++ b/lib/lz4_wrapper.c
+@@ -10,8 +10,15 @@
+ #include <asm/unaligned.h>
+ #include <u-boot/lz4.h>
+ 
++/*
++ * U-Boot is built without the compiler's own memcpy(), and lz4.c calls it for every 16 bytes: the one in lib/string.c
++ * copies them one by one. With a fixed size the compiler makes it one or two instructions.
++ */
++#define memcpy(d, s, n)	__builtin_memcpy(d, s, n)
++
+ /* lz4.c is unaltered (except removing unrelated code) from github.com/Cyan4973/lz4. */
+ #include "lz4.c"	/* #include for inlining, do not link! */
++#undef memcpy
+ 
+ #define LZ4F_BLOCKUNCOMPRESSED_FLAG 0x80000000U
+ 

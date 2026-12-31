@@ -36,7 +36,7 @@ deps() {
 		build-essential "${cross[@]}" bc bison flex \
 		libssl-dev libjitterentropy3-dev pkg-config libgnutls28-dev libelf-dev swig python3-dev python3-setuptools \
 		python3-pyelftools device-tree-compiler kmod cpio rsync curl ca-certificates xz-utils bzip2 \
-		fakeroot mtools dosfstools e2fsprogs fdisk uuid-dev
+		fakeroot mtools dosfstools e2fsprogs fdisk uuid-dev lz4
 }
 
 fetch_one() {
@@ -177,6 +177,10 @@ kernel() {
 	"${k[@]}" M="$SRC/joypad" DEVICE=H700 INSTALL_MOD_PATH="$OUT/modules" INSTALL_MOD_STRIP=1 modules_install
 	rm -f "$OUT"/modules/lib/modules/*/{build,source}
 	cp "$SRC/linux/arch/arm64/boot/Image" "$OUT/"
+	# Half as much to read from the card, and unpacked in 0.1 s. That needs U-Boot patch 0008: without it, it takes longer
+	# than it saves, as gzip does.
+	# U-Boot wants independent blocks, and not the older format that the kernel's own Image.lz4 has.
+	lz4 -12 -f -q -BI "$OUT/Image" "$OUT/Image.lz4"
 	cp "$SRC/linux/arch/arm64/boot/dts/allwinner/sun50i-h700-anbernic-rg34xx-sp.dtb" "$OUT/rg34xx-sp.dtb"
 	cp "$SRC/linux/arch/arm64/boot/dts/allwinner/sun50i-h700-anbernic-rg34xx-sp-v2-panel.dtb" "$OUT/rg34xx-sp-v2-panel.dtb"
 }
@@ -208,7 +212,7 @@ image() {
 		mcopy -i "$b" "$OUT/film.cpio.gz" ::/
 	fi
 	mcopy -i "$b" "$OUT/extlinux.conf" ::/extlinux/
-	mcopy -i "$b" "$OUT/Image" "$OUT/rg34xx-sp.dtb" "$OUT/rg34xx-sp-v2-panel.dtb" ::/
+	mcopy -i "$b" "$OUT/Image.lz4" "$OUT/rg34xx-sp.dtb" "$OUT/rg34xx-sp-v2-panel.dtb" ::/
 	# The only way to log in (see rg-keys). Not in git, and can be put on the card later as well
 	if [ -f "$TOP/local/authorized_keys" ]; then mcopy -i "$b" "$TOP/local/authorized_keys" ::/
 	else echo "note: no local/authorized_keys, so nobody can log in until a key is put on the boot partition"; fi
