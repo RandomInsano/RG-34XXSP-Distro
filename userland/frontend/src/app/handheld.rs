@@ -24,6 +24,7 @@ use crate::sys::awake::Awake;
 use crate::sys::buttons::{Buttons, Change};
 use crate::sys::pads::{Happening, Pads};
 use crate::sys::screen::Screen;
+use crate::sys::speed::{self, Busy};
 use crate::sys::wireless::Strength;
 use crate::sys::{backlight, battery, clock, levels, links};
 
@@ -88,7 +89,9 @@ impl Display for OwnScreen {
     fn run(&mut self, command: Command) -> io::Result<Ending> {
         let (sender, news) = channel();
         *lock(&self.listener) = Listener::Game(sender.clone());
+        speed::keep_up_with(Busy::Game);
         let ending = company::keep(command, (sender, &news));
+        speed::keep_up_with(Busy::Menus);
         *lock(&self.listener) = Listener::Nobody;
         ending
     }
@@ -203,6 +206,7 @@ pub(super) fn run(setup: Setup) -> io::Result<()> {
     let _ = app.sender.send(Message::Event(light));
     start_threads(&app, &screen.listener);
     let wanted = pictures::start(art_drive, app.sender.clone());
+    speed::keep_up_with(Busy::Menus);
     let start = Instant::now();
     let mut held = Held::default();
     loop {

@@ -147,6 +147,13 @@ checks, and that `menu/` stays away from the device.
     gets its player back.
   - A game stops at the pause menu when a controller in use is gone, and says which. After sleep it waits a moment
     first, as controllers take a while to come back.
+- The processor's clock follows the work there is, for the battery (`S20hardware`, the kernel's `conservative` governor).
+  1416 MHz needs 1.10 V and up to 1008 MHz 0.90 V is enough. Measured on the handheld with the Nintendo 64, 300 pictures
+  at the game's speed: the mean clock was 501 MHz in Harvest Moon 64, 544 in Perfect Dark, 601 in Zelda and 978 in Conker's Bad
+  Fur Day. The first three fell at most 43 ms behind, with 70 ms of sound in reserve. Conker stalled once for about 80 ms, as it
+  does at 1416 MHz. `schedutil` jumps to the highest clock more often, and looking every 50 ms let Zelda fall more than
+  40 ms behind. While the menus have the screen, the clock stays at 1008 MHz or more (`sys/speed`): at 480 MHz the home
+  screen takes 17 to 28 ms to draw. The battery's current was not measured.
 - How strong the Wi-Fi signal is comes from `/proc/net/wireless`, on the thread that looks at the battery.
 - `timer` knows no clock and nothing about what it is for. It can stop and go on, so it can also count how long a game is
   played without its pauses.

@@ -1,10 +1,19 @@
 #!/bin/sh
-# Clock, audio routing and saved backlight level.
+# Clock, processor speed, audio routing and saved backlight level.
 STATE=/etc/rg-state
 VOLUME=/etc/rg-volume
+CPU=/sys/devices/system/cpu/cpufreq
 case "$1" in
 start)
 	[ -e /dev/rtc0 ] && hwclock -s -u -f /dev/rtc0
+	# The clock goes up only when there is work: 1416 MHz needs 1.10 V, up to 1008 MHz 0.90 V is enough. It looks every
+	# 20 ms, as sound waits 70 ms in reserve while a game is too slow. The menus set the lowest clock (sys/speed.rs).
+	if echo conservative > $CPU/policy0/scaling_governor; then
+		echo 20000 > $CPU/conservative/sampling_rate
+		echo 85 > $CPU/conservative/up_threshold
+		echo 50 > $CPU/conservative/down_threshold
+		echo 30 > $CPU/conservative/freq_step
+	fi 2>/dev/null
 	if [ -e /dev/snd/controlC0 ]; then
 		rgctl mixer 'DAC Playback Switch' 1
 		rgctl mixer 'DAC Playback Volume' 63

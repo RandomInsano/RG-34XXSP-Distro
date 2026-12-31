@@ -25,6 +25,8 @@ pub mod pads;
 pub mod screen;
 #[cfg(target_os = "linux")]
 pub mod sound;
+#[cfg(target_os = "linux")]
+pub mod speed;
 pub mod stopping;
 #[cfg(target_os = "linux")]
 pub mod wireless;
