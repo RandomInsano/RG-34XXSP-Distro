@@ -1,0 +1,49 @@
+Origin: written for this project, against libretro/beetle-vb-libretro 3d8052c
+
+Start games when nobody listens to the emulator's messages. The menus give it no function for them, and four places
+called it all the same, one of them at the start of every game: each game crashed.
+
+diff --git a/libretro.cpp b/libretro.cpp
+index 73fba0a..1f0523e 100644
+--- a/libretro.cpp
++++ b/libretro.cpp
+@@ -894,7 +894,8 @@ static void check_variables(void)
+       {
+          SettingChanged("vb.3dmode");
+ 
+-         log_cb(RETRO_LOG_INFO, "[%s]: 3D mode changed: %s .\n", mednafen_core_str, var.value);  
++         if (log_cb)
++            log_cb(RETRO_LOG_INFO, "[%s]: 3D mode changed: %s .\n", mednafen_core_str, var.value);
+       }
+    }
+ 
+@@ -923,7 +924,8 @@ static void check_variables(void)
+       {
+          SettingChanged("vb.anaglyph.preset");
+ 
+-         log_cb(RETRO_LOG_INFO, "[%s]: Palette changed: %s .\n", mednafen_core_str, var.value);  
++         if (log_cb)
++            log_cb(RETRO_LOG_INFO, "[%s]: Palette changed: %s .\n", mednafen_core_str, var.value);
+       }
+    }
+ 
+@@ -979,7 +981,8 @@ static void check_variables(void)
+       {
+          SettingChanged("vb.default_color");
+ 
+-         log_cb(RETRO_LOG_INFO, "[%s]: Palette changed: %s .\n", mednafen_core_str, var.value);  
++         if (log_cb)
++            log_cb(RETRO_LOG_INFO, "[%s]: Palette changed: %s .\n", mednafen_core_str, var.value);
+       }
+    }   
+ 
+@@ -1043,7 +1046,8 @@ static void check_variables(void)
+       {
+          SettingChanged("vb.3dmode");
+ 
+-         log_cb(RETRO_LOG_INFO, "[%s]: Side-by-side separation changed: %u pixels.\n", mednafen_core_str, setting_vb_sidebyside_separation);
++         if (log_cb)
++            log_cb(RETRO_LOG_INFO, "[%s]: Side-by-side separation changed: %u pixels.\n", mednafen_core_str, setting_vb_sidebyside_separation);
+       }
+    }
+ 
