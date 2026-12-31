@@ -9,6 +9,9 @@ above. If that cannot be read, it does not start, as it would begin a new save.
 
 Messages go to standard error when the frontend has no place for them. The threaded renderer keeps its OpenGL state
 between steps, as one may end in the middle of drawing: the frontend must not draw in the same context.
+
+A deleted texture is forgotten on every unit, not only the active one. OpenGL gives its number to a later texture,
+which was then taken for bound already: Conker's Bad Fur Day drew into textures that did not exist.
 ---
 diff --git a/Makefile.common b/Makefile.common
 index 72aef3a..dc5850b 100644
@@ -38,7 +41,7 @@ index 1ce8b90..2e38c88 100644
  extern uint32_t GLideN64IniBehaviour;
  
 diff --git a/libretro-common/glsm/glsm.c b/libretro-common/glsm/glsm.c
-index b3e8c60..710fa83 100644
+index b3e8c60..8daa93c 100644
 --- a/libretro-common/glsm/glsm.c
 +++ b/libretro-common/glsm/glsm.c
 @@ -52,7 +52,6 @@ PFNGLCOPYIMAGESUBDATAPROC m_glCopyImageSubData;
@@ -68,15 +71,46 @@ index b3e8c60..710fa83 100644
  struct gl_framebuffers
  {
     int draw_buf_set;
-@@ -267,7 +254,6 @@ struct retro_hw_render_callback hw_render;
+@@ -267,8 +254,9 @@ struct retro_hw_render_callback hw_render;
  static struct gl_cached_state gl_state;
  
  static bool copy_image_support = 0;
 -static struct gl_program_uniforms program_uniforms[MAX_UNIFORMS][MAX_UNIFORMS];
  static struct gl_framebuffers* framebuffers[MAX_FRAMEBUFFERS];
++/* One past the highest number in use, so that deleting a texture need not look at all of them */
++static int framebuffers_end = 0;
  
  static GLenum active_texture;
-@@ -1666,9 +1652,6 @@ GLuint rglCreateProgram(void)
+ static int window_first = 0;
+@@ -1081,6 +1069,8 @@ void rglDeleteFramebuffers(GLsizei n, const GLuint *_framebuffers)
+       for (p = 0; p < 2; ++p) {
+          if (_framebuffers[i] == gl_state.framebuf[p].location)
+             gl_state.framebuf[p].location = 0;
++         if (_framebuffers[i] == gl_state.framebuf[p].desired_location)
++            gl_state.framebuf[p].desired_location = default_framebuffer;
+       }
+    }
+    glDeleteFramebuffers(n, _framebuffers);
+@@ -1093,11 +1083,14 @@ void rglDeleteTextures(GLsizei n, const GLuint *textures)
+ #endif
+    int i, p;
+    for (i = 0; i < n; ++i) {
+-      if (textures[i] == gl_state.bind_textures.ids[active_texture]) {
+-         gl_state.bind_textures.ids[active_texture] = 0;
+-         gl_state.bind_textures.target[active_texture] = GL_TEXTURE_2D;
++      /* OpenGL lets go of it on every unit, and may give its number to the next texture */
++      for (p = 0; p < glsm_max_textures; ++p) {
++         if (textures[i] == gl_state.bind_textures.ids[p]) {
++            gl_state.bind_textures.ids[p] = 0;
++            gl_state.bind_textures.target[p] = GL_TEXTURE_2D;
++         }
+       }
+-      for (p = 0; p < MAX_FRAMEBUFFERS; ++p) {
++      for (p = 0; p < framebuffers_end; ++p) {
+          if (framebuffers[p] != NULL) {
+             if (framebuffers[p]->color_attachment == textures[i])
+                framebuffers[p]->color_attachment = 0;
+@@ -1666,9 +1659,6 @@ GLuint rglCreateProgram(void)
     log_cb(RETRO_LOG_INFO, "glCreateProgram.\n");
  #endif
     GLuint temp = glCreateProgram();
@@ -86,7 +120,7 @@ index b3e8c60..710fa83 100644
     return temp;
  }
  
-@@ -1965,10 +1948,7 @@ void rglUniform1f(GLint location, GLfloat v0)
+@@ -1965,10 +1955,7 @@ void rglUniform1f(GLint location, GLfloat v0)
  #ifdef GLSM_DEBUG
     log_cb(RETRO_LOG_INFO, "glUniform1f.\n");
  #endif
@@ -98,7 +132,7 @@ index b3e8c60..710fa83 100644
  }
  
  /*
-@@ -1982,10 +1962,7 @@ void rglUniform1fv(GLint location,  GLsizei count,  const GLfloat *value)
+@@ -1982,10 +1969,7 @@ void rglUniform1fv(GLint location,  GLsizei count,  const GLfloat *value)
  #ifdef GLSM_DEBUG
     log_cb(RETRO_LOG_INFO, "glUniform1fv.\n");
  #endif
@@ -110,7 +144,7 @@ index b3e8c60..710fa83 100644
  }
  
  /*
-@@ -1999,10 +1976,7 @@ void rglUniform1iv(GLint location,  GLsizei count,  const GLint *value)
+@@ -1999,10 +1983,7 @@ void rglUniform1iv(GLint location,  GLsizei count,  const GLint *value)
  #ifdef GLSM_DEBUG
     log_cb(RETRO_LOG_INFO, "glUniform1iv.\n");
  #endif
@@ -122,7 +156,7 @@ index b3e8c60..710fa83 100644
  }
  
  void rglClearBufferfv( 	GLenum buffer,
-@@ -2090,10 +2064,7 @@ void rglUniform1i(GLint location, GLint v0)
+@@ -2090,10 +2071,7 @@ void rglUniform1i(GLint location, GLint v0)
  #ifdef GLSM_DEBUG
     log_cb(RETRO_LOG_INFO, "glUniform1i.\n");
  #endif
@@ -134,7 +168,7 @@ index b3e8c60..710fa83 100644
  }
  
  /*
-@@ -2107,11 +2078,7 @@ void rglUniform2f(GLint location, GLfloat v0, GLfloat v1)
+@@ -2107,11 +2085,7 @@ void rglUniform2f(GLint location, GLfloat v0, GLfloat v1)
  #ifdef GLSM_DEBUG
     log_cb(RETRO_LOG_INFO, "glUniform2f.\n");
  #endif
@@ -147,7 +181,7 @@ index b3e8c60..710fa83 100644
  }
  
  /*
-@@ -2125,11 +2092,7 @@ void rglUniform2i(GLint location, GLint v0, GLint v1)
+@@ -2125,11 +2099,7 @@ void rglUniform2i(GLint location, GLint v0, GLint v1)
  #ifdef GLSM_DEBUG
     log_cb(RETRO_LOG_INFO, "glUniform2i.\n");
  #endif
@@ -160,7 +194,7 @@ index b3e8c60..710fa83 100644
  }
  
  /*
-@@ -2143,11 +2106,7 @@ void rglUniform2fv(GLint location, GLsizei count, const GLfloat *value)
+@@ -2143,11 +2113,7 @@ void rglUniform2fv(GLint location, GLsizei count, const GLfloat *value)
  #ifdef GLSM_DEBUG
     log_cb(RETRO_LOG_INFO, "glUniform2fv.\n");
  #endif
@@ -173,7 +207,7 @@ index b3e8c60..710fa83 100644
  }
  
  /*
-@@ -2161,12 +2120,7 @@ void rglUniform3f(GLint location, GLfloat v0, GLfloat v1, GLfloat v2)
+@@ -2161,12 +2127,7 @@ void rglUniform3f(GLint location, GLfloat v0, GLfloat v1, GLfloat v2)
  #ifdef GLSM_DEBUG
     log_cb(RETRO_LOG_INFO, "glUniform3f.\n");
  #endif
@@ -187,7 +221,7 @@ index b3e8c60..710fa83 100644
  }
  
  /*
-@@ -2180,12 +2134,7 @@ void rglUniform3fv(GLint location, GLsizei count, const GLfloat *value)
+@@ -2180,12 +2141,7 @@ void rglUniform3fv(GLint location, GLsizei count, const GLfloat *value)
  #ifdef GLSM_DEBUG
     log_cb(RETRO_LOG_INFO, "glUniform3fv.\n");
  #endif
@@ -201,7 +235,7 @@ index b3e8c60..710fa83 100644
  }
  
  /*
-@@ -2199,13 +2148,7 @@ void rglUniform4i(GLint location, GLint v0, GLint v1, GLint v2, GLint v3)
+@@ -2199,13 +2155,7 @@ void rglUniform4i(GLint location, GLint v0, GLint v1, GLint v2, GLint v3)
  #ifdef GLSM_DEBUG
     log_cb(RETRO_LOG_INFO, "glUniform4i.\n");
  #endif
@@ -216,7 +250,7 @@ index b3e8c60..710fa83 100644
  }
  
  /*
-@@ -2219,13 +2162,7 @@ void rglUniform4f(GLint location, GLfloat v0, GLfloat v1, GLfloat v2, GLfloat v3
+@@ -2219,13 +2169,7 @@ void rglUniform4f(GLint location, GLfloat v0, GLfloat v1, GLfloat v2, GLfloat v3
  #ifdef GLSM_DEBUG
     log_cb(RETRO_LOG_INFO, "glUniform4f.\n");
  #endif
@@ -231,7 +265,7 @@ index b3e8c60..710fa83 100644
  }
  
  /*
-@@ -2239,13 +2176,7 @@ void rglUniform4fv(GLint location, GLsizei count, const GLfloat *value)
+@@ -2239,13 +2183,7 @@ void rglUniform4fv(GLint location, GLsizei count, const GLfloat *value)
  #ifdef GLSM_DEBUG
     log_cb(RETRO_LOG_INFO, "glUniform4fv.\n");
  #endif
@@ -246,6 +280,28 @@ index b3e8c60..710fa83 100644
  }
  
  /*
+@@ -2279,8 +2217,11 @@ void rglGenFramebuffers(GLsizei n, GLuint *ids)
+    glGenFramebuffers(n, ids);
+    int i;
+    for (i = 0; i < n; ++i) {
+-      if (ids[i] < MAX_FRAMEBUFFERS)
++      if (ids[i] < MAX_FRAMEBUFFERS) {
+          framebuffers[ids[i]] = (struct gl_framebuffers*)calloc(1, sizeof(struct gl_framebuffers));
++         if ((int)ids[i] >= framebuffers_end)
++            framebuffers_end = (int)ids[i] + 1;
++      }
+    }
+ }
+ 
+@@ -3063,6 +3004,8 @@ static void glsm_state_setup(void)
+    glGetFramebufferAttachmentParameteriv(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_FRAMEBUFFER_ATTACHMENT_OBJECT_NAME, &params);
+    framebuffers[default_framebuffer]->depth_attachment = params;
+    framebuffers[default_framebuffer]->target = GL_TEXTURE_2D;
++   if ((int)default_framebuffer >= framebuffers_end)
++      framebuffers_end = (int)default_framebuffer + 1;
+ 
+    gl_state.cullface.mode               = GL_BACK;
+    gl_state.frontface.mode              = GL_CCW;
 diff --git a/libretro/libretro.c b/libretro/libretro.c
 index 4a9f129..796e801 100644
 --- a/libretro/libretro.c
