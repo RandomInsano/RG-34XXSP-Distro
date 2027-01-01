@@ -10,7 +10,7 @@ host=$1 game=$2 seconds=${3:-5} look=${4:-}
 cd "$(dirname "$0")/.."
 ssh "$host" 'mkdir -p /tmp/try-overlay/saves; cat > /tmp/try-overlay/program' < target/aarch64-unknown-linux-gnu/release/examples/try-overlay
 ssh "$host" sh -s "$((seconds))" "$(printf %q "$game")" "$look" <<'E2'
-T=/tmp/try-overlay N=/opt/n64 M=/opt/n64/lib L=/opt/frontend/lib
+T=/tmp/try-overlay M=/opt/n64/lib L=/opt/frontend/lib
 # rg-screen starts the menus, and init starts rg-screen. While it is paused, neither comes back.
 for p in /proc/[0-9]*; do read -r name < $p/comm 2>/dev/null; [ "$name" = rg-screen ] && screen="$screen ${p#/proc/}"; done
 [ -n "$screen" ] || { echo "try-overlay: rg-screen is not running" >&2; exit 1; }
@@ -20,7 +20,7 @@ kill -STOP $screen; pkill -f 'bin/rg-front$'; sleep 1
 chmod +x $T/program
 # The same as for play-on-chip in the script "frontend"
 export GBM_BACKENDS_PATH=$M/gbm __EGL_VENDOR_LIBRARY_DIRS=$M/egl LD_LIBRARY_PATH=$L:$M
-export N64_SHADERS=$N/data/shaders MESA_SHADER_CACHE_DISABLE=true
+export MESA_SHADER_CACHE_DISABLE=true
 timeout -s KILL $(($1 * 8 + 60)) $L/ld-linux-aarch64.so.1 --library-path $L:$M $T/program /opt/frontend/cores/n64_gliden64.so "$2" $T/saves "$1" $3 > $T/out 2> $T/log
 code=$?
 cat $T/out; [ $code = 0 ] || tail -20 $T/log

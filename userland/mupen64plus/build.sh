@@ -49,7 +49,6 @@ build() {
 	make -C /work/gl-build -j"$J" >> /work/gl.log 2>&1 || { tail -25 /work/gl.log; return 1; }
 	find /work/gl-build -name 'mupen64plus-video-GLideN64.so' -exec cp {} "$P/bin/" \;
 	cp ../ini/* "$P/data/" 2>/dev/null || true
-	mkdir -p "$P/data/shaders"; cp /s/shaders/*.keys "$P/data/shaders/"
 	# The launcher turns off fragment depth writes for speed. Games set to N64 depth compare need them (Harvest Moon 64).
 	sed -i 's/^frameBufferEmulation\\N64DepthCompare=[12]/generalEmulation\\enableFragmentDepthWrite=1\n&/' "$P/data/GLideN64.custom.ini"
 }
