@@ -7,9 +7,10 @@ use super::page::{Page, Step, hint};
 use super::search::Search;
 use super::settings::SettingsPage;
 use super::storage::StoragePage;
-use super::view::{Body, ConsoleCard, Hint, HomeFocus, HomeView};
+use super::view::{Body, ConsoleCard, Hint, HomeFocus, HomeView, WaysView};
 use super::world::{Knowledge, Notice, World};
 use crate::consoles::{Console, console};
+use crate::drive::Format;
 use crate::key::Key;
 use crate::library::GameId;
 use crate::text;
@@ -224,36 +225,61 @@ fn open(focus: HomeFocus, choices: &Choices) -> Step {
     screen.map_or(Step::Stay, Step::open)
 }
 
-fn without_games(world: &World) -> Page {
+/// For a computer that does not show the games drive by itself, and for one that does. The handheld's address is always
+/// the same on the cable (`rootfs/overlay/etc/init.d/S30usb`), and so are the names (`userland/samba`).
+const WAYS: [(&str, &str); 2] = [
+    (
+        "Mac",
+        "In the Finder, open Network, then RG\u{a0}34XXSP, and connect as Guest. If it isn’t listed, choose Go, then \
+         Connect to Server, and enter smb://10.34.34.1/Games.",
+    ),
+    (
+        "Windows",
+        "In File Explorer, type \\\\10.34.34.1\\Games in the address bar. If it asks for a name and password, both \
+         are “games”.",
+    ),
+];
+
+fn how_to_add_games(world: &World) -> Body {
     let connect = if world.preferences.shares_over_usb {
         "Connect"
     } else {
         "Turn on “Share games over USB” in Settings. Then connect"
     };
-    let (title, text) = match world.knowledge {
+    match world.format {
+        Format::Ext4 => Body::Ways(WaysView {
+            text: format!("{connect} the handheld to a computer and open its games there."),
+            ways: WAYS.to_vec(),
+            then: "The roms folder has a folder for each console. Copy your games into those, zipped or not.",
+        }),
+        Format::Fat32 => Body::Text(format!(
+            "{connect} the handheld to a computer. A drive named RG34GAMES appears there, with a folder for each \
+             console. Copy your games into those, zipped or not, then eject the drive."
+        )),
+    }
+}
+
+fn without_games(world: &World) -> Page {
+    let (title, body) = match world.knowledge {
         Knowledge::Partial => (
             "Looking for games",
-            "This takes longer the first time.".to_owned(),
+            Body::Text("This takes longer the first time.".to_owned()),
         ),
-        Knowledge::Complete => (
-            "No games yet",
-            format!(
-                "{connect} the handheld to a computer. A drive named RG34GAMES appears there, with a folder for each \
-                 console. Copy your games into those, zipped or not, then eject the drive."
-            ),
-        ),
+        Knowledge::Complete => ("No games yet", how_to_add_games(world)),
     };
     Page {
         title: title.to_owned(),
         aside: Some(String::new()),
-        body: Body::Text(text),
+        body,
         hints: vec![hint("Y", "Settings")],
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use super::super::request::Event;
     use super::super::try_out::TryOut;
+    use crate::drive::Format;
 
     #[test]
     fn it_starts_on_the_last_game_and_the_consoles_are_below() {
@@ -274,5 +300,15 @@ mod tests {
         menus.press("RIGHT").shows(&["> PlayStation"]);
         menus.press("RIGHT DOWN").shows(&["> PlayStation"]);
         menus.press("UP LEFT UP").shows(&["> NES"]);
+    }
+
+    #[test]
+    fn without_games_it_says_how_to_add_some() {
+        let mut menus = TryOut::empty();
+        menus.shows(&["No games yet", "A drive named RG34GAMES appears"]);
+        menus.menus.handle(Event::Format(Format::Ext4));
+        menus.shows(&["Connect the handheld", "smb://10.34.34.1/Games", "Windows:"]);
+        menus.at_setting("Share games over USB").press("A B");
+        menus.shows(&["Then connect the handheld to a computer and open its games"]);
     }
 }

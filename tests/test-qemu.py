@@ -37,7 +37,7 @@ try:
     if ok:
         time.sleep(1)
         for name, cmd in [
-            ("kernel is 7.4", "uname -r | grep -x 7.4.0-rg34xxsp-3"),
+            ("kernel is 7.4", "uname -r | grep -x 7.4.0-rg34xxsp-4"),
             ("root is ext4, read-write", "grep -E '^/dev/[^ ]+ / ext4 rw' /proc/mounts && touch /root/t"),
             ("mounts", "mountpoint -q /run && mountpoint -q /tmp && mountpoint -q /dev/pts && mountpoint -q /sys/kernel/config"),
             ("PID 1 is busybox init", "readlink /proc/1/exe | grep busybox"),
@@ -67,6 +67,9 @@ try:
             ("status page", "for i in 1 2 3 4 5 6 7 8 9; do ps | grep -v grep | grep rg-status && break; sleep 1; done; ps | grep -v grep | grep rg-status"),
             ("game menus run, if they are in the image", "[ ! -d /opt/frontend ] || echo 'Test Game (U) [!]' | /opt/frontend/frontend names | grep '^Test Game|USA'"),
             ("no network listeners", "! netstat -ltun | grep -E '^(tcp|udp)'"),
+            ("a new games drive has ext4, or FAT32 without Samba to share it", "if [ -d /opt/samba ]; then grep ' /games ext4 rw' /proc/mounts && rg-games network && [ $(od -An -tu1 -j 482 -N 1 /dev/vda) = 131 ]; else grep ' /games vfat rw' /proc/mounts && ! rg-games network; fi && [ -d /games/roms/n64 ]"),
+            ("a drive that is not new is never formatted", "kill $(cat /run/rg-games.pid); [ $(rg-games state) = handheld ] && ! rg-games format fat32 && rg-games stop && ! rg-games format fat32 && : > /etc/rg-games-new && [ $(rg-games state) = new ] && ! rg-games format && ! rg-games format ntfs && [ -e /etc/rg-games-new ]"),
+            ("FAT32 is there for the asking, and says how far it is", "rg-games format fat32 > /tmp/f; r=$?; cat /tmp/f; [ $r = 0 ] && [ \"$(sed -n 1p /tmp/f)\" = 'progress 0' ] && [ \"$(tail -n 1 /tmp/f)\" = 'progress 100' ] && [ $(rg-games state) = missing ] && rg-games prepare && ! rg-games network && [ $(od -An -tu1 -j 482 -N 1 /dev/vda) = 12 ]"),
             ('games drive made and mounted', "grep ' /games vfat rw' /proc/mounts && [ -d /games/roms/n64 ] && [ -d /games/saves/n64 ] && [ ! -e /etc/rg-games-new ] && [ ! -e /etc/rg-games-tried ]"),
             ('games drive fills the card', '[ $(cat /sys/class/block/vda3/start) = 4194304 ] && [ $(cat /sys/class/block/vda3/size) = 4194304 ]'),
             ('unpacked games may use 1/8 of the card', "[ -d /games/cache ] && [ $(rg-cache share) = 8 ] && rg-cache status | grep -x 'limit 536870912'"),
@@ -96,14 +99,14 @@ try:
             ("system files can be updated and put back", "export RG_UPDATE_ROOT=/tmp/ut; n=/tmp/ut/.update/new; mkdir -p /tmp/ut/etc $n/etc; echo old > /tmp/ut/etc/a; echo new > $n/etc/a; echo new > $n/etc/b; ! rg-update apply && grep old /tmp/ut/etc/a && touch $n/.complete && rg-update apply && grep new /tmp/ut/etc/a && [ -e /tmp/ut/etc/b ] && rg-update undo && grep old /tmp/ut/etc/a && [ ! -e /tmp/ut/etc/b ]; r=$?; unset RG_UPDATE_ROOT; rm -rf /tmp/ut; [ $r = 0 ]"),
             ("the clock is set by the network or by hand", "rg-clock hand && [ -e /etc/rg-clock-by-hand ] && rg-clock connected && ! pidof ntpd && rg-clock auto && [ ! -e /etc/rg-clock-by-hand ] && rg-clock keep && ! rg-clock x"),
             ("ntpd and timeout are there", "ntpd --help 2>&1 | grep -e -q && timeout 1 true && flock -n /run/x true && which devmem hwclock"),
-            ("the handheld is described", "rg-about > /tmp/a; cat /tmp/a; grep -E '^memory [0-9]+$' /tmp/a && grep -E '^card [0-9]{9,}$' /tmp/a && grep -E '^free [0-9]{7,}$' /tmp/a && grep -x 'linux 7.4.0-rg34xxsp-3' /tmp/a && grep -x 'system rg34xxsp-linux' /tmp/a && ! grep -E '^(processor|memory-kind|screen)' /tmp/a"),
+            ("the handheld is described", "rg-about > /tmp/a; cat /tmp/a; grep -E '^memory [0-9]+$' /tmp/a && grep -E '^card [0-9]{9,}$' /tmp/a && grep -E '^free [0-9]{7,}$' /tmp/a && grep -x 'linux 7.4.0-rg34xxsp-4' /tmp/a && grep -x 'system rg34xxsp-linux' /tmp/a && ! grep -E '^(processor|memory-kind|screen)' /tmp/a"),
             ("root login by password locked", "grep '^root:!' /etc/shadow"),
             ("missing hardware is handled", "! rgctl lid && ! rgctl rumble 10 && ! rg-brightness get"),
             ("no kernel oops", "! dmesg | grep -E 'Oops|BUG:|Call trace|WARNING:'"),
         ]:
             rc, out = run(cmd); check(name, rc == 0, out)
-        check("the first start says what it is doing", b"Setting up the card..." in log and b"Preparing the games drive..." in log and
-              b"leave the handheld switched on" in log)
+        check("the first start says what it is doing", b"Setting up the card..." in log and b"Making the games drive..." in log and
+              b"100%" in log and b"leave the handheld switched on" in log)
         # As after writing the system again, and switching off just before the drive was back in the partition table
         run("rg-games stop; echo 1 > /etc/rg-games-tried; dd if=/dev/zero of=/dev/vda bs=1 seek=478 count=16 conv=notrunc 2>/dev/null; sync")
         start = len(log)
@@ -112,6 +115,31 @@ try:
         rc, out = run("grep save /games/saves/n64/a && [ ! -e /etc/rg-games-tried ] && [ ! -e /etc/rg-games-new ]")
         check("an interrupted first start still brings the games back", back and rc == 0, out)
         check("and says so on the screen", b"Bringing back your games and saves..." in log[start:])
+        # A games drive with ext4, also without Samba in the image
+        cable = "RG_UDC=/tmp/udc RG_POWER=/tmp/power rg-games watch >/dev/null 2>&1 & echo $! > /run/rg-games.pid"
+        for name, cmd in [
+            # Without Samba in the image there is nothing to ask
+            ("the menus are left to ask about a new drive", "kill $(cat /run/rg-games.pid); rg-games stop; : > /etc/rg-games-new; rg-games prepare; if [ -x /opt/samba/bin/smbd ] && [ -x /opt/frontend/frontend ]; then [ $(rg-games state) = new ]; else grep ' /games vfat rw' /proc/mounts; fi"),
+            ("and need no restart after the answer", "rg-games stop; : > /etc/rg-games-new; ! rg-games setup ntfs && [ $(rg-games state) = new ] && rg-games setup ext4 > /tmp/f && [ \"$(tail -n 1 /tmp/f)\" = 'progress 100' ] && grep ' /games ext4 rw' /proc/mounts && [ -d /games/roms/n64 ] && kill -0 $(cat /run/rg-games.pid)"),
+            ("asking twice does not format it twice", "echo a > /games/saves/a && rg-games setup fat32 && [ -e /games/saves/a ]"),
+            ("a drive with ext4 is used", "kill $(cat /run/rg-games.pid); rg-games stop; : > /etc/rg-games-new; rg-games format ext4 && rg-games prepare && grep ' /games ext4 rw' /proc/mounts && rg-games network && echo save4 > /games/saves/n64/a"),
+            ("capitals in names do not matter on it", "echo a > /games/roms/n64/Zelda.z64 && ls /games/roms/N64/zelda.Z64 && rm /games/roms/n64/Zelda.z64"),
+            ("Samba knows a name and a password for Windows", "[ ! -d /opt/samba ] || { grep -q '^games:' /opt/samba/users && grep -q '^games:' /etc/passwd; }"),
+            ("its folder for unpacked games can have a quota", "chattr -p 1 /games/cache && dmesg | grep 'Quota mode: journalled'"),
+            ("it is never handed over as a USB drive", f"mkdir -p /sys/kernel/config/usb_gadget/rg34xxsp/functions/mass_storage.0 /tmp/udc/x /tmp/power/usb; echo configured > /tmp/udc/x/state; echo 1 > /tmp/power/usb/online; ip addr add 10.34.34.1/24 dev lo; {{ {cable}; }}; sleep 4; [ $(rg-games state) = handheld ] && [ -z \"$(cat /sys/kernel/config/usb_gadget/rg34xxsp/functions/mass_storage.0/lun.0/file)\" ]"),
+            ("but shared over the network link, if Samba is in the image", "[ ! -d /opt/samba ] || { netstat -ltn | grep '10.34.34.1:445 ' && pidof rg-announce && ! rg-games shared; }"),
+            ("a connected computer keeps the handheld awake", "[ ! -d /opt/samba ] || { (sleep 3 | nc 10.34.34.1 445 >/dev/null & sleep 1; rg-games shared); }"),
+            ("unplugging ends that", "echo 0 > /tmp/power/usb/online; sleep 4; ! netstat -ltn | grep ':445 ' && ! pidof smbd rg-announce"),
+            ("so does the switch in the menus", "echo 1 > /tmp/power/usb/online; sleep 3; printf 'setting\\tshare-usb\\t0\\n' > /games/saves/frontend.txt; sleep 4; ! pidof smbd rg-announce; r=$?; rm /games/saves/frontend.txt; sleep 3; [ $r = 0 ]"),
+            ("it can be unmounted while it is shared", "[ ! -d /opt/samba ] || pidof smbd && kill $(cat /run/rg-games.pid) && rg-games stop && ! mountpoint -q /games"),
+        ]:
+            rc, out = run(cmd); check(name, rc == 0, out)
+        # Writing the system again must not take it for an empty card and format it
+        run("dd if=/dev/zero of=/dev/vda bs=1 seek=478 count=16 conv=notrunc 2>/dev/null; sync")
+        p.stdin.write(b"reboot -f\n"); p.stdin.flush()
+        back = bool(until(rb"boot complete", LIMIT)); time.sleep(1)
+        rc, out = run("grep save4 /games/saves/n64/a && grep ' /games ext4 ' /proc/mounts && [ $(od -An -tu1 -j 482 -N 1 /dev/vda) = 131 ]")
+        check("after writing the system again, a drive with ext4 is still there", back and rc == 0, out)
         # press the virtual power button through QEMU's monitor (Ctrl-A c)
         p.stdin.write(b"\x01csystem_powerdown\n\x01c"); p.stdin.flush()
         check("power key shuts down cleanly", bool(until(rb"Power down|reboot: ", 15)), log.decode(errors="replace"))

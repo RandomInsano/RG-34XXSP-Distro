@@ -3,9 +3,9 @@
 use std::time::Duration;
 
 use super::super::area::Area;
-use super::super::colour::{BACKGROUND, CARD, DIM, LIT, SOLID, TEXT, WARNING, tint};
+use super::super::colour::{BACKGROUND, DIM, SOLID, TEXT, WARNING, tint};
 use super::super::marks::{Mark, SIZE};
-use super::super::motion::{Curve, FILL, Part, Topic, Track, seen};
+use super::super::motion::{Curve, Part, Topic, Track, seen};
 use super::super::text::{Block, Style};
 use super::super::widgets::{Colours, MARGIN, PADDING, ROW_GAP, Value};
 use super::tile::SIDE;
@@ -134,12 +134,7 @@ impl Tools<'_> {
             &Value::new(&progress.left, 20, TEXT),
         );
         let bar = Area::new(LEFT, row.bottom() + 6, COLUMN, 12);
-        self.canvas.rounded(bar, 6, CARD);
-        let done = COLUMN * i32::from(progress.percent.min(100)) / 100;
-        // A round end needs some length.
-        let done = if done > 0 { done.max(12) } else { 0 };
-        let done = self.motion.slide(Track::Bar, done, FILL);
-        self.canvas.rounded(Area { w: done, ..bar }, 6, LIT);
+        self.progress_bar(bar, progress.percent);
     }
 
     /// Shows what has just happened: a problem or the progress fades in, a problem shakes the row with the highlight, and

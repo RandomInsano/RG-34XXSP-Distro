@@ -15,19 +15,22 @@ use std::time::{Duration, Instant};
 
 use super::Message;
 use super::covers::{self, Search, Turn};
+use super::drive_tool::DriveTool;
 use super::storage_tool::StorageTool;
 use super::unpack::unpack;
 use super::wifi::Network;
 use crate::about::read_facts;
 use crate::consoles::CONSOLES;
-use crate::drive::Drive;
+use crate::drive::{Drive, Format};
 use crate::files;
 use crate::library::build::build;
 use crate::library::index::FoundFile;
 use crate::library::scan::{remembered, scan};
 use crate::library::unpacked::look;
 use crate::library::{GameId, Library};
-use crate::menu::request::{Contents, Event, JobId, Request, Storage, Task, Trouble, Unpacking};
+use crate::menu::request::{
+    Contents, Event, JobId, Request, SettingUp, Storage, Task, Trouble, Unpacking,
+};
 use crate::menu::room::Plays;
 use crate::saves;
 use crate::settings::Settings;
@@ -44,8 +47,8 @@ pub(super) enum Errand {
     Begin,
     /// These games were found.
     Show(Vec<FoundFile>),
-    /// This file is not what it was the last time.
-    LookAgain(String),
+    /// There may be other games, and this file is not what it was the last time.
+    LookAgain(Option<String>),
     /// What the menus asked for. Playing is not done here.
     Do(Request),
     /// `rg-cache` keeps the games that are played.
@@ -175,7 +178,7 @@ impl Keeper {
             match errand {
                 Errand::Begin => self.begin(ticket),
                 Errand::Show(found) => self.show(found, ticket),
-                Errand::LookAgain(path) => self.look_for_games(Some(path), ticket),
+                Errand::LookAgain(path) => self.look_for_games(path, ticket),
                 Errand::Do(request) => self.carry_out(request, ticket),
                 Errand::NotePlayed(game) => {
                     self.covers = None;
@@ -226,6 +229,31 @@ impl Keeper {
         let found = remembered(&self.drive).unwrap_or_default();
         self.show(found, ticket.clone());
         self.look_for_games(None, ticket);
+    }
+
+    /// Takes a while, and the handheld may be switched off meanwhile. That the drive is here then is seen elsewhere.
+    fn set_up_drive(&self, format: Format, ticket: Ticket) {
+        let (tool, messages) = (
+            DriveTool(self.setup.games_tool.clone()),
+            self.messages.clone(),
+        );
+        thread::spawn(move || {
+            let tell = |event| {
+                let _ = messages.send(Message::Event(event));
+            };
+            let result = tool.set_up(format, |percent| {
+                tell(Event::SettingUp(SettingUp::Done(percent)))
+            });
+            let result = result.and_then(|status| {
+                let failed = || io::Error::other(status.to_string());
+                status.success().then_some(()).ok_or_else(failed)
+            });
+            if result.is_err() {
+                say(result, "cannot set up the games drive");
+                tell(Event::SettingUp(SettingUp::Failed));
+            }
+            drop(ticket);
+        });
     }
 
     /// `doubted` is a file to read again although it is known.
@@ -290,6 +318,11 @@ impl Keeper {
         self.look_for_covers(ticket);
     }
 
+    fn delete_save(&self, path: &Path) {
+        say(saves::delete(path), "cannot delete a save");
+        self.tell(Event::Saves(saves::look(&self.drive)));
+    }
+
     fn storage(&self, number: u32) -> Storage {
         let plays = files::load(&self.drive.unpacked().join(".plays"));
         let plays = plays.ok().flatten().unwrap_or_default();
@@ -313,6 +346,7 @@ impl Keeper {
             Request::SetShare(share) => self.tool.set_share(share),
             Request::KeepClock => self.set_up_clock("keep"),
             Request::LookAtHandheld => self.look_at_handheld(),
+            Request::SetUpDrive(format) => self.set_up_drive(format, ticket),
             Request::LookAtStorage(number) => {
                 self.tell(Event::Storage(Box::new(self.storage(number))));
             }
@@ -320,10 +354,7 @@ impl Keeper {
                 say(self.save_settings(&text), "cannot keep the settings");
                 self.take_preferences(&text, ticket);
             }
-            Request::DeleteSave(path) => {
-                say(saves::delete(&path), "cannot delete a save");
-                self.tell(Event::Saves(saves::look(&self.drive)));
-            }
+            Request::DeleteSave(path) => self.delete_save(&path),
             // Done elsewhere.
             Request::Wifi(..)
             | Request::Bluetooth(_)
@@ -387,7 +418,7 @@ impl Keeper {
             };
             if result == Err(Trouble::Damaged) {
                 // Perhaps it was replaced by another archive with the same name.
-                let _ = errands.send((Errand::LookAgain(task.source.path), ticket.clone()));
+                let _ = errands.send((Errand::LookAgain(Some(task.source.path)), ticket.clone()));
             }
             let result = result.map(|()| Unpacking(took));
             let _ = messages.send(Message::Event(Event::JobEnded(job, result)));

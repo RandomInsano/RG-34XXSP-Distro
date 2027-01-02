@@ -122,6 +122,10 @@ checks, and that `menu/` stays away from the device.
     than connected, or 0.3 W (three rounds). The chip's own power saving gave about 25 mA, and removing the driver no more
     than off. Joining again took 7 seconds.
   - One thread reads pictures, one waits for buttons, one looks every two seconds at the battery and the drive.
+    With ext4, a computer adds games while the menus run. The kernel tells about them (`sys/games`), and that thread asks
+    for another look at the drive once nothing was added between two of its rounds.
+  - The drive of a new card is set up on a thread too, which reads how far `rg-games setup` is. Until the drive is there,
+    the menus only show `menu/first_drive`.
 - While a game runs, one thread enlarges and shows each picture and plays its sound. Meanwhile the emulator makes the next
   one in a thread of its own (`sys/emulator/runner`). Both are done before anything else happens, so saves and menus never
   see half a step. Saves are written by another thread.

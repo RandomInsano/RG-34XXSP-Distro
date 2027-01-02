@@ -44,7 +44,7 @@ pub struct Situation<'a> {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PowerView {
     /// What can be chosen.
-    pub rows: [&'static str; 2],
+    pub rows: Vec<&'static str>,
     /// The row the buttons act on.
     pub focus: usize,
     /// What that will do.
@@ -66,17 +66,30 @@ pub enum Pressed {
 #[derive(Clone, Copy, Debug)]
 pub struct PowerMenu {
     at: Off,
+    offers: &'static [Off],
 }
 
 impl Default for PowerMenu {
     fn default() -> Self {
-        Self { at: Off::Hibernate }
+        Self {
+            at: Off::Hibernate,
+            offers: &Off::ALL,
+        }
     }
 }
 
 impl PowerMenu {
+    /// For a handheld whose games drive is not set up: there is nothing to come back to yet.
+    #[must_use]
+    pub const fn without_drive() -> Self {
+        Self {
+            at: Off::ShutDown,
+            offers: &[Off::ShutDown],
+        }
+    }
+
     fn place(self) -> usize {
-        let place = Off::ALL.iter().position(|off| *off == self.at);
+        let place = self.offers.iter().position(|off| *off == self.at);
         place.unwrap_or_default()
     }
 
@@ -93,7 +106,7 @@ impl PowerMenu {
         } else {
             return Pressed::Nothing;
         };
-        self.at = Off::ALL.get(next).copied().unwrap_or(self.at);
+        self.at = self.offers.get(next).copied().unwrap_or(self.at);
         Pressed::Nothing
     }
 
@@ -101,9 +114,13 @@ impl PowerMenu {
     #[must_use]
     pub fn view(self, situation: Situation<'_>) -> PowerView {
         PowerView {
-            rows: Off::ALL.map(Off::label),
+            rows: self.offers.iter().map(|off| off.label()).collect(),
             focus: self.place(),
-            about: about(self.at, situation),
+            about: if self.offers.contains(&Off::Hibernate) {
+                about(self.at, situation)
+            } else {
+                "Switches off. Next time it starts, you choose again.".to_owned()
+            },
         }
     }
 }
@@ -140,6 +157,17 @@ mod tests {
         assert_eq!(menu.press(Key::Power), Pressed::Close);
         assert_eq!(menu.press(Key::B), Pressed::Close);
         assert_eq!(menu.press(Key::Menu), Pressed::Nothing);
+    }
+
+    #[test]
+    fn without_a_drive_it_only_shuts_down() {
+        let mut menu = PowerMenu::without_drive();
+        menu.press(Key::Up);
+        menu.press(Key::Down);
+        let view = menu.view(Situation::default());
+        assert_eq!((&*view.rows, view.focus), (&["Shut down"][..], 0));
+        assert!(view.about.ends_with("you choose again."));
+        assert_eq!(menu.press(Key::A), Pressed::Chose(Off::ShutDown));
     }
 
     #[test]

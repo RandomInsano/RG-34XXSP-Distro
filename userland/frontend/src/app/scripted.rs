@@ -7,6 +7,7 @@ use std::sync::mpsc::channel;
 use std::thread;
 use std::time::Duration;
 
+use super::drive_tool::DriveTool;
 use super::pictures::load;
 use super::{App, Display, Ending, Light, Message, lock};
 use crate::bluetooth::{Address, Kind, News, Status};
@@ -92,10 +93,10 @@ fn begin(setup: Setup) -> io::Result<App> {
         Event::Battery(app.setup.battery),
         Event::Signal(app.setup.signal),
         Event::Light(Some(LIGHT)),
-        Event::Drive(DriveState::Here),
     ] {
         app.event(event, &mut NoScreen)?;
     }
+    app.look_at_drive()?;
     app.bluetooth.look();
     app.settle()?;
     Ok(app)
@@ -138,14 +139,28 @@ impl App {
                     Message::Button(..)
                     | Message::Picture(..)
                     | Message::Level(..)
+                    | Message::GamesChanged
                     | Message::SplashEnded => {}
                 }
             }
             if is_done && self.are_all_done() {
-                return Ok(());
+                if !self.menus.is_setting_up() {
+                    return Ok(());
+                }
+                self.look_at_drive()?;
             }
             thread::sleep(GLANCE);
         }
+    }
+
+    /// On the handheld a thread does this all the time.
+    fn look_at_drive(&mut self) -> io::Result<()> {
+        let tool = DriveTool(self.setup.games_tool.clone());
+        let state = tool.state(&self.setup.drive);
+        if state == DriveState::Here {
+            self.event(Event::Format(tool.format()), &mut NoScreen)?;
+        }
+        self.event(Event::Drive(state), &mut NoScreen)
     }
 
     fn are_all_done(&self) -> bool {

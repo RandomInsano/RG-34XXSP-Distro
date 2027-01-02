@@ -16,6 +16,7 @@ use crate::about::Facts;
 use crate::bluetooth::Address;
 use crate::consoles::{CONSOLES, Console, Emulator};
 use crate::copies::Finding;
+use crate::drive::Format;
 use crate::library::{Game, GameId, Initial, Library, Source, Version};
 use crate::limits::DISC_MAX_NUMBER;
 use crate::pad::PadId;
@@ -94,6 +95,7 @@ pub(crate) struct World {
     pub(crate) troubles: HashMap<GameId, Trouble>,
     pub(crate) notice: Option<Notice>,
     pub(crate) drive: DriveState,
+    pub(crate) format: Format,
     pub(crate) battery: Option<u8>,
     /// How strong the Wi-Fi network in use is, from 1 to 4.
     pub(crate) signal: Option<u8>,

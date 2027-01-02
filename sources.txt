@@ -12,3 +12,4 @@ wpa_supplicant-2.12.2.tar.gz 69355cba5418b1beefbb0ab1dee8516ad863b19abab942b2253
 libnl-3.12.0.tar.gz fc51ca7196f1a3f5fdf6ffd3864b50f4f9c02333be28be4eeca057e103c0dd18 https://github.com/thom311/libnl/releases/download/libnl3_12_0/libnl-3.12.0.tar.gz
 wireless-regdb-2026.09.03.tar.xz b22e0901227b820cd1c280abe681a15b773a5103a5e10dc442e94ebb34cbf58d https://cdn.kernel.org/pub/software/network/wireless-regdb/wireless-regdb-2026.09.03.tar.xz
 dropbear-2026.95.tar.bz2 931b8ed5e8f5493951af656bf0e52164e7cc49a073f8942fabb580472680ad36 https://matt.ucc.asn.au/dropbear/releases/dropbear-2026.95.tar.bz2
+e2fsprogs-1.47.4.tar.xz fd5bf388cbdbe006a3d3b318d983b2948382440acc85a87f1e7d108653e8db0b https://cdn.kernel.org/pub/linux/kernel/people/tytso/e2fsprogs/v1.47.4/e2fsprogs-1.47.4.tar.xz

@@ -67,7 +67,10 @@ impl Name {
                 | Body::Rows(_)
                 | Body::Networks(_)
                 | Body::Facts(_)
-                | Body::Text(_) => Keyboard::None,
+                | Body::Text(_)
+                | Body::Ways(_)
+                | Body::Cards(_)
+                | Body::Waiting(_) => Keyboard::None,
             },
         }
     }

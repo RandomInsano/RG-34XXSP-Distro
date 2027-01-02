@@ -15,6 +15,7 @@ mod bluetooth;
 mod company;
 mod copies;
 mod covers;
+mod drive_tool;
 #[cfg(any(target_os = "linux", test))]
 pub(crate) mod early;
 mod errands;
@@ -67,6 +68,9 @@ enum Message {
     Picture(Art, Option<Picture>),
     /// Box art that was just downloaded.
     Cover(Art, Picture),
+    /// A computer added games to the drive, or took some away.
+    #[cfg(target_os = "linux")]
+    GamesChanged,
     /// The film at the start is over, and the screen is free.
     #[cfg(target_os = "linux")]
     SplashEnded,
@@ -312,6 +316,7 @@ impl App {
                 | Request::SaveSettings(_)
                 | Request::KeepClock
                 | Request::LookAtHandheld
+                | Request::SetUpDrive(_)
                 | Request::DeleteSave(_)) => self.errands.send(Errand::Do(request)),
             }
         }

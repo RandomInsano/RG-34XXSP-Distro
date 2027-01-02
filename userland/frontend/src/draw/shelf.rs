@@ -101,6 +101,9 @@ fn wanted(view: &View) -> Vec<Art> {
         | Body::Networks(_)
         | Body::Typing(_)
         | Body::Facts(_)
-        | Body::Text(_) => Vec::new(),
+        | Body::Text(_)
+        | Body::Ways(_)
+        | Body::Cards(_)
+        | Body::Waiting(_) => Vec::new(),
     }
 }

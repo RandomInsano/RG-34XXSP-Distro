@@ -3,6 +3,7 @@
 mod ask;
 mod console;
 mod facts;
+mod first_drive;
 mod game;
 mod home;
 mod list;
@@ -20,8 +21,8 @@ use std::time::Duration;
 
 use super::area::{Area, SCREEN};
 use super::canvas::Canvas;
-use super::colour::{BACKGROUND, DIM, LIT, SOLID, TEXT, WARNING, tint};
-use super::motion::{Motion, Pace, Topic};
+use super::colour::{BACKGROUND, CARD, DIM, LIT, SOLID, TEXT, WARNING, tint};
+use super::motion::{FILL, Motion, Pace, Topic, Track};
 use super::panel::PowerPanel;
 use super::shelf::Shelf;
 use super::text::{Block, Style};
@@ -213,6 +214,7 @@ impl Painter {
         shelf: &Shelf,
         now: Duration,
     ) -> Option<Duration> {
+        let since = self.time_of_notes(body, now);
         canvas.clip(MAIN);
         let mut tools = Tools {
             canvas,
@@ -221,27 +223,17 @@ impl Painter {
             motion: &mut self.motion,
             traces: &mut self.traces,
         };
-        match body {
-            Body::Home(view) => tools.home(view),
-            Body::Console(view) => tools.console(view),
-            Body::Game(view) => tools.game(view),
-            Body::Versions(view) => {
-                if self.moving.0 != view.notes {
-                    self.moving = (view.notes.clone(), now);
-                }
-                let since = now.saturating_sub(self.moving.1);
-                return tools.versions(view, since).map(|wait| now + wait);
-            }
-            Body::Ask(view) => tools.ask(view),
-            Body::Saves(view) => tools.saves(view),
-            Body::Rows(view) => tools.rows(view),
-            Body::Search(view) => tools.search(view),
-            Body::Networks(view) => tools.networks(view),
-            Body::Typing(view) => tools.typing(view),
-            Body::Facts(groups) => tools.facts(groups),
-            Body::Text(text) => tools.words(text),
+        tools.body(body, since).map(|wait| now + wait)
+    }
+
+    /// How long the notes about a version have been there.
+    fn time_of_notes(&mut self, body: &Body, now: Duration) -> Duration {
+        if let Body::Versions(view) = body
+            && self.moving.0 != view.notes
+        {
+            self.moving = (view.notes.clone(), now);
         }
-        None
+        now.saturating_sub(self.moving.1)
     }
 }
 
@@ -251,8 +243,42 @@ fn rise(fresh: f32) -> i32 {
 }
 
 impl Tools<'_> {
-    /// Only a text.
-    fn words(&mut self, text: &str) {
+    /// Gives how long it can stay like this, if it moves by itself. `since` is for how long the notes have been there.
+    fn body(&mut self, body: &Body, since: Duration) -> Option<Duration> {
+        match body {
+            Body::Home(view) => self.home(view),
+            Body::Console(view) => self.console(view),
+            Body::Game(view) => self.game(view),
+            Body::Versions(view) => return self.versions(view, since),
+            Body::Ask(view) => self.ask(view),
+            Body::Saves(view) => self.saves(view),
+            Body::Rows(view) => self.rows(view),
+            Body::Search(view) => self.search(view),
+            Body::Networks(view) => self.networks(view),
+            Body::Typing(view) => self.typing(view),
+            Body::Facts(groups) => self.facts(groups),
+            Body::Text(text) => {
+                self.words(text);
+            }
+            Body::Ways(view) => self.ways(view),
+            Body::Cards(view) => self.cards(view),
+            Body::Waiting(view) => self.waiting(view),
+        }
+        None
+    }
+
+    /// How far something is that takes a while.
+    fn progress_bar(&mut self, area: Area, percent: u8) {
+        self.canvas.rounded(area, 6, CARD);
+        let done = area.w * i32::from(percent.min(100)) / 100;
+        // A round end needs some length.
+        let done = if done > 0 { done.max(area.h) } else { 0 };
+        let done = self.motion.slide(Track::Bar, done, FILL);
+        self.canvas.rounded(Area { w: done, ..area }, 6, LIT);
+    }
+
+    /// Only a text. Gives its height.
+    fn words(&mut self, text: &str) -> i32 {
         let block = Block {
             width: 620,
             line_height: 28,
@@ -260,7 +286,7 @@ impl Tools<'_> {
         };
         let style = Style::regular(20, TEXT);
         let place = (MARGIN, MAIN.y + 12);
-        self.canvas.paragraph(place, style, block, text);
+        self.canvas.paragraph(place, style, block, text)
     }
 }
 

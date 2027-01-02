@@ -151,7 +151,8 @@ impl PowerPanel {
         let (x, width) = (x + 1 + MARGIN, WIDTH - 1 - 2 * MARGIN);
         canvas.text((x, 35), Style::bold(26, TEXT), "Power");
         let motion = &mut self.drawer.motion;
-        let labels = view.rows.map(|label| (label, String::new()));
+        let labels = view.rows.iter();
+        let labels: Vec<_> = labels.map(|label| (*label, String::new())).collect();
         rows(canvas, motion, (x, TOP, width), &labels, view.focus);
         let focus = view.focus.to_string();
         let fresh = motion.fresh(Topic::About, ("", &focus), CHANGE);

@@ -28,6 +28,9 @@ jobs:
           - name: bluetooth
             folder: bluetooth
             steps: build.sh:deps build.sh:build build.sh:bundle
+          - name: samba
+            folder: samba
+            steps: build.sh:deps build.sh:sources build.sh:build build.sh:bundle
     name: ${{ matrix.name }}
     runs-on: ubuntu-24.04-arm
     container: ubuntu:26.04
@@ -110,8 +113,8 @@ jobs:
       - name: Build
         run: |
           mkdir -p /work/out
-          for part in frontend n64 bluetooth; do tar -xf "parts/part-$part.tar" -C /work/out; done
-          for step in fetch unpack atf uboot busybox wifi ssh kernel image; do
+          for part in frontend n64 bluetooth samba; do tar -xf "parts/part-$part.tar" -C /work/out; done
+          for step in fetch unpack atf uboot busybox ext4 wifi ssh kernel image; do
             echo "::group::$step"
             ./build.sh "$step"
             echo "::endgroup::"
@@ -120,7 +123,7 @@ jobs:
       - name: Check that everything is in it, and no key
         run: |
           root=/work/out/rootfs
-          for part in frontend/bin/rg-front frontend/cores/n64_gliden64.so n64/bin/mupen64plus-video-GLideN64.so bluetooth/bin/rg-bt; do test -s "$root/opt/$part"; done
+          for part in frontend/bin/rg-front frontend/cores/n64_gliden64.so n64/bin/mupen64plus-video-GLideN64.so bluetooth/bin/rg-bt samba/bin/smbd samba/bin/rg-announce; do test -s "$root/opt/$part"; done
           test ! -e "$root/root/.ssh"
           mdir -b -i /work/out/boot.vfat ::/ | tee /tmp/boot-files
           grep -q Image /tmp/boot-files

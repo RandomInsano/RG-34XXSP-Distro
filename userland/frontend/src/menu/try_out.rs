@@ -9,8 +9,8 @@ use super::Menus;
 use super::request::{Contents, Event, JobId, Order, Request, Storage, Task, Trouble, Unpacking};
 use super::room::Space;
 use super::view::{
-    Body, ConsoleFocus, ConsoleView, GameView, HomeFocus, HomeView, NetworksView, Row, RowsView,
-    SearchFocus, SearchView, Tile, TypingView, View,
+    AskView, Body, CardsView, ConsoleFocus, ConsoleView, GameView, HomeFocus, HomeView,
+    NetworksView, Row, RowsView, SearchFocus, SearchView, Tile, TypingView, View, WaysView,
 };
 use crate::key::Key;
 use crate::library::build::build;
@@ -79,6 +79,11 @@ impl TryOut {
             writeln!(games, "M\t1\t1\t0\tMany (U) (V1.{number}).sfc").unwrap();
         }
         Self::with_games(&games, 1000, &[])
+    }
+
+    /// A card without games.
+    pub(super) fn empty() -> Self {
+        Self::with_games("library 1\n", 1000, &[])
     }
 
     fn with_games(games: &str, limit: u64, unpacked: &[(&str, u8, u64)]) -> Self {
@@ -194,6 +199,7 @@ impl TryOut {
                 | Request::Wifi(..)
                 | Request::Bluetooth(_)
                 | Request::SetSeats(_)
+                | Request::SetUpDrive(_)
                 | Request::Off(_) => return None,
             })
         });
@@ -294,10 +300,7 @@ fn write_body(text: &mut String, body: &Body) {
             write_rows(text, view.rows.iter(), focus);
             writeln!(text, "{} {:?}", view.hidden, view.notes).unwrap();
         }
-        Body::Ask(view) => {
-            writeln!(text, "{}\n{}", view.title, view.text).unwrap();
-            write_rows(text, view.rows.iter(), Some(view.focus));
-        }
+        Body::Ask(view) => write_ask(text, view),
         Body::Saves(view) => {
             write_rows(text, view.rows.iter(), Some(view.focus));
             writeln!(text, "{} {}", view.note, view.room).unwrap();
@@ -312,7 +315,32 @@ fn write_body(text: &mut String, body: &Body) {
         Body::Typing(view) => write_typing(text, view),
         Body::Facts(groups) => write_facts(text, groups),
         Body::Text(words) => writeln!(text, "{words}").unwrap(),
+        Body::Ways(view) => write_ways(text, view),
+        Body::Cards(view) => write_cards(text, view),
+        Body::Waiting(view) => writeln!(text, "{}\n{}%", view.text, view.percent).unwrap(),
     }
+}
+
+fn write_ask(text: &mut String, view: &AskView) {
+    writeln!(text, "{}\n{}", view.title, view.text).unwrap();
+    write_rows(text, view.rows.iter(), Some(view.focus));
+}
+
+fn write_ways(text: &mut String, view: &WaysView) {
+    writeln!(text, "{}", view.text).unwrap();
+    for (who, how) in &view.ways {
+        writeln!(text, "{who}: {how}").unwrap();
+    }
+    writeln!(text, "{}", view.then).unwrap();
+}
+
+fn write_cards(text: &mut String, view: &CardsView) {
+    write_rows(
+        text,
+        view.cards.iter().map(|(row, _)| row),
+        Some(view.focus),
+    );
+    writeln!(text, "{}", view.note).unwrap();
 }
 
 fn write_list(text: &mut String, view: &RowsView) {

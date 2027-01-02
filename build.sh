@@ -2,7 +2,7 @@
 # Build the RG34XX SP SD card image on Debian/Ubuntu (arm64 or x86-64), as a normal user.
 #   ./build.sh deps      install build packages (uses sudo)
 #   ./build.sh           build everything -> build/out/rg34xxsp.img
-#   ./build.sh STEP...   fetch unpack atf uboot busybox wifi ssh kernel image
+#   ./build.sh STEP...   fetch unpack atf uboot busybox ext4 wifi ssh kernel image
 # WORK is the folder to build in (default: build/, here). It needs a case-sensitive filesystem and a path without spaces.
 set -euo pipefail
 TOP=$(cd "$(dirname "$0")" && pwd)
@@ -78,6 +78,7 @@ unpack() {
 	unpack_one stub suspend-stub.tar.gz & pids+=($!)
 	unpack_one joypad rocknix-joypad.tar.gz & pids+=($!)
 	unpack_one busybox busybox-1.38.0.tar.bz2 & pids+=($!)
+	unpack_one e2fsprogs e2fsprogs-1.47.4.tar.xz & pids+=($!)
 	unpack_one libnl libnl-3.12.0.tar.gz & pids+=($!)
 	unpack_one wpa wpa_supplicant-2.12.2.tar.gz & pids+=($!)
 	unpack_one regdb wireless-regdb-2026.09.03.tar.xz & pids+=($!)
@@ -127,6 +128,18 @@ busybox() {
 	make -s CROSS_COMPILE="$CROSS" CONFIG_PREFIX="$OUT/busybox-root" install
 	"${CROSS}gcc" -O2 -Wall -Wextra -static -s -o "$OUT/rgctl" "$TOP/tools/rgctl/rgctl.c" -lm
 	"${CROSS}gcc" -O2 -Wall -Wextra -static -s -o "$OUT/rg-good" "$TOP/tools/rg-good/rg-good.c"
+}
+
+# What makes a games drive with ext4 (rg-games), static. BusyBox's own mke2fs and chattr only know ext2
+ext4() {
+	cd "$SRC/e2fsprogs"
+	[ -f Makefile ] || ./configure --host=aarch64-linux-gnu --enable-libuuid --enable-libblkid --disable-nls --disable-uuidd \
+		--disable-fsck --disable-debugfs --disable-imager --disable-resizer --disable-defrag --disable-fuse2fs \
+		--disable-tdb --disable-e2initrd-helper --without-libarchive --without-udev-rules-dir --without-systemd-unit-dir \
+		--without-crond-dir CC="${CROSS}gcc" CFLAGS=-Os LDFLAGS=-static --quiet
+	make -s -j"$JOBS" libs
+	make -s -C misc -j"$JOBS" mke2fs chattr
+	"${CROSS}strip" -o "$OUT/mke2fs" misc/mke2fs; "${CROSS}strip" -o "$OUT/chattr" misc/chattr
 }
 
 # wpa_supplicant (WPA2 and WPA3 passwords), static, with libnl and the distribution's OpenSSL
@@ -192,11 +205,12 @@ image() {
 	cp -a "$OUT/modules/lib/." "$r/lib/"
 	cp -a "$TOP/rootfs/overlay/." "$r/"; find "$r" -name .DS_Store -delete   # macOS Finder files
 	install -m755 "$OUT"/{rgctl,rg-good,wpa_supplicant,wpa_cli} "$r/usr/sbin/"
+	install -m755 "$OUT/mke2fs" "$r/sbin/"; install -m755 "$OUT/chattr" "$r/bin/"   # in place of BusyBox's
 	ln -sfn /run "$r/var/run"; ln -sfn /run/log "$r/var/log"
 	install -m755 "$OUT"/dropbear{,key} "$r/usr/sbin/"; install -m755 "$OUT/scp" "$r/usr/bin/"
 	chmod 600 "$r/etc/shadow"
 	# Built apart, in a container (see the README); included when their folders are here
-	local p; for p in frontend n64 bluetooth; do [ ! -d "$OUT/$p" ] || { mkdir -p "$r/opt"; cp -a "$OUT/$p" "$r/opt/"; chmod -R go-w "$r/opt/$p"; }; done
+	local p; for p in frontend n64 bluetooth samba; do [ ! -d "$OUT/$p" ] || { mkdir -p "$r/opt"; cp -a "$OUT/$p" "$r/opt/"; chmod -R go-w "$r/opt/$p"; }; done
 	# A film for the start, if you have one. Not in git: see the README
 	[ ! -f "$TOP/local/splash/splash.ivf" ] || [ ! -d "$r/opt/frontend" ] || install -m644 "$TOP/local/splash/splash.ivf" "$r/opt/frontend/"
 	chmod 700 "$r/root"
@@ -232,9 +246,9 @@ image() {
 	(cd "$OUT" && sha256sum rg34xxsp.img | tee rg34xxsp.img.sha256)
 }
 
-if [ $# -eq 0 ]; then set -- fetch unpack atf uboot busybox wifi ssh kernel image; fi
+if [ $# -eq 0 ]; then set -- fetch unpack atf uboot busybox ext4 wifi ssh kernel image; fi
 for step in "$@"; do
-	case $step in deps|fetch|unpack|atf|uboot|busybox|wifi|ssh|kernel|image) ;; *) sed -n 2,6p "$0"; exit 64 ;; esac
+	case $step in deps|fetch|unpack|atf|uboot|busybox|ext4|wifi|ssh|kernel|image) ;; *) sed -n 2,6p "$0"; exit 64 ;; esac
 	[ "$step" = deps ] || check_folder
 	echo "== $step"; ( "$step" )
 done

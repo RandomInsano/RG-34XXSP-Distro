@@ -11,4 +11,6 @@ if [ -x /opt/frontend/frontend ] && [ -d /games ]; then
 	# Stopped by an error after a while: start it again. At once: it cannot run here.
 	[ $(($(cut -d. -f1 /proc/uptime) - t)) -lt 15 ] || exit
 fi
+# Nobody can be asked about a new games drive without the menus
+[ "$(rg-games state)" != new ] || rg-games setup
 exec rg-status

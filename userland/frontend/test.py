@@ -192,6 +192,23 @@ def make_system_tools():
         os.chmod(f"{TOP}/{name}", 0o755)
 
 
+def make_drive_tool():
+    """rg-games with a pretend new drive, which only appears once it is set up. With a file `faulty` that fails once."""
+    script = f"""#!/bin/sh
+cd '{TOP}'
+case $1 in
+state) echo new ;;
+network) [ -e new-drive/ext4 ] ;;
+setup)
+    echo "progress 0"; echo "progress 42"; echo "$2" >> asked-drive
+    [ ! -e faulty ] || {{ rm faulty; exit 1; }}
+    mkdir -p new-drive/roms new-drive/saves; touch "new-drive/$2"; echo "progress 100" ;;
+esac
+"""
+    write(TOP + "/rg-games", script.encode())
+    os.chmod(TOP + "/rg-games", 0o755)
+
+
 def build():
     """The built program, in a folder like the one on the handheld."""
     command = ["cargo", "build", "--profile", "quick", "--locked", "--quiet", "--bins", "--example", "test-emulator"]
@@ -227,10 +244,11 @@ exec cat '{web}'"${{address##*/}}" 2>/dev/null
 def start(script, battery=72, **more):
     """Buttons by their names; other commands as `wait=500` or `hold=UP=500`."""
     commands = [word.replace("=", " ") if "=" in word or word == "settle" else f"key {word}" for word in script.split()]
-    environment = dict(os.environ, RG_GAMES=GAMES, RG_ROOT=ROOT, RG_SHOTS=SHOTS, RG_CACHE=TOP + "/rg-cache", RG_WIFI=TOP + "/rg-wifi",
+    environment = dict(RG_GAMES=GAMES, RG_GAMES_TOOL=TOP + "/rg-games", RG_ROOT=ROOT, RG_SHOTS=SHOTS, RG_CACHE=TOP + "/rg-cache", RG_WIFI=TOP + "/rg-wifi",
                        RG_BLUETOOTH=TOP + "/rg-bluetooth", RG_BLUETOOTH_STATE=TOP + "/bluetooth/state", RG_LISTS=TOP + "/lists",
                        RG_CLOCK=TOP + "/rg-clock", RG_ABOUT=TOP + "/rg-about",
-                       RG_BATTERY=str(battery), RG_NOW=str(NOW), TZ="UTC", **more)
+                       RG_BATTERY=str(battery), RG_NOW=str(NOW), TZ="UTC")
+    environment = {**os.environ, **environment, **more}
     process = subprocess.Popen([ROOT + "/frontend"], stdin=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=environment)
     process.stdin.write("\n".join(commands) + "\n")
     process.stdin.flush()
@@ -625,6 +643,17 @@ def games_that_are_gone():
     check("an empty drive is fine", run("shot=91-empty"))
 
 
+def a_new_card():
+    drive = TOP + "/new-drive"
+    write(TOP + "/faulty", b"")
+    script = "shot=230-new-card POWER shot=231-power-without-drive B DOWN shot=232-new-card-fat A shot=233-setting-up settle shot=234-failed "
+    run(script + "B UP A settle shot=235-no-games-ext4", expected="cannot set up the games drive", RG_GAMES=drive)
+    asked = read_file(TOP + "/asked-drive").decode()
+    check("a new drive is set up as the user wants, also after a failure", asked == "fat32\next4\n", asked)
+    check("and then has a folder for each console", os.path.isdir(drive + "/roms/snes"))
+    check("the next start does not ask again", run("Y B", RG_GAMES=drive) and read_file(TOP + "/asked-drive").decode() == asked)
+
+
 def screens():
     command = [sys.executable, HERE + "/ci/compare-screens.py", SHOTS, HERE + "/approved-screens"]
     result = subprocess.run(command, capture_output=True, text=True)
@@ -641,12 +670,13 @@ def main():
     make_wifi_tool()
     make_bluetooth_tool()
     make_system_tools()
+    make_drive_tool()
     # Its time is that of Greenwich all year.
     write(GAMES + "/saves/frontend.txt", b"setting\tzone\tAtlantic/Reykjavik\n")
     for part in (names, looking_around, a_zip, versions, emulators, playing, switching_off, power_menu, left_alone, known_copies, clock_and_levels,
                  games_that_do_not_start, discs, making_room, failures_to_unpack,
                  storage_and_settings, wifi, bluetooth, box_art, a_queue, resting_while_unpacking, power_menu_while_unpacking,
-                 saves_while_playing, other_discs, a_speedrun, games_that_are_gone, screens):
+                 saves_while_playing, other_discs, a_speedrun, games_that_are_gone, a_new_card, screens):
         since = time.monotonic()
         part()
         if os.environ.get("TIMES"): print(f"     {part.__name__}: {time.monotonic() - since:.1f} s")

@@ -1,16 +1,23 @@
 #!/bin/sh
-# The games drive: a FAT32 partition filling the rest of the card, for games, saves
-# and unpacked games (see rg-cache).
-# Two systems must never use one filesystem at once, so either the handheld has it (on /games)
-# or a computer on the USB cable has it. It goes to the computer when the cable is plugged in,
-# and comes back when the computer ejects it or the cable is unplugged. With "Share games over
-# USB" off in the menus, the handheld keeps it.
+# The games drive: a partition filling the rest of the card, for games, saves and unpacked games
+# (see rg-cache). The menus ask whether a new one gets ext4 or FAT32. Without the menus it gets ext4, and
+# without Samba to share that with it gets FAT32, both without asking.
+# ext4 stays on the handheld (on /games). A computer on the USB cable uses it at the same time,
+# over the network link on the cable (see rg-share).
+# FAT32 is a USB drive for the computer. Two systems must never use one filesystem at once, so
+# either the handheld has it or the computer has it. It goes to the computer when the cable is
+# plugged in, and comes back when the computer ejects it or the cable is unplugged.
+# With "Share games over USB" off in the menus, the handheld keeps either to itself.
 #   rg-games prepare   make the partition if the card has none (restarts once), then mount it
+#   rg-games format ext4|fat32   format a new one, only then; prints "progress 0" to "progress 100"
+#   rg-games setup ext4|fat32    the same, then start using it, which needs no restart. For the menus
+#   rg-games setup               with ext4, and the progress on the screen: the menus do not work
 #   rg-games welcome   on the first start, say on the screen that the card is being set up
 #   rg-games watch     hand it back and forth; runs in the background
 #   rg-games stop      take it back and unmount it, for shutdown
-#   rg-games state     handheld, computer or missing
-#   rg-games shared    succeeds while the computer has it
+#   rg-games state     handheld, computer, missing, or new: it waits to be formatted
+#   rg-games shared    succeeds while the computer has it, or is connected to it
+#   rg-games network   succeeds if it is shared over the network link
 DIR=/games
 LABEL=RG34GAMES
 DISK_ID=34885350		# our own cards only: DISK_ID in build.sh
@@ -43,12 +50,17 @@ find_card() {
 	[ -b "/dev/$disk" ]
 }
 
+# DEVICE OFFSET. Making a FAT drive can leave the mark of an earlier ext4, but only FAT has the one at 510
+is_ext4() { [ "$(number "$1" $(($2 + 1080)) 2)" = 61267 ] && [ "$(number "$1" $(($2 + 510)) 2)" != 43605 ]; }
+
 # old_drive DEVICE START SIZE (sectors): is there a games drive from before the system was
 # written again? A filesystem about as large as the partition is kept, never formatted.
 old_drive() {
 	at=$(($2 * 512)) n=0
-	[ "$(number "$1" $((at + 510)) 2)" = 43605 ] || return 1
-	if [ "$(bytes "$1" $((at + 82)) 5)" = FAT32 ]; then n=$(number "$1" $((at + 32)) 4)
+	if is_ext4 "$1" $at; then
+		n=$(($(number "$1" $((at + 1028)) 4) * (2 << $(number "$1" $((at + 1048)) 4))))
+	elif [ "$(number "$1" $((at + 510)) 2)" != 43605 ]; then return 1
+	elif [ "$(bytes "$1" $((at + 82)) 5)" = FAT32 ]; then n=$(number "$1" $((at + 32)) 4)
 	elif [ "$(bytes "$1" $((at + 3)) 5)" = EXFAT ]; then n=$(number "$1" $((at + 72)) 8); fi
 	[ "${n:-0}" -gt $(($3 / 2)) ] && [ "$n" -le "$3" ]
 }
@@ -81,7 +93,7 @@ make_partition() {
 		wait_please "Bringing back your games and saves..."
 	else : > "$NEW"; fi
 	sync
-	# One partition table entry: type 0c (FAT32), position by sector number
+	# One partition table entry: type 0c (FAT32, see mark_type), position by sector number
 	entry="\\x00\\xfe\\xff\\xff\\x0c\\xfe\\xff\\xff$(le32 $START)$(le32 $size)"
 	printf "$entry" | dd of="$d" bs=1 seek=478 conv=notrunc,fsync 2>/dev/null
 	[ "$(number "$d" 486 4)" = $START ] && [ "$(number "$d" 490 4)" = $size ] || { say "could not write the partition table"; return 1; }
@@ -94,7 +106,8 @@ make_partition() {
 
 mount_games() {
 	mountpoint -q $DIR && return 0
-	mount -t vfat -o noatime,flush,utf8 "$part" $DIR 2>/dev/null || mount -t exfat -o noatime "$part" $DIR 2>/dev/null ||
+	if is_ext4 "$part" 0; then mount -t ext4 -o noatime "$part" $DIR
+	else mount -t vfat -o noatime,flush,utf8 "$part" $DIR 2>/dev/null || mount -t exfat -o noatime "$part" $DIR 2>/dev/null; fi ||
 		{ say "cannot read the games drive"; return 1; }
 	rg-keys take > /dev/kmsg 2>&1
 	mkdir -p $DIR/roms/n64 $DIR/saves/n64 $DIR/cache
@@ -110,6 +123,95 @@ take_back() {
 
 ours() { [ -n "$part" ] && [ "$(cat "/sys/class/block/${part#/dev/}/start")" = $START ]; }
 
+# Windows offers to format a partition that says FAT32 and is not
+mark_type() {
+	type=12 byte='\014'
+	is_ext4 "$part" 0 && type=131 byte='\203'
+	[ "$(number "/dev/$disk" 482 1)" = $type ] ||
+		printf "$byte" | dd of="/dev/$disk" bs=1 seek=482 conv=notrunc,fsync 2>/dev/null
+}
+
+written() { awk '{print $7}' "/sys/class/block/${part#/dev/}/stat"; }	# in sectors
+waiting() { awk '/^(Dirty|Writeback):/ {n += $2} END {print n * 2}' /proc/meminfo; }
+
+# progress PROCESS LEAST: says how much of what it writes has reached the card, until it ends. It writes LEAST sectors or more
+progress() {
+	before=$(written) last=0
+	echo "progress 0"
+	while kill -0 "$1" 2>/dev/null; do
+		n=$(($(written) - before)) all=$(($(written) - before + $(waiting)))
+		[ $all -ge $2 ] || all=$2
+		n=$((n * 100 / (all + 1)))
+		[ $n -le 99 ] || n=99
+		[ $n -le $last ] || { last=$n; echo "progress $n"; }
+		usleep 200000
+	done
+}
+
+is_new() { find_card && ours && [ -e "$NEW" ]; }
+
+format() {
+	is_new && ! mountpoint -q $DIR || { say "there is no new games drive to format" >&2; return 1; }
+	kind=$1 least=$(($(cat "/sys/class/block/${part#/dev/}/size") / 16384))
+	case "$kind" in
+	# Left to itself it writes a journal of up to 1 GB, which takes minutes, and room for a file in each 16 KiB.
+	# The quota is for rg-cache's folder
+	ext4) least=$((least + 64 * 2048))
+		set -- mke2fs -q -F -t ext4 -L $LABEL -m 0 -i 32768 -J size=64 -O quota,project,casefold \
+		-E quotatype=prjquota,encoding=utf8,nodiscard "$part" ;;
+	fat32) set -- mkfs.vfat -n $LABEL "$part" ;;
+	*) return 64 ;;
+	esac
+	say "formatting the games drive with $kind" >&2
+	# So that nothing takes it for what it was before
+	{ dd if=/dev/zero of="$part" bs=1M count=1 conv=notrunc && "$@" </dev/null && sync; } >/run/rg-games-format 2>&1 &
+	progress $! $least
+	wait $! || { say "formatting failed: $(tail -n 1 /run/rg-games-format)" >&2; return 1; }
+	mark_type
+	if is_ext4 "$part" 0; then
+		# Elsewhere than usual, so that nobody uses it yet
+		new=/run/rg-games-folders
+		mkdir -p $new && mount -t ext4 "$part" $new || return 1
+		# Capitals in names do not matter, as on FAT32. A folder has to be empty to learn that, and passes it on
+		(cd $new && mkdir roms saves cache covers bios && chattr +F roms saves cache covers bios && chattr -p 1 +P cache)
+		made=$?
+		umount $new && [ $made = 0 ] || return 1
+	fi
+	sync && rm -f "$NEW" && sync && echo "progress 100"
+}
+
+# For the person waiting: a bar that fills up
+bar() {
+	show "Making the games drive..." "" "" "" "Please leave the handheld switched on."
+	while read -r word n; do
+		[ "$word" = progress ] || continue
+		full=$(printf "%$((n * 2 / 5))s" | tr ' ' '#')
+		printf '\033[5;4H[%-40s] %3s%%\r\n' "$full" "$n" > "${RG_SCREEN:-/dev/tty0}"
+	done 2>/dev/null
+}
+
+# Once at a time: if the menus end halfway, they start again and may ask for this again
+setup() {
+	exec 9>/run/rg-games-setup
+	flock 9
+	# What is started here goes on, and must not keep the menus waiting for the end of the output
+	! is_new || format "$1" || return 1
+	/etc/init.d/S25games start 9>&- </dev/null >/dev/null 2>&1
+	# The cable is ready for FAT32. ext4 takes a network link in place of the USB drive
+	! is_ext4 "$part" 0 || /etc/init.d/S30usb start 9>&- </dev/null >/dev/null 2>&1
+	[ "$(state)" != missing ]
+}
+
+state() {
+	if on_usb; then echo computer
+	elif mountpoint -q $DIR; then echo handheld
+	elif is_new; then echo new
+	else echo missing; fi
+}
+
+# The menus ask what to format a new drive with. Without Samba there is nothing to choose
+asks() { [ -x /opt/frontend/frontend ] && [ -x /opt/samba/bin/smbd ]; }
+
 prepare() {
 	[ -d $DIR ] || mkdir $DIR || return 1
 	# Nothing may be saved in the empty folder while the computer has the drive
@@ -118,10 +220,11 @@ prepare() {
 	[ -n "$part" ] || make_partition || return 1
 	ours || { say "partition 3 is not ours"; return 1; }
 	if [ -e "$NEW" ]; then
-		say "formatting the games drive"
-		show "Preparing the games drive..." "" "Please leave the handheld switched on."
-		mkfs.vfat -n $LABEL "$part" >/dev/null && sync && rm -f "$NEW" || return 1
+		if asks; then rm -f "$TRIED"; return 1; fi
+		if [ -x /opt/samba/bin/smbd ]; then format ext4; else format fat32; fi | bar
+		[ ! -e "$NEW" ] || return 1
 	fi
+	mark_type
 	rm -f "$TRIED"
 	mount_games
 }
@@ -141,8 +244,25 @@ unplugged() {
 	return 1
 }
 
+# For a drive with ext4. Samba only runs while a computer is there to use it.
+serve() {
+	on=
+	while :; do
+		sleep 1
+		if unplugged || keeps; then
+			[ -n "$on" ] || continue
+			on=
+			rg-share stop
+			rg-keys take > /dev/kmsg 2>&1
+			# As below: rg-suspend does nothing while a computer is connected
+			[ "$(rgctl lid 2>/dev/null)" = closed ] && rg-suspend lid &
+		elif [ -z "$on" ] && [ "$(usb_state)" = configured ]; then rg-share start && on=1; fi
+	done
+}
+
 watch() {
 	find_card && ours && [ ! -e "$NEW" ] || return 0
+	if is_ext4 "$part" 0; then serve; return; fi
 	have=handheld ejected=
 	on_usb && have=computer
 	while :; do
@@ -171,13 +291,17 @@ watch() {
 case "$1" in
 prepare) prepare ;;
 welcome) welcome ;;
+format) format "$2" ;;
+setup) if [ -n "$2" ]; then setup "$2"; else setup ext4 | bar; fi ;;
 watch) watch ;;
 stop)
+	rg-share stop
 	take_back
 	mountpoint -q $DIR || exit 0
 	umount $DIR
 	;;
-state) if on_usb; then echo computer; elif mountpoint -q $DIR; then echo handheld; else echo missing; exit 1; fi ;;
-shared) on_usb ;;
-*) sed -n '2,13s/^# \{0,1\}//p' "$0"; exit 64 ;;
+state) s=$(state); echo "$s"; case $s in missing|new) exit 1 ;; esac ;;
+shared) on_usb || rg-share busy ;;
+network) find_card && ours && is_ext4 "$part" 0 ;;
+*) sed -n '2,20s/^# \{0,1\}//p' "$0"; exit 64 ;;
 esac

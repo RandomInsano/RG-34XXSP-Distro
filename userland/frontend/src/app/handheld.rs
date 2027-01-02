@@ -10,7 +10,9 @@ use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
 use super::company::{self, News};
+use super::drive_tool::DriveTool;
 use super::early::{self, Notes};
+use super::errands::Errand;
 use super::splash::{self, Cue};
 use super::{App, Display, Ending, Light, Message, SharedSeats, lock, pictures};
 use crate::draw::canvas::Canvas;
@@ -25,6 +27,7 @@ use crate::seats::Player;
 use crate::setup::Setup;
 use crate::sys::awake::Awake;
 use crate::sys::buttons::{Buttons, Change};
+use crate::sys::games::GamesWatch;
 use crate::sys::pads::{Happening, Pads};
 use crate::sys::screen::Screen;
 use crate::sys::speed::{self, Busy};
@@ -154,6 +157,13 @@ impl OwnScreen {
         if let Some(splash) = &self.splash {
             // An error means that it is ending right now.
             let _ = splash.cues.send(cue);
+        }
+    }
+
+    /// The film may end once there is something to show.
+    fn hear(&self, event: &Event) {
+        if has_something_to_show(event) {
+            self.tell_splash(Cue::Ready);
         }
     }
 
@@ -362,7 +372,8 @@ fn start_threads(app: &App, listener: &SharedListener) {
     };
     start_buttons(post, awake.clone());
     let (drive, battery) = (app.setup.drive.clone(), app.setup.battery);
-    thread::spawn(move || watch((&drive, battery), &awake, &sender));
+    let tool = DriveTool(app.setup.games_tool.clone());
+    thread::spawn(move || watch((&drive, &tool, battery), &awake, &sender));
 }
 
 /// Changes the volume and the brightness on a thread of its own, and tells whoever has the screen.
@@ -473,10 +484,9 @@ impl App {
             }
             Message::Picture(art, picture) => self.put_picture(art, picture),
             Message::Cover(art, picture) => self.deliver_cover(&art, picture),
+            Message::GamesChanged => self.errands.send(Errand::LookAgain(None)),
             Message::Event(event) => {
-                if has_something_to_show(&event) {
-                    screen.tell_splash(Cue::Ready);
-                }
+                screen.hear(&event);
                 self.event(event, screen)?;
             }
             Message::Level(level) => self.note_level(level),
@@ -493,7 +503,8 @@ impl App {
 const fn has_something_to_show(event: &Event) -> bool {
     matches!(
         event,
-        Event::Library(_) | Event::Drive(DriveState::AtComputer | DriveState::Missing)
+        Event::Library(_)
+            | Event::Drive(DriveState::AtComputer | DriveState::Missing | DriveState::New)
     )
 }
 
@@ -629,15 +640,31 @@ fn pass_to_game(listener: &SharedListener, signal: Signal) -> bool {
     false
 }
 
-/// Tells when the battery's level or the place of the games drive changes.
-fn watch((drive, battery): (&Drive, Option<u8>), awake: &SharedAwake, messages: &Sender<Message>) {
+/// Tells when the battery's level, the place of the games drive or the games on it change.
+fn watch(
+    (drive, tool, battery): (&Drive, &DriveTool, Option<u8>),
+    awake: &SharedAwake,
+    messages: &Sender<Message>,
+) {
     let mut last = (None, None);
+    let mut watch = GamesWatch::default();
+    let games = drive.games();
     let mut strength = Strength::default();
     loop {
         lock(awake).look();
-        let now = (Some(state_of(drive)), battery.or_else(battery::level));
+        let now = (Some(tool.state(drive)), battery.or_else(battery::level));
+        let drive_news = now.0.filter(|_| now.0 != last.0);
+        let is_here = now.0 == Some(DriveState::Here);
+        if watch.have_changed(is_here.then_some(&*games))
+            && messages.send(Message::GamesChanged).is_err()
+        {
+            return;
+        }
         let told = [
-            now.0.filter(|_| now.0 != last.0).map(Event::Drive),
+            drive_news
+                .filter(|_| is_here)
+                .map(|_| Event::Format(tool.format())),
+            drive_news.map(Event::Drive),
             (now.1 != last.1).then_some(Event::Battery(now.1)),
             strength.look().map(Event::Signal),
         ];
@@ -648,18 +675,5 @@ fn watch((drive, battery): (&Drive, Option<u8>), awake: &SharedAwake, messages: 
         }
         last = now;
         thread::sleep(GLANCE);
-    }
-}
-
-fn state_of(drive: &Drive) -> DriveState {
-    if drive.is_here() {
-        return DriveState::Here;
-    }
-    let mut command = Command::new("rg-games");
-    let output = command.arg("state").stdin(Stdio::null()).output();
-    if output.is_ok_and(|output| output.stdout.starts_with(b"computer")) {
-        DriveState::AtComputer
-    } else {
-        DriveState::Missing
     }
 }

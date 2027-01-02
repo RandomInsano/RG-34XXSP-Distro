@@ -1,20 +1,28 @@
 #!/bin/sh
 # USB-C to a computer: the games drive (see rg-games). With an SSH key on the boot partition (see rg-keys)
 # there is also a network link (CDC-NCM) to log in over. Without one nobody can log in, so the drive is all there is.
+# A games drive with ext4 takes that link too, and there is no USB drive.
+# rg-games runs this again once a new drive is formatted, which may change what there is.
 G=/sys/kernel/config/usb_gadget/rg34xxsp
 IP=10.34.34.1
 [ "$1" = start ] || exit 0
 ssh=; rg-keys && ssh=1
+network=; rg-games network && network=1
 UDC=$(ls /sys/class/udc 2>/dev/null | head -n 1)
 [ -n "$UDC" ] && [ -d /sys/kernel/config/usb_gadget ] || exit 0
-mkdir -p "$G/strings/0x409" "$G/configs/c.1/strings/0x409" "$G/functions/mass_storage.0"
+if [ -n "$(cat "$G/UDC" 2>/dev/null)" ]; then
+	echo "" > "$G/UDC"
+	rm -f "$G/os_desc/c.1" "$G/configs/c.1/ncm.usb0" "$G/configs/c.1/mass_storage.0"
+	[ -z "$network" ] || rmdir "$G/functions/mass_storage.0"
+fi
+mkdir -p "$G/strings/0x409" "$G/configs/c.1/strings/0x409"
 echo 0x1d6b > "$G/idVendor"
 echo 0x0104 > "$G/idProduct"
 echo rg34xxsp > "$G/strings/0x409/serialnumber"
 echo rg34xxsp-linux > "$G/strings/0x409/manufacturer"
 echo "RG34XX SP" > "$G/strings/0x409/product"
 echo "Games drive${ssh:+ and SSH}" > "$G/configs/c.1/strings/0x409/configuration"
-if [ -n "$ssh" ]; then
+if [ -n "$ssh$network" ]; then
 	# Two functions on one device need the "interface association" class.
 	echo 0xEF > "$G/bDeviceClass"
 	echo 0x02 > "$G/bDeviceSubClass"
@@ -23,20 +31,30 @@ if [ -n "$ssh" ]; then
 	echo 02:34:58:50:00:01 > "$G/functions/ncm.usb0/dev_addr"
 	echo 02:34:58:50:00:02 > "$G/functions/ncm.usb0/host_addr"
 	ln -sf "$G/functions/ncm.usb0" "$G/configs/c.1/"
+	# Windows 10 only finds its driver for such a link by this name
+	echo WINNCM > "$G/functions/ncm.usb0/os_desc/interface.ncm/compatible_id"
+	echo 1 > "$G/os_desc/use"
+	echo 0xcd > "$G/os_desc/b_vendor_code"
+	echo MSFT100 > "$G/os_desc/qw_sign"
+	ln -sf "$G/configs/c.1" "$G/os_desc/"
 fi
-# A card reader without a card, until rg-games puts the drive in
-echo 1 > "$G/functions/mass_storage.0/lun.0/removable"
-echo "RG34XX SP Games" > "$G/functions/mass_storage.0/lun.0/inquiry_string"
-ln -sf "$G/functions/mass_storage.0" "$G/configs/c.1/"
+if [ -z "$network" ]; then
+	# A card reader without a card, until rg-games puts the drive in
+	mkdir -p "$G/functions/mass_storage.0"
+	echo 1 > "$G/functions/mass_storage.0/lun.0/removable"
+	echo "RG34XX SP Games" > "$G/functions/mass_storage.0/lun.0/inquiry_string"
+	ln -sf "$G/functions/mass_storage.0" "$G/configs/c.1/"
+fi
 # Never lose the way in because of the drive. Without this folder rg-games keeps it on the handheld.
 echo "$UDC" > "$G/UDC" || { rm "$G/configs/c.1/mass_storage.0"; rmdir "$G/functions/mass_storage.0"; echo "$UDC" > "$G/UDC"; }
-[ -n "$ssh" ] || exit 0
-ip addr add $IP/24 dev usb0
+[ -n "$ssh$network" ] || exit 0
+ip addr add $IP/24 dev usb0 2>/dev/null
 ip link set usb0 up
 : > /run/udhcpd-usb.leases
-udhcpd -S /etc/udhcpd-usb.conf
+pidof udhcpd >/dev/null || udhcpd -S /etc/udhcpd-usb.conf
+[ -n "$ssh" ] || exit 0
 # SSH: keys only, and only on the USB link.
 # The handheld's own host key is made at the first connection.
 mkdir -p /etc/dropbear
-dropbear -R -D /run/ssh -p $IP:22 -P /run/dropbear.pid
+pidof dropbear >/dev/null || dropbear -R -D /run/ssh -p $IP:22 -P /run/dropbear.pid
 exit 0

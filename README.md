@@ -4,7 +4,7 @@ A small Linux distribution for the Anbernic RG34XX SP that starts straight into 
 
 - 18 consoles, from the Atari 2600 to the PlayStation and Nintendo 64, with save states and box art
 - Sleeps when you close the lid, and goes back to where you were after switching off
-- Games and saves are on a USB drive that appears when you plug the handheld into a computer
+- Games and saves are on a drive of their own, which opens on a computer over the USB cable
 - Wi-Fi, and Bluetooth for headphones and up to four controllers
 - Controllers on a USB-C cable too
 - One image for every RG34XX SP, whichever memory and LCD it has
@@ -30,11 +30,33 @@ You need an RG34XX SP, a spare SD card (4 GB at the very least) and a computer w
 3. Write it to the card with [balenaEtcher](https://etcher.balena.io) or [Raspberry Pi Imager](https://www.raspberrypi.com/software/) ("Use custom"). Neither needs the file unpacked.
 4. With the handheld switched off, put the card in the first slot and press power.
 
-The first start takes longer, restarts once and says so on the screen: it makes a drive for your games in the rest of the card. The screen can stay black for some seconds before that, while the handheld finds out which memory it has. Then the menus appear.
+The first start takes longer, restarts once and says so on the screen: it makes room for a games drive in the rest of the card. The screen can stay black for some seconds before that, while the handheld finds out which memory it has.
+
+Then it asks how to store your games, and a bar shows how far setting up the drive is. Leave the handheld switched on until that is done. If it goes off all the same, it asks again at the next start.
+
+| | ext4, suggested | FAT32 |
+|---|---|---|
+| If the power goes out | Saves are less likely to be damaged | More likely |
+| On a computer, over the cable | Mac, Windows or Linux, over a network link | Any computer, as a USB drive |
+| While a computer uses it | You can go on playing | You can't play |
+| In a card reader | Linux, others need extra software | Any computer |
+| Largest file | 16 TB | 4 GB |
+
+**Changing it later erases your games and saves.** Copy them to a computer first. Then, in [a shell on the handheld](#a-shell-on-the-handheld), run `touch /etc/rg-games-new && reboot`: it asks again, and erases the drive once you choose.
 
 ## Add games
 
-Plug USB-C into a computer. The drive `RG34GAMES` appears, with `roms/`, `saves/` and `cache/`. Copy games into a folder for their console in `roms/`, named as below, put BIOS files in a folder `bios/`, and **eject the drive before unplugging**.
+Plug USB-C into a computer and open the games drive there. With **ext4**, the handheld always has the same address on the cable:
+
+- **Mac:** in the Finder, open Network, then "RG 34XXSP", and connect as Guest. If it isn't listed, choose Go, then Connect to Server (Cmd-K), and enter `smb://10.34.34.1/Games`.
+- **Windows:** in File Explorer, type `\\10.34.34.1\Games` in the address bar. If it asks for a name and password, both are `games`. *Not tried on a Windows PC yet.*
+- **Linux:** open `smb://10.34.34.1/Games` in the file manager, with the name `games` and the password `games`. *Only tried with `smbclient`.*
+
+**Wait until copying is done before you unplug:** a Mac may not say that a file was cut short.
+
+With **FAT32**, a USB drive named `RG34GAMES` appears. **Eject it before unplugging.**
+
+Either way, copy games into the folder for their console in `roms/`, named as below, and BIOS files into `bios/`. Your saves are in `saves/`.
 
 | Folder in `roms/` | Console | Emulators, the first is the default |
 |---|---|---|
@@ -66,12 +88,16 @@ Plug USB-C into a computer. The drive `RG34GAMES` appears, with `roms/`, `saves/
 - **The volume keys** change the volume, which is remembered.
 - **Y** opens the settings: Wi-Fi, Bluetooth, date and time, brightness, box art, sharing games over USB, space for unpacked games.
 - **Saves** are in `saves/CONSOLE/GAME/` on the games drive. The games' own saves are written every 10 seconds and when you quit. Save states only load in the emulator and version that made them. A Nintendo 64 game's saves from before it had a `.srm` file, in its folder or in `saves/n64/`, are used when you next start it; the old files stay there, and once you've checked the game you can delete them. Keep a copy of your saves on a computer.
-- **The games drive** can only be used by one side at a time:
+- **Share games over USB** in the settings is on at first. Off, the cable only charges, and [SSH](#a-shell-on-the-handheld) still works. Turned on again, a connected computer gets the games at once.
+- **A games drive with ext4** is used by the handheld and a computer at the same time.
+  - Anyone who holds the cable can use it, as with a USB drive. It cannot be reached over Wi-Fi.
+  - New games appear in the menus a few seconds after the copying ends.
+  - What the handheld adds can take half a minute to show in an open folder on a Mac.
+  - While a computer is connected to it, closing the lid does not sleep.
+- **A games drive with FAT32** is used by one side at a time.
   - The computer has it from plugging in until you eject it or unplug. To hand it over again, unplug and plug in.
-  - To keep it on the handheld while the cable is in: Y, "Share games over USB" off. The cable still charges, and [SSH](#a-shell-on-the-handheld) works. When you turn it on again, a connected computer gets the drive at once.
   - While a game runs, the handheld keeps it; it appears on the computer when the game ends.
   - While the computer has it, closing the lid does not sleep.
-  - It is FAT32, so files can be up to 4 GB.
 - **Unpacked games** go in `cache/`, which may use 1/8 of the card; the settings can change that. When it is full, the least useful ones are removed, and favourites outlast games played once. For PlayStation and Sega CD, discs are unpacked one at a time.
 - **Box art** comes from [libretro-thumbnails](https://github.com/libretro-thumbnails) on GitHub when Wi-Fi is on. That tells GitHub which games you have, and the connection's certificate is not checked (BusyBox cannot). To turn it off: Y, "Download box art over Wi-Fi".
 - **A controller on the cable:** plug it into the USB-C port. It gets power from the handheld after about a second, and the first free player. Tried with an 8BitDo SN30 Pro and a USB-C to C cable, also across sleep. While the port has a controller, a computer cannot see the handheld. When changing from a computer or charger to a controller, unplug the cable at the handheld too: with a cable left in, the port stays ready for the computer.
@@ -83,8 +109,8 @@ Plug USB-C into a computer. The drive `RG34GAMES` appears, with `roms/`, `saves/
 
 **Nobody can log in to a handheld as it comes**: it has no password and no key. To log in to yours, give it your SSH key:
 
-1. Plug USB-C into a computer, with "Share games over USB" on in the settings, as it is at first. Copy your public key, such as `~/.ssh/id_ed25519.pub`, onto the games drive as a file named `authorized_keys`, next to `roms/` and with nothing after the name. It can hold several keys, one on each line.
-2. Eject the drive. The handheld moves the file to its boot partition, in place of the one before.
+1. Plug USB-C into a computer, with "Share games over USB" on in the settings, as it is at first. Open the games drive there, as in [Add games](#add-games). Copy your public key, such as `~/.ssh/id_ed25519.pub`, onto it as a file named `authorized_keys`, next to `roms/` and with nothing after the name. It can hold several keys, one on each line.
+2. Eject the drive and unplug the cable. The handheld moves the file to its boot partition, in place of the one before.
 3. Restart the handheld. Later changes to the keys count at once.
 
 To see who can log in, or to delete the file so that nobody can, put the card in a computer and open its first partition, `RG34BOOT`. Whoever has the handheld in hand can add a key too, over the cable or on the card. It takes the place of yours, so if your key stops working, look at what is in that file.
@@ -140,6 +166,7 @@ Please report problems in the [issues](https://github.com/RandomInsano/RG-34XXSP
 | `userland/frontend/approved-screens/` | [Pictures of the menus](userland/frontend/approved-screens/README.md), which the tests compare with |
 | `userland/mupen64plus/` | The graphics driver, and a Nintendo 64 emulator without the menus |
 | `userland/bluetooth/` | BlueZ, BlueALSA and the service that runs them |
+| `userland/samba/` | Samba, which shares a games drive with ext4, and the program that shows it in the Finder |
 | `userland/` (the rest) | Build settings for BusyBox, wpa_supplicant and Dropbear |
 | `tools/` | Our own compiled programs, one folder each, and scripts for a computer |
 | `tests/` | The image in QEMU, the game checker and the box art cache |
@@ -172,7 +199,7 @@ tools/early-film.sh install film.cpio.gz    # tools/early-film.sh remove goes ba
 
 If it does not start any more after that, put the card in a computer and rename `extlinux/before-film.conf` on `RG34BOOT` to `extlinux.conf`.
 
-That image has no menus, emulators or Bluetooth: it shows a status page. Those are built apart, each in an Ubuntu 26.04 **arm64** container that sees its folder as `/s` and the output folder as `/out`. With Docker, starting from the top of the repository:
+That image has no menus, emulators, Bluetooth or Samba: it shows a status page, and a new games drive gets FAT32 without asking. Those are built apart, each in an Ubuntu 26.04 **arm64** container that sees its folder as `/s` and the output folder as `/out`. With Docker, starting from the top of the repository:
 
 ```sh
 part() { docker run --rm --platform linux/arm64 -v "$PWD/userland/$1:/s" -v "$PWD/build/out:/out" ubuntu:26.04 bash -ec "$2"; }
@@ -181,8 +208,9 @@ part frontend    'for step in deps sources cores front bundle; do /s/build.sh $s
 part mupen64plus 'for step in deps sources build; do /s/build.sh $step; done
                   for step in deps source_ tools driver; do /s/mesa.sh $step; done; /s/build.sh bundle'
 part bluetooth   'for step in deps build bundle; do /s/build.sh $step; done'
+part samba       'for step in deps sources build bundle; do /s/build.sh $step; done'
 
-./build.sh image   # again, now with all three in it
+./build.sh image   # again, now with all of them in it
 ```
 
 More about each: [menus](userland/frontend/BUILD.md), [Nintendo 64](userland/mupen64plus/README.md), [Bluetooth](userland/bluetooth/README.md).
@@ -213,7 +241,7 @@ userland/frontend/test-n64.py FRONTEND LIBRARIES    # a Nintendo 64 game in the 
 
 How fast the emulators are is measured on the handheld, with free games to download: see [BUILD.md](userland/frontend/BUILD.md#free-games-to-measure-with).
 
-QEMU starts the kernel and userland, presses the power button, makes the games drive and hands it over a simulated cable. It cannot test the handheld's own hardware. On every push, GitHub Actions builds the whole image, with the menus, emulators and Bluetooth, runs the first three tests and keeps the image as a build artifact. The other two run when the menus changed.
+QEMU starts the kernel and userland, presses the power button, makes the games drive with either filesystem, hands it over a simulated cable and shares it over the network. It cannot test the handheld's own hardware. On every push, GitHub Actions builds the whole image, with the menus, emulators, Bluetooth and Samba, runs the first three tests and keeps the image as a build artifact. The other two run when the menus changed.
 
 ### Change a patch
 
@@ -269,6 +297,6 @@ The suspend code that TF-A loads is [`h700-suspend-stub`](https://github.com/Mag
 
 ## Licences
 
-GPL for the kernel, U-Boot and BusyBox parts (the GPL-2.0 text is in `LICENSES/GPL-2.0.txt`); BSD for wpa_supplicant; LGPL-2.1 for libnl; Apache-2.0 for OpenSSL; GPL and LGPL for BlueZ, MIT for BlueALSA, GPL or AFL for D-Bus and LGPL for GLib (their texts are in `/opt/bluetooth/licences`); BSD-3-Clause for TF-A; Realtek firmware under its linux-firmware licence.
+GPL for the kernel, U-Boot and BusyBox parts (the GPL-2.0 text is in `LICENSES/GPL-2.0.txt`); BSD for wpa_supplicant; LGPL-2.1 for libnl; Apache-2.0 for OpenSSL; GPL and LGPL for BlueZ, MIT for BlueALSA, GPL or AFL for D-Bus and LGPL for GLib (their texts are in `/opt/bluetooth/licences`); GPL-3.0 for Samba and LGPL-2.1 for GnuTLS (their texts are in `/opt/samba/licences`); GPL-2.0 and LGPL-2.0 for `mke2fs` and `chattr` from e2fsprogs; BSD-3-Clause for TF-A; Realtek firmware under its linux-firmware licence.
 
 The menus are MIT or Apache-2.0, as you prefer. **Snes9x, Snes9x 2010, Genesis Plus GX and PicoDrive may not be sold or used commercially, so neither may an image that contains them.** The other emulators are free software, mostly GPL-2.0. Their repositories and exact versions are listed in `userland/frontend/build.sh` and `userland/mupen64plus/build.sh`.

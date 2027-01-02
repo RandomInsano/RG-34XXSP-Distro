@@ -18,6 +18,8 @@ pub struct Setup {
     /// Where emulators look for files of the consoles themselves, and may keep their own. `RG_SYSTEM`, or the drive's
     /// `bios/`.
     pub system: PathBuf,
+    /// The program that looks after the games drive. `RG_GAMES_TOOL`.
+    pub games_tool: PathBuf,
     /// The program that keeps unpacked games within their limit. `RG_CACHE`.
     pub storage_tool: PathBuf,
     /// The program that fetches a web address, used like `wget`. `RG_WGET`.
@@ -88,6 +90,7 @@ impl Setup {
             drive,
             system,
             root: path("RG_ROOT", "/opt/frontend"),
+            games_tool: path("RG_GAMES_TOOL", "rg-games"),
             storage_tool: path("RG_CACHE", "rg-cache"),
             fetch_tool: path("RG_WGET", "wget"),
             wifi_tool: path("RG_WIFI", "rg-wifi"),

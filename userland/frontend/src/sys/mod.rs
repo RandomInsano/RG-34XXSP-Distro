@@ -16,6 +16,8 @@ pub mod emulator;
 #[cfg(target_os = "linux")]
 mod folder;
 #[cfg(target_os = "linux")]
+pub mod games;
+#[cfg(target_os = "linux")]
 pub mod levels;
 mod library;
 pub mod links;

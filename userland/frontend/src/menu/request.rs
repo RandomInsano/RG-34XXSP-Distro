@@ -8,6 +8,7 @@ use crate::about::Facts;
 use crate::bluetooth;
 use crate::consoles::{Console, Emulator};
 use crate::copies::Finding;
+use crate::drive::Format;
 use crate::library::unpacked::UnpackedGames;
 use crate::library::{GameId, Library, Source};
 use crate::power::Off;
@@ -54,6 +55,8 @@ pub enum Request {
     Bluetooth(bluetooth::Wish),
     /// Give the controllers these players from now on.
     SetSeats(Seats),
+    /// Set up the new games drive.
+    SetUpDrive(Format),
     /// Put the handheld away. Always the last, as what was asked for before it has to be done by then.
     Off(Off),
 }
@@ -135,6 +138,10 @@ pub enum Event {
     Checking(Check, u8),
     /// Where the games drive is now.
     Drive(DriveState),
+    /// How its files are stored. Comes before the news that it is here.
+    Format(Format),
+    /// The new games drive is being set up.
+    SettingUp(SettingUp),
     /// The battery's level in percent.
     Battery(Option<u8>),
     /// How strong the Wi-Fi network in use is, from 1 to 4. None without one.
@@ -227,6 +234,15 @@ pub enum Trouble {
     Frozen,
 }
 
+/// How far setting up a new games drive is. When it is done, the drive is here.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SettingUp {
+    /// So many percent are done.
+    Done(u8),
+    /// It did not work.
+    Failed,
+}
+
 /// Where the games drive is.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum DriveState {
@@ -237,4 +253,6 @@ pub enum DriveState {
     AtComputer,
     /// Not to be found.
     Missing,
+    /// There for the first time. The user has yet to say how to store files on it.
+    New,
 }

@@ -103,6 +103,43 @@ pub enum Body {
     Facts(Vec<(&'static str, Vec<Row>)>),
     /// Only a text.
     Text(String),
+    /// A text with ways to do what it says.
+    Ways(WaysView),
+    /// A few things to choose from, with much to say about each.
+    Cards(CardsView),
+    /// Something to wait for.
+    Waiting(WaitingView),
+}
+
+/// A text with ways to do what it says.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct WaysView {
+    /// What to do.
+    pub text: String,
+    /// Who it is for, and how to do it.
+    pub ways: Vec<(&'static str, &'static str)>,
+    /// What to do after that.
+    pub then: &'static str,
+}
+
+/// A few things to choose from, with much to say about each.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CardsView {
+    /// The things, and what there is to say.
+    pub cards: Vec<(Row, &'static str)>,
+    /// The one the buttons act on.
+    pub focus: usize,
+    /// Said below them.
+    pub note: &'static str,
+}
+
+/// Something to wait for.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct WaitingView {
+    /// What to do meanwhile.
+    pub text: &'static str,
+    /// The part that is done, in percent.
+    pub percent: u8,
 }
 
 /// A game's box art, or its name.

@@ -7,6 +7,34 @@ use std::path::{Path, PathBuf};
 
 use crate::library::GameId;
 
+/// How the files on the drive are stored, which the user chooses for a new one.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Format {
+    /// A computer uses the drive at the same time, over the network link on the cable.
+    Ext4,
+    /// Either the handheld has the drive or a computer, as a USB drive.
+    #[default]
+    Fat32,
+}
+
+impl Format {
+    /// What `rg-games` calls it.
+    #[must_use]
+    pub const fn id(self) -> &'static str {
+        match self {
+            Self::Ext4 => "ext4",
+            Self::Fat32 => "fat32",
+        }
+    }
+}
+
+/// How many percent of a new drive are set up, from a line that `rg-games setup` says.
+#[must_use]
+pub fn read_progress(line: &str) -> Option<u8> {
+    let percent = line.trim_end().strip_prefix("progress ")?.parse().ok()?;
+    (percent <= 100).then_some(percent)
+}
+
 /// The games drive.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Drive {
@@ -125,6 +153,15 @@ impl Drive {
 mod tests {
     use super::*;
     use crate::test_folder::test_folder;
+
+    #[test]
+    fn only_lines_about_the_progress_count() {
+        assert_eq!(read_progress("progress 0"), Some(0));
+        assert_eq!(read_progress("progress 100\n"), Some(100));
+        for other in ["progress 101", "progress", "progress -1", "rg-games: 7", ""] {
+            assert_eq!(read_progress(other), None);
+        }
+    }
 
     #[test]
     fn an_empty_folder_of_the_system_is_not_the_drive() {

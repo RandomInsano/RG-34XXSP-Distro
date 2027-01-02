@@ -1,5 +1,5 @@
 # Its number goes up when modules move: two kernels on one card must not share a folder in /lib/modules
-CONFIG_LOCALVERSION="-rg34xxsp-3"
+CONFIG_LOCALVERSION="-rg34xxsp-4"
 CONFIG_INITRAMFS_SOURCE=""
 CONFIG_EXTRA_FIRMWARE="panels/anbernic,rg34xx-sp-panel.panel panels/anbernic,rg34xx-sp-v2-panel.panel rtw88/rtw8821c_fw.bin rtl_bt/rtl8821cs_fw.bin rtl_bt/rtl8821cs_config.bin regulatory.db regulatory.db.p7s"
 CONFIG_EXTRA_FIRMWARE_DIR="external-firmware"
@@ -15,6 +15,9 @@ CONFIG_USB_CONFIGFS_ACM=y
 CONFIG_USB_CONFIGFS_MASS_STORAGE=y
 CONFIG_VFAT_FS=y
 CONFIG_EXFAT_FS=y
+# For a games drive with ext4: limits for folders, and names that are the same in capitals, as on FAT
+CONFIG_QFMT_V2=y
+CONFIG_UNICODE=y
 CONFIG_SUSPEND=y
 CONFIG_INPUT_EVDEV=y
 CONFIG_SERIAL_8250_DW=y

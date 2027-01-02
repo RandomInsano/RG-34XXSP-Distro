@@ -3,7 +3,8 @@
 The menus follow the mockups in the owner's design "Emulator Front End" on claude.ai, of which [`design/`](../design/README.md) has a copy. They were last compared with its
 version 1798403077-8327, of 2026-12-27, all 72 mockups. This page holds what still differs, and why. The copy
 in `design/` is newer, 1798484225-cc03 with 73 mockups, and was not compared yet.
-"Share games over USB" (`ShareUsb`) follows a newer one still, 1798868514-443a, which has yet to be exported to `design/`.
+"Share games over USB" (`ShareUsb`, `UsbFat`), the first start with a new card and "No games yet" (`NoGames`, `NoGamesFat`) follow a newer one
+still, 1798876858-b275, which has yet to be exported to `design/`.
 
 When the design or the menus change: compare them, bring the menus up to date or add the difference here, and change the
 version above, all in the commit that changes the menus.
@@ -42,7 +43,9 @@ The mockups are in `design/source/`, a file for each; ours are the numbers in `a
 
 | Mockup | Ours |
 |---|---|
-| Main, NoGames | 73, 91 |
+| FirstDrive, FirstDriveMaking, FirstDriveFailed | 230, 233, 234 |
+| FirstDriveFat | 232 |
+| Main, NoGames, NoGamesFat | 73, 235, 91 |
 | Console, Library, ConsoleFilter, Languages, Search | 85, 84, 13, 82, 08 |
 | Game, GameNoCover, ReadyGame, Continue, Unpacking, Discs | 14, 40, 16, 39, 15, 43 |
 | GameStopped, DamagedArchive | 107, 62 |

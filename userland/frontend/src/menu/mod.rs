@@ -10,6 +10,7 @@ mod clock;
 mod console;
 mod discs;
 mod emulators;
+mod first_drive;
 mod game;
 mod home;
 mod languages;
@@ -47,10 +48,13 @@ use crate::seats::Player;
 use crate::settings::Settings;
 use crate::text;
 use crate::zone::Zone;
+use first_drive::FirstDrive;
 use game::GamePage;
 use home::Home;
 use page::{Page, Step};
-use request::{Check, Contents, DriveState, Event, Order, Request, Trouble};
+use request::{
+    Check, Contents, DriveState, Event, JobId, Order, Request, SettingUp, Trouble, Unpacking,
+};
 use resume::Resume;
 use saves::go_on_or_ask;
 use unpacking::Want;
@@ -209,6 +213,8 @@ pub struct Menus {
     /// The way to the open screen from the one beside it.
     side: Side,
     power: Option<PowerMenu>,
+    /// Until the games drive of a new card is set up. It takes the place of every screen.
+    first_drive: Option<FirstDrive>,
     /// What the handheld was doing when it was switched off, until its games are found or a button is pressed.
     resume: Resume,
 }
@@ -226,6 +232,7 @@ impl Menus {
             screens: vec![Screen::Home(Home::default())],
             side: Side::default(),
             power: None,
+            first_drive: None,
             resume: Resume::default(),
         }
     }
@@ -265,10 +272,20 @@ impl Menus {
     /// What happens after a while when nobody presses a button.
     #[must_use]
     pub fn patience(&self) -> Patience {
+        if self.is_setting_up() {
+            return Patience::default();
+        }
         Patience {
             rest: self.world.preferences.rest_after.duration(),
             sleep: self.world.preferences.sleep_after.duration(),
         }
+    }
+
+    /// Whether the games drive of a new card is being set up.
+    #[must_use]
+    pub fn is_setting_up(&self) -> bool {
+        let first_drive = self.first_drive.as_ref();
+        first_drive.is_some_and(FirstDrive::is_making)
     }
 
     /// Who has something to play with.
@@ -318,6 +335,10 @@ impl Menus {
         if key == Key::Power || self.power.is_some() {
             return self.press_power(key);
         }
+        if let Some(first_drive) = &mut self.first_drive {
+            let pressed = first_drive.press(key);
+            return self.follow_first_drive(pressed);
+        }
         if self.world.drive != DriveState::Here {
             return;
         }
@@ -339,10 +360,24 @@ impl Menus {
         self.follow(step);
     }
 
+    fn follow_first_drive(&mut self, pressed: first_drive::Pressed) {
+        match pressed {
+            first_drive::Pressed::Nothing => {}
+            first_drive::Pressed::SetUp(format) => {
+                self.world.requests.push(Request::SetUpDrive(format));
+            }
+            first_drive::Pressed::ShutDown => self.put_away(Off::ShutDown, None),
+        }
+    }
+
     /// The power menu opens over every screen, also without the games drive.
     fn press_power(&mut self, key: Key) {
         let Some(power) = &mut self.power else {
-            self.power = Some(PowerMenu::default());
+            self.power = Some(if self.first_drive.is_some() {
+                PowerMenu::without_drive()
+            } else {
+                PowerMenu::default()
+            });
             return;
         };
         match power.press(key) {
@@ -433,15 +468,13 @@ impl Menus {
             Event::Storage(storage) => world.storage_seen(*storage),
             Event::Saves(saves) => world.saves = saves,
             Event::Progressed(job, bytes) => world.progressed(job, bytes),
-            Event::JobEnded(job, result) => {
-                if let Some(want) = world.job_ended(job, result) {
-                    self.unpacked(&want);
-                }
-            }
+            Event::JobEnded(job, result) => self.job_ended(job, result),
             Event::GameEnded(game, result) => self.game_ended(game, result),
             Event::Checking(check, percent) => world.checking = Some((check, percent)),
             Event::Checked(check, copy) => world.checked(check, copy),
-            Event::Drive(state) => world.drive = state,
+            Event::Drive(state) => self.drive_seen(state),
+            Event::Format(format) => world.format = format,
+            Event::SettingUp(news) => self.set_up_goes_on(news),
             Event::Battery(level) => world.battery = level,
             Event::Signal(bars) => world.signal = bars,
             Event::Light(level) => world.light = level,
@@ -449,6 +482,36 @@ impl Menus {
             Event::Wifi(news) => world.wifi.hear(news),
             Event::Bluetooth(news) => world.bluetooth.hear(news),
             Event::Seats(seats) => world.seats_seen(seats),
+        }
+    }
+
+    fn drive_seen(&mut self, state: DriveState) {
+        let is_first = self.first_drive.is_some();
+        match state {
+            DriveState::New if !is_first => {
+                self.first_drive = Some(FirstDrive::default());
+                self.power = None;
+            }
+            // While it is set up it is neither new nor here.
+            DriveState::New | DriveState::Missing if is_first => return,
+            DriveState::Here | DriveState::AtComputer if is_first => {
+                self.first_drive = None;
+                self.power = None;
+            }
+            DriveState::Here | DriveState::AtComputer | DriveState::New | DriveState::Missing => {}
+        }
+        self.world.drive = state;
+    }
+
+    const fn set_up_goes_on(&mut self, news: SettingUp) {
+        if let Some(first_drive) = &mut self.first_drive {
+            first_drive.hear(news);
+        }
+    }
+
+    fn job_ended(&mut self, job: JobId, result: Result<Unpacking, Trouble>) {
+        if let Some(want) = self.world.job_ended(job, result) {
+            self.unpacked(&want);
         }
     }
 
@@ -526,7 +589,9 @@ impl Menus {
     /// What the screen shows now.
     #[must_use]
     pub fn view(&self) -> View {
-        let away = away(self.world.drive);
+        let first_drive = self.first_drive.as_ref();
+        let away = first_drive.map(FirstDrive::page);
+        let away = away.or_else(|| away_page(self.world.drive));
         let screen = self.screens.last().filter(|_| away.is_none());
         let page = screen.map(|screen| screen.page(&self.world)).or(away);
         let page = page.unwrap_or_else(|| Home::default().page(&self.world));
@@ -550,7 +615,7 @@ impl Menus {
             battery: self.world.battery,
             signal: self.world.signal,
             is_linked: self.world.bluetooth.is_connected(),
-            depth: self.screens.len(),
+            depth: first_drive.map_or(self.screens.len(), FirstDrive::depth),
             side: self.side,
             power,
         }
@@ -630,9 +695,10 @@ impl Menus {
 }
 
 /// Said while the games are out of reach.
-fn away(drive: DriveState) -> Option<Page> {
+fn away_page(drive: DriveState) -> Option<Page> {
     let (title, text) = match drive {
-        DriveState::Here => return None,
+        // A new one has pages of its own.
+        DriveState::Here | DriveState::New => return None,
         DriveState::AtComputer => (
             "Your computer has the games",
             "You can add games to the roms folder there. Eject the drive on the computer, or unplug the cable, and \

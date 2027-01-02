@@ -14,6 +14,7 @@ use super::view::{Body, ListRow, Row, RowsView};
 use super::wifi::WifiPage;
 use super::world::World;
 use crate::date::{clock_text, date};
+use crate::drive::Format;
 use crate::key::Key;
 use crate::levels::{Dial, HIGHEST, Turn};
 use crate::settings::preferences::{Preferences, PreferredRevision, RESTS, Region, SLEEPS};
@@ -113,7 +114,7 @@ impl SettingsPage {
         };
         Page {
             title: "Settings".to_owned(),
-            aside: setting.and_then(|setting| aside(setting, &world.preferences)),
+            aside: setting.and_then(|setting| aside(setting, world)),
             body: Body::Rows(RowsView {
                 rows: SETTINGS.iter().map(row).collect(),
                 focus,
@@ -125,15 +126,17 @@ impl SettingsPage {
 }
 
 /// What to say about a setting, at the top of the screen.
-fn aside(setting: Setting, preferences: &Preferences) -> Option<String> {
+fn aside(setting: Setting, world: &World) -> Option<String> {
     let text = if setting == Setting::Light {
         "MENU + volume, any time"
     } else if setting != Setting::Share {
         return None;
-    } else if preferences.shares_over_usb {
-        "The games drive opens on a computer"
-    } else {
+    } else if !world.preferences.shares_over_usb {
         "The cable only charges"
+    } else if world.format == Format::Ext4 {
+        "Mac: Network. Windows: \\\\10.34.34.1\\Games"
+    } else {
+        "The games drive opens on a computer"
     };
     Some(text.to_owned())
 }
@@ -283,6 +286,7 @@ fn next<Choice: Copy + PartialEq>(choices: &[Choice], now: &Choice, turn: Turn) 
 mod tests {
     use super::super::request::Event;
     use super::super::try_out::TryOut;
+    use crate::drive::Format;
 
     #[test]
     fn brightness_ends_at_both_ends_unless_a_leads_around() {
@@ -311,6 +315,10 @@ mod tests {
         ]);
         menus.press("A");
         menus.shows(&["> Share games over USB | Off", "| The cable only charges"]);
+        menus.menus.handle(Event::Format(Format::Ext4));
+        menus.shows(&["| The cable only charges"]);
+        menus.press("A");
+        menus.shows(&["| Mac: Network. Windows: \\\\10.34.34.1\\Games"]);
     }
 
     #[test]
