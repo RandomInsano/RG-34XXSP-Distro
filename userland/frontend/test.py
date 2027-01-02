@@ -574,7 +574,7 @@ def wifi():
     run("Y settle A X settle B B settle")
     with open(TOP + "/wifi/asked") as file:
         asked = file.read().split("\n")
-    check("nothing is asked once nobody looks", asked[-2] == "leave" and not os.path.exists(TOP + "/wifi/off"), asked[-9:])
+    check("nothing is asked once nobody looks", asked[-2] == "done menus" and not os.path.exists(TOP + "/wifi/off"), asked[-9:])
 
 
 def bluetooth():

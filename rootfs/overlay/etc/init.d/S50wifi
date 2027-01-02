@@ -1,10 +1,10 @@
 #!/bin/sh
-# Join a network that was joined before, if there is one. The Wi-Fi chip can take a while to appear.
+# The Wi-Fi chip can take a while to appear. Whoever needed it until then gets it now.
 case "$1" in
 start)
 	rg-wifi wanted || exit 0
 	(for i in $(seq 1 40); do
-		[ -e /sys/class/net/wlan0 ] && exec rg-wifi start
+		[ -e /sys/class/net/wlan0 ] && exec rg-wifi wake
 		sleep 1
 	done) </dev/null >/dev/null 2>&1 &
 	;;

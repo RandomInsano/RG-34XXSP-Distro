@@ -17,6 +17,7 @@ use super::Message;
 use super::covers::{self, Search, Turn};
 use super::storage_tool::StorageTool;
 use super::unpack::unpack;
+use super::wifi::Network;
 use crate::about::read_facts;
 use crate::consoles::CONSOLES;
 use crate::drive::Drive;
@@ -70,12 +71,13 @@ pub(super) struct Errands {
 }
 
 impl Errands {
-    pub(super) fn start(setup: &Setup, messages: Sender<Message>) -> Self {
+    pub(super) fn start(setup: &Setup, messages: Sender<Message>, network: Network) -> Self {
         let (errands, received) = channel();
         let keeper = Keeper {
             setup: setup.clone(),
             preferences: None,
             covers: None,
+            network,
             lacking: Vec::new(),
             drive: setup.drive.clone(),
             tool: StorageTool(setup.storage_tool.clone()),
@@ -123,6 +125,8 @@ struct Keeper {
     preferences: Option<Preferences>,
     /// Looks for box art, but not during a game.
     covers: Option<Search>,
+    /// Box art comes from there.
+    network: Network,
     /// What is on the screen without its box art.
     lacking: Vec<GameId>,
     drive: Drive,
@@ -252,7 +256,8 @@ impl Keeper {
         self.covers = wanted.map(|preferences| {
             let wanted = (self.library.clone(), preferences);
             let seen = (self.lacking.clone(), self.turn_for_covers());
-            covers::start(&self.setup, wanted, self.messages.clone(), seen, ticket)
+            let ways = (self.messages.clone(), self.network.clone());
+            covers::start(&self.setup, wanted, ways, seen, ticket)
         });
     }
 

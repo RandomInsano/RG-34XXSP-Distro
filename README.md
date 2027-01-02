@@ -73,8 +73,8 @@ Plug USB-C into a computer. The drive `RG34GAMES` appears, with `roms/`, `saves/
 - **Unpacked games** go in `cache/`, which may use 1/8 of the card; the settings can change that. When it is full, the least useful ones are removed, and favourites outlast games played once. For PlayStation and Sega CD, discs are unpacked one at a time.
 - **Box art** comes from [libretro-thumbnails](https://github.com/libretro-thumbnails) on GitHub when Wi-Fi is on. That tells GitHub which games you have, and the connection's certificate is not checked (BusyBox cannot). To turn it off: Y, "Download box art over Wi-Fi".
 - **Bluetooth:** what is paired connects again when it is turned on. Tried on the handheld with a JBL Flip 6 speaker and an 8BitDo SN30 Pro controller; the rest was only tested between two emulated handhelds.
-- **Wi-Fi** takes WPA2 and WPA3 passwords, not business (802.1X) networks. Passwords are kept in plain text in `/etc/wifi`, readable by root only.
-- **Clock:** set over Wi-Fi from `pool.ntp.org`, or by hand in the settings.
+- **Wi-Fi** takes WPA2 and WPA3 passwords, not business (802.1X) networks. Passwords are kept in plain text in `/etc/wifi`, readable by root only. To save the battery, the radio only runs while something needs it: missing box art, the clock once a day, or the open settings. So the signal in the corner is mostly gone, also while you play.
+- **Clock:** set once a day over Wi-Fi from `pool.ntp.org`, or by hand in the settings.
 
 ### A shell on the handheld
 
@@ -93,6 +93,7 @@ Commands there:
 | Command | What it does |
 |---|---|
 | `rg-wifi scan`, `rg-wifi join "NAME"`, `rg-wifi forget ["NAME"]` | Wi-Fi without the menus |
+| `rg-wifi start`, `rg-wifi stop` | Keep Wi-Fi on until a restart, for example for SSH over it; or let it go |
 | `rg-bluetooth look`, `state`, `pair ADDRESS` | Bluetooth without the menus |
 | `rg-clock hand`, `rg-clock auto` | Who sets the clock |
 | `rg-cache share 4` | Give unpacked games 1/4 of the card (2, 4, 8 or 16) |

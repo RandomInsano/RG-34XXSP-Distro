@@ -1,22 +1,41 @@
 #!/bin/sh
 # Who sets the clock: the internet, or the user.
-#   rg-clock auto      from now on, the time comes over Wi-Fi: now if it is connected, and each time it connects
+#   rg-clock auto      from now on, the time comes over Wi-Fi: now if it has not come for a day, and each time it connects
 #   rg-clock hand      from now on, only the user sets the clock
 #   rg-clock connected call when there is a network: gets the time, unless the user sets the clock
 #   rg-clock keep      call after the clock was set: keeps the time while the handheld is off
 # Everything has the time of Greenwich. Only the menus know the user's time zone.
 BY_HAND=${RG_CLOCK_BY_HAND:-/etc/rg-clock-by-hand}
+SET=/etc/rg-clock-set	# as old as the last time that came over Wi-Fi
 SERVERS=pool.ntp.org
 
 keep() { [ ! -e /dev/rtc0 ] || hwclock -w -u -f /dev/rtc0; }
+# Also when that was in the future: then the clock has lost the time.
+is_due() {
+	now=$(date +%s) last=$(stat -c %Y $SET 2>/dev/null || echo 0)
+	[ "$last" -gt "$now" ] || [ $((now - last)) -gt 86400 ]
+}
+# Turns Wi-Fi on for this, but not for long: there may be no network here.
+get() {
+	rg-wifi need clock
+	# The cable to a computer is a route too, but leads nowhere. "ip route show default" shows both.
+	! ip route | grep -q '^default' || connected
+	sleep 90
+	rg-wifi done clock
+}
 connected() {
 	[ -e "$BY_HAND" ] && return
 	# Someone else may be getting the time right now. The lock goes with this program, whatever ends it.
-	(flock -n 9 && timeout 60 ntpd -n -q -p "$SERVERS" 9>&- && keep) 9> /run/rg-clock.lock </dev/null >/dev/null 2>&1 &
+	(flock -n 9 || exit
+	timeout 60 ntpd -n -q -p "$SERVERS" 9>&- && keep && : > $SET
+	rg-wifi done clock) 9> /run/rg-clock.lock </dev/null >/dev/null 2>&1 &
 }
 
 case "$1" in
-auto) rm -f "$BY_HAND"; [ -z "$(ip route show default)" ] || connected ;;
+auto)
+	[ ! -e "$BY_HAND" ] || rm -f "$BY_HAND" $SET
+	# The menus wait until nobody holds their pipe any more.
+	{ ! is_due || get; } </dev/null >/dev/null 2>&1 & ;;
 hand) : > "$BY_HAND" ;;
 connected) connected ;;
 keep) keep ;;

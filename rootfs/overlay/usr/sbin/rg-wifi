@@ -2,6 +2,11 @@
 # rg-wifi scan | join NAME | status | forget [NAME] | start | stop
 # Networks that were joined are kept in /etc/wifi (readable by root only), one file each, and joined again by themselves.
 #
+# The radio costs battery, so it is off unless someone needs it. After start and join it stays on until stop or a restart.
+#   need NAME     someone needs the network: joins one that is kept. It may take ten seconds, or never work
+#   done NAME     no longer; with the last one the radio goes off
+#   wake          call when the radio appears: starts if someone needs it already
+#
 # For the menus, with names as hexadecimal numbers:
 #   on | off      also counts after a restart
 #   hear          what is on the air, as wpa_cli tells it
@@ -9,10 +14,10 @@
 #   try NAME      the password is a line on standard input; empty: none, or the one that is kept
 #   keep | drop   the end of trying: it worked, or it did not and the others are joined again
 #   lose NAME     forgets it
-#   leave         stops if there is nothing to join
 CONF=/etc/wpa_supplicant.conf
 KEPT=/etc/wifi
 OFF=/etc/wifi-off
+NEEDS=/run/wifi-needs		# one file for each who needs the network
 TRYING=/run/wifi-trying
 IF=wlan0
 CLI="wpa_cli -p /run/wpa_supplicant -i $IF"
@@ -21,6 +26,8 @@ umask 077
 need_if() { [ -e /sys/class/net/$IF ] || { echo "no Wi-Fi device" >&2; exit 2; }; }
 is_running() { pidof wpa_supplicant >/dev/null; }
 to_hex() { hexdump -v -e '1/1 "%02x"'; }
+need() { mkdir -p $NEEDS && : > "$NEEDS/$1"; }
+is_needed() { [ -n "$(ls $NEEDS 2>/dev/null)" ]; }
 has_kept() { [ -n "$(ls $KEPT 2>/dev/null)" ]; }
 # Before there could be several, the only one was in $CONF itself.
 migrate() {
@@ -78,6 +85,8 @@ start() {
 	# Calls this script with "wlan0 CONNECTED" and "wlan0 DISCONNECTED"
 	$CLI -B -P /run/wifi-events.pid -a /usr/sbin/rg-wifi >/dev/null 2>&1 9>&-
 }
+wake() { [ ! -e /sys/class/net/$IF ] || [ -e $OFF ] || ! has_kept || ! is_needed || start; }
+rest() { is_needed || [ -d $TRYING ] || ! is_running || stop; }
 reload() { if is_running; then no_address; $CLI reconfigure >/dev/null; else start; fi; }
 status() {
 	need_if
@@ -156,13 +165,20 @@ esac
 # Only one at a time changes anything.
 case "$1" in
 state|status) ;;
+need|done) case "$2" in ''|*[!a-z]*) echo "usage: rg-wifi $1 NAME" >&2; exit 64 ;; esac ;;
+esac
+case "$1" in
+state|status) ;;
 *) exec 9>/run/wifi.lock; flock 9 ;;
 esac
 migrate
 
 case "$1" in
-start) start ;;
-stop) stop ;;
+need) need "$2"; wake ;;
+done) rm -f "$NEEDS/$2"; rest ;;
+wake) wake ;;
+start) need hand; start ;;
+stop) rm -rf $NEEDS; stop ;;
 wanted) [ ! -e $OFF ] && has_kept ;;	# whether to start with the system
 on) rm -f $OFF; start ;;
 off) rm -rf $TRYING; touch $OFF; stop ;;
@@ -177,7 +193,6 @@ try) IFS= read -r pw; try "$2" ;;
 keep) keep ;;
 drop) drop ;;
 lose) lose "$2" ;;
-leave) has_kept || [ -d $TRYING ] || stop ;;
 status) status ;;
 forget)
 	if [ -n "$2" ]; then lose "$(printf %s "$2" | to_hex)"; exit; fi
@@ -186,7 +201,8 @@ scan)
 	rm -f $OFF
 	start || exit 1
 	exec 9>&-
-	hear | awk -F'\t' '{ printf "%4s dBm  %-10s %s\n", $3, ($4 ~ /SAE|PSK/ ? "password" : "open/other"), $5 }' ;;
+	hear | awk -F'\t' '{ printf "%4s dBm  %-10s %s\n", $3, ($4 ~ /SAE|PSK/ ? "password" : "open/other"), $5 }'
+	exec 9>/run/wifi.lock; flock 9; rest ;;
 join)
 	[ -n "$2" ] || { echo "usage: rg-wifi join NAME" >&2; exit 64; }
 	trap 'stty echo 2>/dev/null' EXIT
@@ -196,7 +212,7 @@ join)
 	trap 'drop; stty echo 2>/dev/null; exit 130' INT
 	printf 'Connecting'
 	for i in $(seq 1 30); do
-		if is_joined; then keep; echo; status; exit 0; fi
+		if is_joined; then need hand; keep; echo; status; exit 0; fi
 		is_refused && break
 		printf .; sleep 1
 	done

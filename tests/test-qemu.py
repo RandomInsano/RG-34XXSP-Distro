@@ -53,6 +53,7 @@ try:
             ("SSH keys come from the boot partition", "mount -t vfat /dev/vda1 /mnt && printf '\\357\\273\\277ssh-ed25519 AAAA one\\r\\n\\r\\nssh-ed25519 BBBB two' > /mnt/authorized_keys && umount /mnt && rg-keys && printf 'ssh-ed25519 AAAA one\\nssh-ed25519 BBBB two' | cmp - /run/ssh/authorized_keys && [ $(stat -c %a%u /run/ssh)$(stat -c %a%u /run/ssh/authorized_keys) = 70006000 ] && ! mountpoint -q /run/rg-keys"),
             ("without that file nobody can log in", "mount -t vfat /dev/vda1 /mnt && rm /mnt/authorized_keys && umount /mnt && ! rg-keys && [ -d /run/ssh ] && [ ! -e /run/ssh/authorized_keys ] && [ ! -e /root/.ssh ]"),
             ("short Wi-Fi password refused", "! echo short | rg-wifi join x"),
+            ("Wi-Fi counts who needs it, also without a radio", "rg-wifi need a && rg-wifi need b && rg-wifi done a && [ \"$(ls /run/wifi-needs)\" = b ] && ! rg-wifi need ../x && ! rg-wifi need && rg-wifi done b && rg-wifi wake && [ -z \"$(ls /run/wifi-needs)\" ] && ! pidof wpa_supplicant"),
             ("no Wi-Fi region data error", "! dmesg | grep 'failed to load regulatory.db'"),
             # There is no radio here. userland/bluetooth is only in the image if it was built first
             ("Bluetooth does not run while nothing is paired", "! rg-bluetooth wanted && ! pidof bluetoothd && [ -d /run/rg-bluetooth ] && { [ ! -d /opt/bluetooth ] || rg-bluetooth state | grep -x 'radio idle'; }"),

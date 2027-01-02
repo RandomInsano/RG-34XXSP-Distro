@@ -206,12 +206,13 @@ fn menus(setup: &Setup) -> Menus {
 impl App {
     fn new(setup: Setup, (sender, messages): (Sender<Message>, Receiver<Message>)) -> Self {
         let menus = menus(&setup);
+        let wifi = WifiThread::start(&setup, sender.clone());
         Self {
             checks: copies::start(&setup, sender.clone()),
             checked: None,
             is_checking: false,
-            errands: Errands::start(&setup, sender.clone()),
-            wifi: WifiThread::start(&setup, sender.clone()),
+            errands: Errands::start(&setup, sender.clone(), wifi.network()),
+            wifi,
             bluetooth: BluetoothThread::start(&setup, sender.clone()),
             is_watched: false,
             seats: SharedSeats::default(),

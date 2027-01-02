@@ -108,13 +108,19 @@ checks, and that `menu/` stays away from the device.
     that at every visit, so that the game is in memory when it starts. Another page or a game that starts stops it.
   - One thread looks for missing box art, except while a game runs or is unpacked: at most the picture it is at still
     comes. That unpacking was slower on Wi-Fi was only seen, not measured. Games on the screen come first; the others follow
-    one a second, and after a refusal it rests for a minute. `wget` from the distribution fetches it, and does not
+    one a second, and after a refusal it rests for a minute, then two, up to 16. `wget` from the distribution fetches it, and does not
     check who answers. So each picture is decoded by a program of its own (`fit-cover`) that has no rights and little
     memory, and only the tile it returns is written.
   - One thread runs `rg-wifi`, which gives no news by itself. So it is asked every second while a network is joined,
     every two seconds while the settings or a screen above them are open, and else never. Looking for networks takes
     seconds and has a thread for that time. Until a network answers, only `/run` knows its password, so one that does not
     work is never kept.
+    It also counts who needs the network, and tells `rg-wifi need` and, 20 seconds after the last one, `rg-wifi done`, which
+    turns the radio off. The settings need it, a network that is being joined, and box art: only while there is a picture
+    to fetch, and when there is no network within 45 seconds, not again for ten minutes. `rg-clock` needs it once a day.
+    On the handheld, on 2027-01-02, with the menus standing still, the cable had to give about 70 mA less with the radio off
+    than connected, or 0.3 W (three rounds). The chip's own power saving gave about 25 mA, and removing the driver no more
+    than off. Joining again took 7 seconds.
   - One thread reads pictures, one waits for buttons, one looks every two seconds at the battery and the drive.
 - While a game runs, one thread enlarges and shows each picture and plays its sound. Meanwhile the emulator makes the next
   one in a thread of its own (`sys/emulator/runner`). Both are done before anything else happens, so saves and menus never

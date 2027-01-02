@@ -1,5 +1,5 @@
 //! Fetches missing box art over Wi-Fi, on a thread of its own, from github.com/libretro-thumbnails, or from a cache of
-//! it (`tools/art-cache.py`). What is on the screen comes at once, and the rest slowly after that. Nothing is fetched
+//! it (`tools/art-cache.py`). Wi-Fi is only on while there is something to fetch. What is on the screen comes at once, and the rest slowly after that. Nothing is fetched
 //! while a game is unpacked. The distribution's
 //! `wget` does the talking. It does not check who answers, so pictures are only decoded in another program, without
 //! root's rights.
@@ -15,6 +15,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use super::Message;
+use super::wifi::{Hold, Network};
 use crate::consoles::{CONSOLES, Console};
 use crate::covers::names::{CoverNames, escaped, other_name, parse_names};
 use crate::covers::tile::TILE_SIZE;
@@ -27,12 +28,18 @@ use crate::limits::{COVER_FILE_MAX_SIZE, COVER_LIST_MAX_SIZE};
 use crate::settings::preferences::Preferences;
 use crate::setup::{Fetching, Setup};
 
-/// Between two looks at whether there is a network.
+/// Between two looks at whether there is a network or a turn, if that is not expected soon.
 const LOOK_AGAIN: Duration = Duration::from_secs(20);
+/// Between two looks while a network is being joined, and how long to wait for that.
+const JOINING: Duration = Duration::from_secs(1);
+const JOINS_WITHIN: Duration = Duration::from_secs(45);
+/// How long to leave Wi-Fi off when there was no network.
+const AWAY: Duration = Duration::from_secs(600);
 /// Between two pictures that nobody waits for.
 const PAUSE: Duration = Duration::from_secs(1);
-/// After there was no answer, or a refusal, before asking for anything again.
+/// After there was no answer, or a refusal, before asking for anything again. Twice as long after each time in a row, up to this often.
 const REST: Duration = Duration::from_secs(60);
+const DOUBLINGS: u32 = 4;
 /// Of a picture that is another one's name: how often to follow.
 const HOPS: u32 = 2;
 /// The user and group without any rights.
@@ -79,7 +86,7 @@ impl Search {
 pub(super) fn start(
     setup: &Setup,
     (library, preferences): (Arc<Library>, Preferences),
-    messages: Sender<Message>,
+    (messages, network): (Sender<Message>, Network),
     (seen, turn): (Vec<GameId>, Turn),
     ticket: impl Send + 'static,
 ) -> Search {
@@ -89,6 +96,9 @@ pub(super) fn start(
         library,
         preferences,
         messages,
+        network,
+        hold: None,
+        refusals: 0,
         news,
         on_screen: seen,
         turn,
@@ -98,9 +108,7 @@ pub(super) fn start(
     thread::spawn(move || {
         #[cfg(target_os = "linux")]
         crate::sys::background::give_way();
-        if fetcher.wait_for_network() {
-            fetcher.look_for_all();
-        }
+        fetcher.look_for_all();
         drop(ticket);
     });
     Search { news: sender }
@@ -111,6 +119,11 @@ struct Fetcher {
     library: Arc<Library>,
     preferences: Preferences,
     messages: Sender<Message>,
+    network: Network,
+    /// Keeps Wi-Fi on.
+    hold: Option<Hold>,
+    /// In a row.
+    refusals: u32,
     news: Receiver<News>,
     /// The games on the screen that lack their box art.
     on_screen: Vec<GameId>,
@@ -129,6 +142,8 @@ enum Outcome {
     Answered,
     /// There was no answer, or a refusal.
     Refused,
+    /// Nobody wants it any more.
+    Stopped,
 }
 
 impl Fetcher {
@@ -149,6 +164,7 @@ impl Fetcher {
     fn wait_for_turn(&mut self) -> bool {
         let mut goes_on = self.hear(Duration::ZERO);
         while goes_on && self.turn == Turn::Waits {
+            self.hold = None;
             goes_on = self.hear(LOOK_AGAIN);
         }
         goes_on
@@ -163,14 +179,30 @@ impl Fetcher {
             || has_cache && routes.lines().nth(1).is_some()
     }
 
-    /// False if it is stopped before there is one.
-    fn wait_for_network(&mut self) -> bool {
-        while !self.has_network() {
-            if !self.hear(LOOK_AGAIN) {
+    /// Turns Wi-Fi on, and waits until there is a network and a turn. False if it is stopped before that.
+    fn go_online(&mut self) -> bool {
+        if self.setup.fetching == Fetching::Always {
+            return true;
+        }
+        let mut since = Instant::now();
+        while self.wait_for_turn() {
+            if since.elapsed() < JOINS_WITHIN {
+                self.hold.get_or_insert_with(|| self.network.hold());
+            } else {
+                self.hold = None;
+            }
+            if self.has_network() {
+                return true;
+            }
+            let pause = self.hold.as_ref().map_or(LOOK_AGAIN, |_| JOINING);
+            if !self.hear(pause) {
                 return false;
             }
+            if since.elapsed() > AWAY {
+                since = Instant::now();
+            }
         }
-        true
+        false
     }
 
     /// Everything, with those that are unpacked first, and otherwise by console.
@@ -218,12 +250,20 @@ impl Fetcher {
     }
 
     /// How long to leave the others alone. A stand-in for the network needs no rest.
-    fn wait_after(&self, outcome: Outcome) -> Duration {
+    fn wait_after(&mut self, outcome: Outcome) -> Duration {
+        let doubled = 1 << self.refusals.min(DOUBLINGS);
+        if outcome == Outcome::Refused {
+            self.hold = None;
+            self.refusals = self.refusals.saturating_add(1);
+        } else {
+            self.refusals = 0;
+        }
         match outcome {
             _ if self.setup.fetching == Fetching::Always => Duration::ZERO,
-            Outcome::NotAsked => Duration::ZERO,
+            // Nothing follows once it is stopped.
+            Outcome::NotAsked | Outcome::Stopped => Duration::ZERO,
             Outcome::Answered => PAUSE,
-            Outcome::Refused => REST,
+            Outcome::Refused => REST.saturating_mul(doubled),
         }
     }
 
@@ -231,16 +271,17 @@ impl Fetcher {
         self.setup.drive.covers().join(format!("{}.jpg", game.id))
     }
 
-    /// The names of a console's pictures, which are kept on the drive.
-    fn names(&self, console: &Console) -> io::Result<CoverNames> {
+    /// The names of a console's pictures, as kept on the drive. None if they are not.
+    fn kept_names(&self, console: &Console) -> io::Result<Option<CoverNames>> {
+        let list = self.setup.drive.covers().join(console.id).join(".names");
+        let kept = files::load(&list)?.unwrap_or_default();
+        let names = parse_names(&String::from_utf8_lossy(&kept));
+        Ok((!names.is_empty()).then_some(names))
+    }
+
+    /// The same from the network, to keep.
+    fn fetch_names(&self, console: &Console) -> io::Result<CoverNames> {
         let folder = self.setup.drive.covers().join(console.id);
-        let list = folder.join(".names");
-        if let Some(kept) = files::load(&list)? {
-            let names = parse_names(&String::from_utf8_lossy(&kept));
-            if !names.is_empty() {
-                return Ok(names);
-            }
-        }
         let address = self.address(&format!(
             "api.github.com/repos/libretro-thumbnails/{}/git/trees/master:Named_Boxarts",
             console.covers
@@ -250,34 +291,51 @@ impl Fetcher {
         if !names.is_empty() {
             let _held = self.setup.drive.hold()?;
             fs::create_dir_all(&folder)?;
-            files::write(&list, &answer)?;
+            files::write(&folder.join(".names"), &answer)?;
         }
         Ok(names)
     }
 
-    fn learn_names(&mut self, console: &'static Console) -> io::Result<()> {
+    /// False if it is stopped before that.
+    fn learn_names(&mut self, console: &'static Console) -> io::Result<bool> {
         if !self.names.contains_key(console.id) {
-            let names = self.names(console)?;
+            let names = match self.kept_names(console)? {
+                Some(names) => names,
+                None if self.go_online() => self.fetch_names(console)?,
+                None => return Ok(false),
+            };
             self.names.insert(console.id, names);
         }
-        Ok(())
+        Ok(true)
     }
 
     fn look_for(&mut self, game: &Game) -> Outcome {
         if !self.tried.insert(game.id.clone()) || self.cover(game).exists() {
             return Outcome::NotAsked;
         }
-        if let Err(error) = self.learn_names(game.console) {
-            let console = game.console.id;
-            eprintln!("rg-front: names of box art for {console}: {error}");
-            return Outcome::Refused;
+        match self.learn_names(game.console) {
+            Ok(true) => {}
+            Ok(false) => return Outcome::Stopped,
+            Err(error) => {
+                let console = game.console.id;
+                eprintln!("rg-front: names of box art for {console}: {error}");
+                return Outcome::Refused;
+            }
         }
         let version = game.versions.get(best_version(game, &self.preferences));
         let region = version.map_or("", |version| &version.traits.region);
         let names = self.names.get(game.console.id);
-        let Some(name) = names.and_then(|names| names.best(game, region)) else {
+        let name = names.and_then(|names| names.best(game, region));
+        let Some(name) = name.map(str::to_owned) else {
             return Outcome::NotAsked;
         };
+        if !self.go_online() {
+            return Outcome::Stopped;
+        }
+        self.fetch_cover(game, &name)
+    }
+
+    fn fetch_cover(&self, game: &Game, name: &str) -> Outcome {
         match self.tile(game.console, name) {
             Ok(tile) => self.deliver(game, tile),
             Err(error) => {
@@ -440,7 +498,13 @@ mod tests {
         let (setup, wanted) = three_games(&folder, &asked);
         let (ticket, done) = channel::<()>();
         let seen = (vec![GameId::new("nes/C")], Turn::Waits);
-        let search = start(&setup, wanted, channel().0, seen, ticket);
+        let search = start(
+            &setup,
+            wanted,
+            (channel().0, Network::pretend().0),
+            seen,
+            ticket,
+        );
         search.show(vec![GameId::new("nes/B")]);
         let waited = done.recv_timeout(Duration::from_millis(300));
         assert_eq!(waited, Err(RecvTimeoutError::Timeout));
@@ -457,7 +521,13 @@ mod tests {
         let (setup, wanted) = three_games(&folder, &asked);
         let (ticket, done) = channel::<()>();
         let seen = (vec![GameId::new("nes/C")], Turn::Goes);
-        let _search = start(&setup, wanted, channel().0, seen, ticket);
+        let _search = start(
+            &setup,
+            wanted,
+            (channel().0, Network::pretend().0),
+            seen,
+            ticket,
+        );
         assert!(done.recv().is_err());
         let asked = fs::read_to_string(asked).unwrap();
         let mut names = asked.lines().map(|line| {
@@ -467,6 +537,32 @@ mod tests {
         assert_eq!(names.next(), Some("master:Named_Boxarts"));
         let names: Vec<_> = names.map(|name| &name[..1]).collect();
         assert_eq!(names, ["C", "A", "B"]);
+    }
+
+    /// Whether a search soon wants Wi-Fi, if it is no stand-in and has the names already.
+    fn holds(folder: &Path, covers: &[&str]) -> bool {
+        let (mut setup, wanted) = three_games(folder, &folder.join("asked"));
+        setup.fetching = Fetching::WithNetwork;
+        let kept = setup.drive.covers().join("nes");
+        fs::create_dir_all(&kept).unwrap();
+        let names = r#"{"tree": [{"path": "A (USA).png"}, {"path": "B (USA).png"}]}"#;
+        fs::write(kept.join(".names"), names).unwrap();
+        for name in covers {
+            fs::write(kept.join(format!("{name}.jpg")), "").unwrap();
+        }
+        let (network, tasks) = Network::pretend();
+        let (ticket, done) = channel::<()>();
+        let seen = (Vec::new(), Turn::Goes);
+        let _search = start(&setup, wanted, (channel().0, network), seen, ticket);
+        let _ = done.recv_timeout(Duration::from_millis(300));
+        tasks.try_iter().next().is_some()
+    }
+
+    #[test]
+    fn wifi_is_only_wanted_for_what_is_missing() {
+        // There is no picture of the third game.
+        assert!(!holds(&test_folder("covers-all"), &["A", "B"]));
+        assert!(holds(&test_folder("covers-some"), &["A"]));
     }
 
     #[test]

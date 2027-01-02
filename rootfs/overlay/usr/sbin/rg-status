@@ -4,7 +4,7 @@ yes_no() { [ -e "$1" ] && echo ok || echo missing; }
 wifi() {
 	[ -e /sys/class/net/wlan0 ] || { echo missing; return; }
 	ip=$(ip -4 -o addr show wlan0 2>/dev/null | sed -n 's/.*inet \([0-9.]*\).*/\1/p')
-	echo "${ip:-ok, not connected}"
+	echo "${ip:-ok, off unless needed}"
 }
 clear
 while :; do
@@ -30,7 +30,7 @@ while :; do
 
   power key: shut down     lid: sleep
   shell: $([ -s /run/ssh/authorized_keys ] && echo "USB-C, ssh root@10.34.34.1" || echo none, no SSH key on the boot partition)
-  wifi: rg-wifi
+  wifi: rg-wifi start
 END
 	printf '\033[J'
 	sleep 2
