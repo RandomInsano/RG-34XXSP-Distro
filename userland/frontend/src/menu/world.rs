@@ -418,6 +418,14 @@ impl World {
         }
     }
 
+    /// Goes back to a game that nobody asked for just now, so it waits in the pause menu.
+    pub(crate) fn play_paused(&mut self, id: &GameId, disc: u8, save: &SaveState) {
+        if let Some(mut order) = self.order(id, disc, Some(save)) {
+            order.begins_paused = true;
+            self.start(order);
+        }
+    }
+
     fn start(&mut self, order: Order) {
         let id = &order.game;
         self.troubles.remove(id);
@@ -440,6 +448,7 @@ impl World {
             emulator: self.emulator_of(game)?,
             state: save.map(|save| save.path.clone()),
             movie: None,
+            begins_paused: false,
         })
     }
 

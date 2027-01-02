@@ -2,13 +2,16 @@
 
 use std::convert::Infallible;
 use std::io;
+use std::path::Path;
 use std::process::{Command, Stdio};
 use std::sync::mpsc::{RecvTimeoutError, Sender, channel};
 use std::sync::{Arc, Mutex};
-use std::thread;
+use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
 use super::company::{self, News};
+use super::early::{self, Notes};
+use super::splash::{self, Cue};
 use super::{App, Display, Ending, Light, Message, SharedSeats, lock, pictures};
 use crate::bluetooth::Address;
 use crate::draw::canvas::Canvas;
@@ -37,6 +40,12 @@ const REPEAT: Duration = Duration::from_millis(75);
 const SCREEN_TRIES: u32 = 50;
 const SCREEN_WAIT: Duration = Duration::from_millis(100);
 
+/// Is there while the system still starts what the menus need, such as the games drive (`/etc/init.d/rcS`).
+const STARTING: &str = "/run/rg-starting";
+/// The menus are better than nothing if that never ends.
+const LONGEST_START: Duration = Duration::from_secs(30);
+const START_GLANCE: Duration = Duration::from_millis(10);
+
 /// How long the last words stay.
 const FAREWELL: Duration = Duration::from_millis(2500);
 
@@ -51,27 +60,126 @@ enum Listener {
 type SharedListener = Arc<Mutex<Listener>>;
 type SharedAwake = Arc<Mutex<Awake>>;
 
-/// The screen, unless a game has it.
+/// The screen, unless a game or the film at the start has it.
 struct OwnScreen {
     screen: Option<Screen>,
+    splash: Option<Splash>,
+    /// The film still shows its last picture, until the menus put theirs over it.
+    offered: Option<Notes>,
     listener: SharedListener,
 }
 
-/// Takes the screen as soon as nobody else has it.
+/// The film at the start, which plays while the menus read the drive.
+struct Splash {
+    cues: Sender<Cue>,
+    thread: JoinHandle<io::Result<Notes>>,
+}
+
+/// Tells the menus that the film is over, also when its thread fails.
+struct SplashEnding(Sender<Message>);
+
+impl Drop for SplashEnding {
+    fn drop(&mut self) {
+        // The menus end with this program, and so does that thread.
+        let _ = self.0.send(Message::SplashEnded);
+    }
+}
+
+/// Takes the screen, also from a film.
 pub(crate) fn open_screen() -> io::Result<Screen> {
+    let film = Notes::current();
+    film.as_ref().map_or(Ok(()), Notes::end)?;
+    let screen = take_screen(&Canvas::default())?;
+    film.map_or(Ok(()), |film| film.take())?;
+    Ok(screen)
+}
+
+/// Takes the screen as soon as nobody else has it.
+pub(super) fn take_screen(canvas: &Canvas) -> io::Result<Screen> {
+    patiently(|| Screen::open_with(canvas.pixels()))
+}
+
+/// Tries this until nobody else has the screen.
+pub(crate) fn patiently<T>(mut attempt: impl FnMut() -> io::Result<T>) -> io::Result<T> {
     let mut tries = 0_u32;
     loop {
-        match Screen::open() {
+        match attempt() {
             Err(error) if tries >= SCREEN_TRIES => return Err(error),
             Err(_) => thread::sleep(SCREEN_WAIT),
-            Ok(screen) => return Ok(screen),
+            Ok(done) => return Ok(done),
         }
         tries = tries.saturating_add(1);
     }
 }
 
+/// Plays the film on a thread of this program, for a card whose boot loader does not know [`crate::start`].
+fn start_film(film: Vec<u8>, screen: Screen) -> io::Result<Notes> {
+    let (notes, lock) = Notes::begin(Path::new(early::FOLDER))?;
+    let own = notes.clone();
+    thread::spawn(move || {
+        if let Err(error) = early::perform(&film, (&own, lock), screen) {
+            eprintln!("rg-front: the film at the start: {error}");
+        }
+    });
+    Ok(notes)
+}
+
 impl OwnScreen {
+    /// Takes the screen, or leaves it to a film that was not over yet.
+    fn begin(&mut self, setup: &Setup, messages: Sender<Message>) -> io::Result<()> {
+        if let Some(notes) = Notes::current() {
+            self.await_film(notes, messages);
+            return Ok(());
+        }
+        let screen = open_screen()?;
+        if let Some(film) = splash::find(&setup.splash(), Path::new(splash::MARK)) {
+            self.await_film(start_film(film, screen)?, messages);
+        } else {
+            self.screen = Some(screen);
+        }
+        Ok(())
+    }
+
+    fn await_film(&mut self, notes: Notes, messages: Sender<Message>) {
+        let (cues, heard) = channel();
+        let thread = thread::spawn(move || {
+            let _ending = SplashEnding(messages);
+            notes.wait_for_end(&heard)?;
+            Ok(notes)
+        });
+        self.splash = Some(Splash { cues, thread });
+    }
+
+    fn tell_splash(&self, cue: Cue) {
+        if let Some(splash) = &self.splash {
+            // An error means that it is ending right now.
+            let _ = splash.cues.send(cue);
+        }
+    }
+
+    /// Ends the film if it still runs, and takes the screen back.
+    fn end_splash(&mut self) -> io::Result<()> {
+        self.tell_splash(Cue::Stop);
+        if let Some(splash) = self.splash.take() {
+            // The film must not take the menus with it.
+            match splash.thread.join() {
+                Ok(Ok(notes)) => self.offered = Some(notes),
+                Ok(Err(_)) | Err(_) => self.screen = Some(open_screen()?),
+            }
+        }
+        Ok(())
+    }
+
+    /// Tells the film's program that it is not needed any more.
+    fn accept(&mut self) -> io::Result<()> {
+        self.offered.take().map_or(Ok(()), |notes| notes.take())
+    }
+
     fn put_up(&mut self, canvas: &Canvas) -> io::Result<()> {
+        if self.offered.is_some() {
+            self.screen = Some(take_screen(canvas)?);
+            return self.accept();
+        }
         let Some(screen) = &mut self.screen else {
             return Ok(());
         };
@@ -83,6 +191,9 @@ impl OwnScreen {
 impl Display for OwnScreen {
     fn let_go(&mut self) {
         *lock(&self.listener) = Listener::Nobody;
+        // A film goes on until the game has a picture, and the game ends it.
+        self.splash = None;
+        self.offered = None;
         self.screen = None;
     }
 
@@ -105,6 +216,7 @@ impl Display for OwnScreen {
     }
 
     fn show(&mut self, canvas: &Canvas) -> io::Result<()> {
+        self.end_splash()?;
         self.put_up(canvas)
     }
 
@@ -196,17 +308,22 @@ impl Held {
 
 pub(super) fn run(setup: Setup) -> io::Result<()> {
     let mut screen = OwnScreen {
-        screen: Some(open_screen()?),
+        screen: None,
+        splash: None,
+        offered: None,
         listener: Arc::new(Mutex::new(Listener::Menus)),
     };
+    speed::keep_up_with(Busy::Menus);
+    let (sender, messages) = channel();
+    screen.begin(&setup, sender.clone())?;
+    wait_for_system();
     set_light(Light::Full);
-    let mut app = App::new(setup);
+    let mut app = App::new(setup, (sender, messages));
     let art_drive = app.setup.drive.clone();
     let light = Event::Light(backlight::step().ok());
     let _ = app.sender.send(Message::Event(light));
     start_threads(&app, &screen.listener);
     let wanted = pictures::start(art_drive, app.sender.clone());
-    speed::keep_up_with(Busy::Menus);
     let start = Instant::now();
     let mut held = Held::default();
     loop {
@@ -214,6 +331,18 @@ pub(super) fn run(setup: Setup) -> io::Result<()> {
         app.look_after_itself(&mut screen)?;
         app.show(&mut screen, &wanted)?;
         app.wait(&mut screen, start, &mut held)?;
+    }
+}
+
+/// The film can play before the rest of the system is there, but the menus cannot do without it.
+fn wait_for_system() {
+    let start = Instant::now();
+    while Path::new(STARTING).exists() {
+        if start.elapsed() > LONGEST_START {
+            eprintln!("rg-front: the system is still starting");
+            return;
+        }
+        thread::sleep(START_GLANCE);
     }
 }
 
@@ -326,6 +455,12 @@ impl App {
         held: &mut Held,
     ) -> io::Result<()> {
         match message {
+            // The first button only skips the film. The volume is changed elsewhere.
+            Message::Button(key, Action::Pressed) if screen.splash.is_some() => {
+                if key.turn().is_none() {
+                    screen.tell_splash(Cue::Stop);
+                }
+            }
             // A button that wakes the screen does nothing else, also when it is held.
             Message::Button(key, Action::Pressed) if self.idle.is_resting() => {
                 self.press(key, screen)?;
@@ -338,11 +473,28 @@ impl App {
             }
             Message::Picture(art, picture) => self.put_picture(art, picture),
             Message::Cover(art, picture) => self.deliver_cover(&art, picture),
-            Message::Event(event) => self.event(event, screen)?,
+            Message::Event(event) => {
+                if has_something_to_show(&event) {
+                    screen.tell_splash(Cue::Ready);
+                }
+                self.event(event, screen)?;
+            }
             Message::Level(level) => self.note_level(level),
+            Message::SplashEnded => {
+                screen.end_splash()?;
+                self.come_back();
+            }
         }
         Ok(())
     }
+}
+
+/// Whether the menus have games now, or know that the drive is not here.
+const fn has_something_to_show(event: &Event) -> bool {
+    matches!(
+        event,
+        Event::Library(_) | Event::Drive(DriveState::AtComputer | DriveState::Missing)
+    )
 }
 
 /// A controller, or none for the handheld's own buttons.

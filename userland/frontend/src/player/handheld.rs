@@ -12,7 +12,8 @@ use super::game::Game;
 use super::link::{Answer, Signal};
 use super::session::{Left, Session};
 use super::{Error, Message};
-use crate::app::{open_screen, sleep};
+use crate::app::early::Notes;
+use crate::app::{open_screen, patiently, sleep};
 use crate::draw::level::PLACE;
 use crate::draw::pixel::Pixel;
 use crate::idle::Due;
@@ -37,7 +38,10 @@ pub(super) fn run(
     (sender, messages): (Sender<Message>, &Receiver<Message>),
 ) -> Result<Left, Error> {
     // Before the emulator, which may have things to say: until now, text shows on the screen.
-    let screen = open_screen()?;
+    let film = Notes::current();
+    let screen = film
+        .as_ref()
+        .map_or_else(open_screen, |_| Screen::open_behind())?;
     let card = Some(screen.descriptor());
     let game = Game::start(setup, session, (sender.clone(), card))?;
     let link = UnixStream::from(io::stdin().as_fd().try_clone_to_owned()?);
@@ -50,6 +54,7 @@ pub(super) fn run(
     let pace = Pace::new(open_sound(), &game, &screen);
     let mut player = Player {
         screen,
+        film,
         pace,
         game,
         link,
@@ -75,6 +80,8 @@ fn open_sound() -> Option<Sound> {
 struct Player {
     game: Game,
     screen: Screen,
+    /// The film at the start, which has the screen until the game's first picture.
+    film: Option<Notes>,
     pace: Pace,
     /// To the menus.
     link: UnixStream,
@@ -166,10 +173,35 @@ impl Player {
         self.screen.show(self.game.paint().pixels())
     }
 
+    /// Shows the game while it moves.
+    fn show_game(&mut self) -> io::Result<()> {
+        if self.game.paints_itself() {
+            self.game.show(&mut self.screen)
+        } else {
+            self.show()
+        }
+    }
+
+    /// Ends the film, if there still is one. Its last picture is there until the game's is.
+    fn end_film(&mut self) -> io::Result<()> {
+        let Some(film) = self.film.take() else {
+            return Ok(());
+        };
+        film.end()?;
+        patiently(|| self.screen.take_over())?;
+        if self.game.moves() {
+            self.show_game()?;
+        } else {
+            self.show()?;
+        }
+        self.screen.wait()?;
+        film.take()
+    }
+
     /// Without it the game goes on all the same.
     fn show_above(&mut self) {
         let level = self.game.level_above();
-        if level == self.above.shown || self.above.is_broken {
+        if level == self.above.shown || self.above.is_broken || self.film.is_some() {
             return;
         }
         self.above.shown = level;
@@ -202,16 +234,16 @@ impl Player {
 
     fn go_on(&mut self) -> io::Result<()> {
         if !self.game.moves() {
+            self.end_film()?;
             return self.show_still();
         }
         // The next picture is made on another core while the last one is painted and its sound is played.
         self.game.begin_step();
-        // When the screen is still busy with the last picture, this one is left out: waiting would hold up the sound.
-        if self.screen.is_ready()? {
-            if self.game.paints_itself() {
-                self.game.show(&mut self.screen)?;
-            } else {
-                self.show()?;
+        if self.game.can_be_seen() {
+            self.end_film()?;
+            // When the screen is still busy with the last picture, this one is left out: waiting would hold up the sound.
+            if self.screen.is_ready()? {
+                self.show_game()?;
             }
         }
         self.pace.keep();

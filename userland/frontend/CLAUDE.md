@@ -3,7 +3,7 @@
 The game menus for the RG34XX SP: pick a console, pick a game, play it in a libretro emulator. A standalone Rust
 project inside the distribution's repository, licensed MIT OR Apache-2.0. The emulators keep their own licences.
 
-**Never tried:** Bluetooth across sleep or with devices that go out of reach, games with more than one player, the volume and brightness
+**Never tried:** a button that skips the film at the start, a game that takes over from that film, Bluetooth across sleep or with devices that go out of reach, games with more than one player, the volume and brightness
 shown over a game, the clock over Wi-Fi and what `rg-about` says on a handheld, real games in the libretro
 emulators, the sticks, joining a Wi-Fi network from the menus, box art over the handheld's own Wi-Fi, and falling asleep
 by itself on the battery. Remove an item when it is done, and never report a check as passed when it did not run.

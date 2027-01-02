@@ -1,0 +1,108 @@
+From: RG34XX-SP Linux
+Subject: [PATCH] sunxi: remember which LCD an Anbernic RG34XX-SP has
+
+The first LCD answers when it is asked for its ID, the second one does not. So a
+handheld with the second one waited 0.3 s for an answer at every start. Keep in
+the RTC that it was the second one, as patch 0004 does for the type of memory,
+and ask only once from then on. In the RTC and not on the card, because a card
+can move to another handheld.
+
+Also note when the memory setup and the question to the LCD begin and end, and
+give that to Linux in $boot_ms: nothing else tells where the time goes before
+Linux starts.
+---
+--- a/board/sunxi/board.c
++++ b/board/sunxi/board.c
+@@ -54,6 +54,13 @@
+ 
+ #include "rg34xx_sp_panel.h"
+ 
++/*
++ * When the parts of the start happened, in ms since the processor's counter began: SPL leaves the start and the end of
++ * the memory setup in general purpose register 0 of the RTC, and Linux gets all of them in $boot_ms.
++ */
++#define BOOT_MS_REG	(SUNXI_RTC_BASE + 0x100)
++#define now_ms()	((u32)(get_ticks() / (CONFIG_COUNTER_FREQUENCY / 1000)))
++
+ DECLARE_GLOBAL_DATA_PTR;
+ 
+ void i2c_init_board(void)
+@@ -657,7 +664,9 @@
+ #endif
+ #endif	/* CONFIG_AXPxxx_POWER */
+ 	printf("DRAM:");
++	writel(now_ms() << 16, BOOT_MS_REG);
+ 	gd->ram_size = sunxi_dram_init();
++	setbits_le32(BOOT_MS_REG, now_ms() & 0xffff);
+ 	printf(" %d MiB\n", (int)(gd->ram_size >> 20));
+ 	if (!gd->ram_size)
+ 		hang();
+@@ -862,8 +871,15 @@
+ 		env_set("fdtfile", str);
+ 	}
+ 
+-	if (IS_ENABLED(CONFIG_RG34XX_SP_DETECT_PANEL))
++	if (IS_ENABLED(CONFIG_RG34XX_SP_DETECT_PANEL)) {
++		const u32 memory = readl(BOOT_MS_REG), before = now_ms();
++		char str[48];
++
+ 		rg34xx_sp_detect_panel();
++		snprintf(str, sizeof(str), "memory:%u-%u,lcd:%u-%u",
++			 memory >> 16, memory & 0xffff, before, now_ms());
++		env_set("boot_ms", str);
++	}
+ 
+ 	setup_environment(gd->fdt_blob);
+ 
+--- a/board/sunxi/rg34xx_sp_panel.c
++++ b/board/sunxi/rg34xx_sp_panel.c
+@@ -7,6 +7,8 @@
+ #include <env.h>
+ #include <vsprintf.h>
+ #include <asm/gpio.h>
++#include <asm/io.h>
++#include <asm/arch/cpu.h>
+ #include <linux/delay.h>
+ #include <linux/kernel.h>
+ #include <sunxi_gpio.h>
+@@ -19,6 +21,13 @@
+ #define LCD_RESET	SUNXI_GPI(14)	/* active low */
+ #define LCD_POWER	SUNXI_GPI(15)
+ 
++/*
++ * General purpose register 1 of the RTC, which stays powered from the battery. It holds this while the LCD last asked
++ * was the second one. The first one answers at the first try, so only the second one had to be waited for, each time.
++ */
++#define LCD_REG		(SUNXI_RTC_BASE + 0x104)
++#define LCD_SECOND	0x4c434432	/* "LCD2" */
++
+ #define GET_DISPLAY_ID	0x04
+ #define NV3052C_ID	0x3052		/* it reports 30 52 01 after a reset */
+ 
+@@ -83,7 +92,10 @@
+ 	bool nv3052c = false;
+ 	char str[9];
+ 	u32 id = 0;
+-	int i, n;
++	int i, n, tries;
++
++	/* Still ask once: a repair can change the LCD */
++	tries = readl(LCD_REG) == LCD_SECOND ? 1 : ARRAY_SIZE(wait_ms);
+ 
+ 	for (n = 0; n < ARRAY_SIZE(lcd_pins); n++)
+ 		if (gpio_request(lcd_pins[n].pin, lcd_pins[n].name))
+@@ -97,12 +109,13 @@
+ 		mdelay(10);
+ 		gpio_direction_output(LCD_RESET, 1);
+ 
+-		for (i = 0; i < ARRAY_SIZE(wait_ms) && !nv3052c; i++) {
++		for (i = 0; i < tries && !nv3052c; i++) {
+ 			mdelay(wait_ms[i]);
+ 			id = lcd_read_id();
+ 			nv3052c = lcd_is_nv3052c(id);
+ 		}
+ 		snprintf(str, sizeof(str), "%08x", id);
++		writel(nv3052c ? 0 : LCD_SECOND, LCD_REG);
+ 
+ 		/* Off again, as Linux expects to find it */
+ 		gpio_direction_output(LCD_RESET, 0);

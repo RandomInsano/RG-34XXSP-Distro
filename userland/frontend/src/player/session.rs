@@ -25,6 +25,8 @@ pub struct Session {
     pub title: String,
     /// The save state to go on from.
     pub state: Option<PathBuf>,
+    /// It waits in the pause menu until the user goes on.
+    pub begins_paused: bool,
     /// The number of the disc, from 1.
     pub disc: u8,
     /// How many discs the game has.
@@ -60,7 +62,7 @@ fn path(arguments: &mut impl Iterator<Item = OsString>) -> Option<Option<PathBuf
 impl Session {
     /// The arguments for the program.
     #[must_use]
-    pub fn to_arguments(&self) -> [OsString; 14] {
+    pub fn to_arguments(&self) -> [OsString; 15] {
         let state = self.state.clone().unwrap_or_default();
         let players = self.players.iter();
         let players: Vec<_> = players.map(|player| player.number().to_string()).collect();
@@ -71,6 +73,7 @@ impl Session {
             self.version.clone().into(),
             self.title.clone().into(),
             state.into(),
+            u8::from(self.begins_paused).to_string().into(),
             self.disc.to_string().into(),
             self.discs.to_string().into(),
             self.shape.to_string().into(),
@@ -99,6 +102,7 @@ impl Session {
             version,
             title,
             state,
+            begins_paused: number::<u8>(next)? != 0,
             disc: number(next)?,
             discs: number(next)?,
             shape: number(next)?,
@@ -164,7 +168,7 @@ impl Left {
     #[must_use]
     pub fn code(self) -> u8 {
         match self {
-            Self::ToMenus | Self::ToSwitchOff(Off::Sleep, _) => 0,
+            Self::ToMenus => 0,
             Self::ToSwitchOff(Off::Hibernate, Saved::Yes) => 6,
             Self::ToSwitchOff(Off::Hibernate, Saved::No) => 7,
             Self::ToSwitchOff(Off::ShutDown, Saved::Yes) => 8,
@@ -241,6 +245,7 @@ mod tests {
             version: "A Game (U) [!]".to_owned(),
             title: "Pokémon".to_owned(),
             state: None,
+            begins_paused: false,
             disc: 2,
             discs: 3,
             shape: 1111,
@@ -256,6 +261,7 @@ mod tests {
         assert_eq!(there(&session).as_ref(), Some(&session));
         session.state = Some("/a state".into());
         session.movie = Some("/a movie".into());
+        session.begins_paused = true;
         assert_eq!(there(&session).as_ref(), Some(&session));
         assert_eq!(Session::from_arguments(vec!["gambatte".into()]), None);
     }

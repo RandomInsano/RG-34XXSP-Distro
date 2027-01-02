@@ -3,6 +3,7 @@
 
 use std::io;
 use std::process;
+use std::sync::mpsc::channel;
 use std::thread;
 use std::time::Duration;
 
@@ -86,7 +87,7 @@ pub(super) fn run(setup: Setup) -> io::Result<()> {
 
 /// What is known at the start on the handheld too.
 fn begin(setup: Setup) -> io::Result<App> {
-    let mut app = App::new(setup);
+    let mut app = App::new(setup, channel());
     for event in [
         Event::Battery(app.setup.battery),
         Event::Signal(app.setup.signal),
@@ -134,7 +135,10 @@ impl App {
                     }
                     Message::Cover(art, picture) => self.deliver_cover(&art, picture),
                     #[cfg(target_os = "linux")]
-                    Message::Button(..) | Message::Picture(..) | Message::Level(..) => {}
+                    Message::Button(..)
+                    | Message::Picture(..)
+                    | Message::Level(..)
+                    | Message::SplashEnded => {}
                 }
             }
             if is_done && self.are_all_done() {

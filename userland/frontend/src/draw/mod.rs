@@ -10,6 +10,7 @@ pub mod canvas;
 pub mod colour;
 pub mod consoles;
 pub mod enlarge;
+pub mod film;
 pub mod level;
 mod marks;
 pub mod motion;

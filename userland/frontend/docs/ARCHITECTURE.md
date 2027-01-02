@@ -53,6 +53,34 @@ checks, and that `menu/` stays away from the device.
   most for one refresh. Measured above Zelda: the game shows 20 pictures a second with and without it, even when the
   notice changes at every refresh. The bar for the volume and brightness uses it above Nintendo 64
   games (`player/handheld`).
+- A film may play at the start (`app/splash`, `draw/film`), when there is a `splash.ivf` in the menus' folder. It has the
+  screen and a thread to itself until it ends, and the main loop goes on without a screen meanwhile: reading a large
+  library cannot make the film stutter. Its last picture stays until the first games are there, between 1.5 and 5 seconds.
+  A button ends it. `/run/rg-splash-shown` keeps it from playing again when the menus are started anew.
+  - A game that comes back after hibernating loads behind the film. Its program opens the screen's device without owning
+    the screen, which is enough to set up the graphics chip. Then it ends the film itself, takes the screen without
+    setting it up anew, and flips to its picture: nothing is black between them (`Player::end_film`,
+    `Screen::take_over`).
+  - Such a game starts in its pause menu, so that the user says when it goes on. Not one step runs before that. Behind
+    the menu is the picture that was saved with its place, for which hibernating saves one as large as the screen shows
+    it (`SaveSize`). It stays until the game has made one of its own (`Unseen`), or for 5 seconds.
+  - Right after a save state is loaded, a Nintendo 64 game shows two pictures from before it was saved, which are
+    not in the state: they were blue in Conker and black in Zelda. Our patch in GLideN64 holds back what was not drawn
+    since (`isLeftover` in `VI.cpp`), for up to 60 refreshes, or 15 if the game draws nothing with the chip at all.
+  - It is VP8, decoded by `vp8-decoder`: Rust without dependencies or a build script. Measured with one film of 4 seconds,
+    at the same likeness to the original: 1.3 MB as JPEG pictures, which needs no decoder, and 0.17 MB as VP8. AV1 took
+    0.07 MB, but its decoder has eight times as much source and needs a C compiler. On the handheld a
+    picture takes 8.6 ms, the slowest 10.9, of the 33 there are (`examples/benchmark`).
+  - It starts before the rest of the system: `rg-screen` runs the menus while `/etc/init.d/rcS services` still starts
+    drivers and the games drive, and `/run/rg-starting` is there until that is done. The menus wait for it behind the
+    film. So the film starts 1.2 seconds after the kernel, where it was 2.8; the LCD is on after 0.7. Reading the
+    menus' program ahead made it 0.2 seconds later, as the card was busy. Without a film, `rg-screen` waits itself.
+  - Sooner still, 0.8 seconds after the kernel, with `start` (the program `rg-start`): the boot loader loads it and the
+    film next to the kernel (`tools/early-film.sh`), so nothing has to come from the card. It is the first process, plays
+    the film in a second one, and meanwhile mounts the card's system and becomes its `init`: the rest of the start takes
+    as long as without it. The film's process holds a lock while it has the screen, and the menus leave it files that say
+    they are ready or a button was pressed (`app/early`). A film that the menus play themselves works the same way, on a
+    thread. It keeps its last picture up until theirs is there.
 - An emulator calls back without saying which one it is, so what it makes goes through one global value. One program
   holds one emulator, and never unloads it.
 - Card access, network and other programs run on threads other than the one that draws. The main loop sleeps on one

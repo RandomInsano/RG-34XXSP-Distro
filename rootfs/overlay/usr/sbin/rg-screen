@@ -1,6 +1,10 @@
 #!/bin/sh
 # What the built-in screen shows: the game menus when they are installed (userland/frontend) and there is
 # a games drive, else the status page. init starts this again whenever it ends.
+# Only the film at the start can do without what /etc/init.d/rcS still starts; the menus wait for that behind it. Not while
+# the games drive is being made, which rg-games tells about on the screen: its count of tries is there until that is done.
+{ [ -e /opt/frontend/splash.ivf ] || [ -d /run/rg-early-film ]; } && [ -d /games ] && [ ! -e /etc/rg-games-tried ] ||
+	while [ -e /run/rg-starting ]; do sleep 0.1; done
 if [ -x /opt/frontend/frontend ] && [ -d /games ]; then
 	t=$(cut -d. -f1 /proc/uptime)
 	/opt/frontend/frontend 2>/run/log/frontend.log && exit

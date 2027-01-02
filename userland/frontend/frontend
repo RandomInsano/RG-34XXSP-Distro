@@ -7,13 +7,13 @@ export RG_ROOT=${RG_ROOT:-$D} ALSA_CONFIG_PATH=$D/data/alsa.conf
 L=$D/lib
 case $1 in play-on-chip)
 	# The graphics chip needs Mesa, which is in the folder of the standalone Mupen64Plus: see userland/mupen64plus
-	N=/opt/n64 M=${RG_CHIP_LIBRARIES:-/opt/n64/lib}
+	M=${RG_CHIP_LIBRARIES:-/opt/n64/lib}
 	[ -e "$M/libgbm.so.1" ] || exit 3	# "the emulator is not there", as in src/player/session.rs
 	shift; set -- play "$@"
 	L=$L:$M	# the C library from the menus' own folder, as all its parts have to be from one version
 	export GBM_BACKENDS_PATH=$M/gbm __EGL_VENDOR_LIBRARY_DIRS=$M/egl LD_LIBRARY_PATH=$L
-	# What the emulator keeps for itself, such as which shaders each game needs. N64_SHADERS has those known already.
-	export RG_SYSTEM=${RG_SYSTEM:-/root/.n64} N64_SHADERS=$N/data/shaders
+	# What the emulator keeps for itself, such as which shaders each game needs.
+	export RG_SYSTEM=${RG_SYSTEM:-/root/.n64}
 	# Mesa crashes when several threads build shaders and its cache has only some of them, as after another game. Without
 	# the cache, every start builds all of a game's known shaders.
 	export MESA_SHADER_CACHE_DISABLE=true

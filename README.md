@@ -61,7 +61,7 @@ Plug USB-C into a computer. The drive `RG34GAMES` appears, with `roms/`, `saves/
 ## Use
 
 - **Menu** during a game: save state, load state, quit. Hold it for three seconds to close a game that froze.
-- **Power** opens a menu to sleep, hibernate or shut down. Hibernating switches off too, but the next start goes back to where you were. Closing the lid sleeps.
+- **Power** opens a menu to hibernate or shut down. Both switch off; after hibernating, the next start goes back to where you were, and a game waits in its pause menu. Closing the lid sleeps, and so does leaving the handheld alone. When it is off, a short press turns it on; with the lid closed, the red LED blinks three times and it stays off.
 - **The volume keys** change the volume, which is remembered.
 - **Y** opens the settings: Wi-Fi, Bluetooth, date and time, brightness, box art, space for unpacked games.
 - **Saves** are in `saves/CONSOLE/GAME/` on the games drive. The games' own saves are written every 10 seconds and when you quit. Save states only load in the emulator and version that made them. A Nintendo 64 game's saves from before it had a `.srm` file, in its folder or in `saves/n64/`, are used when you next start it; the old files stay there, and once you've checked the game you can delete them. Keep a copy of your saves on a computer.
@@ -140,7 +140,7 @@ Please report problems in the [issues](https://github.com/RandomInsano/RG-34XXSP
 | `tools/` | Our own compiled programs, one folder each, and scripts for a computer |
 | `tests/` | The image in QEMU, the game checker and the box art cache |
 | `debug/` | Recorders for starts and hangs, see [Problems](#problems) |
-| `build/`, `local/`, `image/` | What `build.sh` makes, your SSH key, and images you keep; git ignores all three |
+| `build/`, `local/`, `image/` | What `build.sh` makes, your SSH key and film for the start, and images you keep; git ignores all three |
 
 `build.sh` builds the system; `sources.txt` pins each of its downloads by checksum.
 
@@ -156,6 +156,17 @@ The system, on Debian or Ubuntu (arm64 or x86-64, a virtual machine will do), in
 Everything is built in `build/`, which git ignores and you can delete at any time. To build elsewhere, set `WORK` to that folder.
 
 With your public key in `local/authorized_keys`, `build.sh` puts it on the boot partition, so you can [log in](#a-shell-on-the-handheld) from the first start. **Keep such an image to yourself:** your key opens every handheld that runs it, until its owner deletes the file.
+
+A film in `local/splash/splash.ivf` plays at each start while the menus read the games drive, and any button skips it: VP8 without sound, 720 by 480, 30 pictures a second, at most 4 MB. `tools/update-handheld.sh` installs it too. Releases have none.
+
+To have it start as soon as the LCD is on, about 0.4 seconds sooner, build the small program that plays it before the system is there, with the step `start` of the [menus](userland/frontend/BUILD.md)' `build.sh`. `./build.sh image` then puts both on the boot partition. On a handheld that runs already, also after changing the film:
+
+```sh
+tools/early-film.sh pack build/out/rg-start local/splash/splash.ivf film.cpio.gz
+tools/early-film.sh install film.cpio.gz    # tools/early-film.sh remove goes back
+```
+
+If it does not start any more after that, put the card in a computer and rename `extlinux/before-film.conf` on `RG34BOOT` to `extlinux.conf`.
 
 That image has no menus, emulators or Bluetooth: it shows a status page. Those are built apart, each in an Ubuntu 26.04 **arm64** container that sees its folder as `/s` and the output folder as `/out`. With Docker, starting from the top of the repository:
 
@@ -245,7 +256,7 @@ From [ROCKNIX](https://github.com/ROCKNIX/distribution) at commit [6e1b1bf4](htt
 | `kernel/patches/` from 0037 | Ours: the voltage LPDDR3 needs, X and Y on their own pins, and the Wi-Fi driver's hang on waking |
 | `kernel/configs/linux-rocknix-h700.config` | Unmodified; our changes are in `linux.fragment` |
 | `kernel/firmware/panels/` | Unmodified panel data. We have not found a stated licence for these two files |
-| `bootloader/uboot/`, `bootloader/atf/patches/` | Unmodified, except for U-Boot patch 0002, which we reworked, and what is ours: U-Boot patches from 0003 and `anbernic_rg35xx_h700_defconfig`, which adds finding out the memory and the LCD |
+| `bootloader/uboot/`, `bootloader/atf/patches/` | Unmodified, except for U-Boot patch 0002, which we reworked, and what is ours: U-Boot patches from 0003 and `anbernic_rg35xx_h700_defconfig`, which adds finding out the memory and the LCD, a faster start, and staying off with the lid closed |
 | [`rocknix-joypad`](https://github.com/ROCKNIX/rocknix-joypad) | Gamepad driver, downloaded during the build |
 
 The kernel patches are the work of Philippe Simons, Jernej Skrabec, Ryan Walklin, Chris Morgan, Richard Genoud, James Hilliard, Hironori KIKUCHI, Jacob Cook, Kailash (kailashrs), Ilya Titov, Arun Iyengar, tiopex, brooksytech, spycat88 and the ROCKNIX team. Some were written for the mainline kernel and collected by ROCKNIX. Each patch file names its author, links to the original and says what changed here. Keep those headers when regenerating patches.

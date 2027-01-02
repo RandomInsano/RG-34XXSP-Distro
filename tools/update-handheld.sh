@@ -7,6 +7,7 @@
 #   BLUETOOTH=/out/bluetooth tools/update-handheld.sh
 # The same for the emulators (userland/frontend/build.sh; those it has are installed, the others stay as they are):
 #   EMULATORS=/out/frontend tools/update-handheld.sh
+# The film for the start goes along when there is a local/splash/splash.ivf.
 # The rest stays as it is: games and saves, settings, paired devices, the Wi-Fi password, and what takes a full build
 # (kernel, BusyBox, graphics driver); for that, write a new image to the card.
 # Files deleted from rootfs/overlay/ are not removed from the handheld.
@@ -14,7 +15,7 @@
 set -euo pipefail
 undo=; [ "${1:-}" != --undo ] || { undo=1; shift; }
 host=${1:-root@10.34.34.1}
-[[ $# -le 1 && $host != -* ]] || { sed -n '2,13s/^# \{0,1\}//p' "$0"; exit 64; }
+[[ $# -le 1 && $host != -* ]] || { sed -n '2,14s/^# \{0,1\}//p' "$0"; exit 64; }
 cd "$(dirname "$0")/.."
 handheld() { ssh -o ConnectTimeout=8 "$host" "$@"; }
 service=${BLUETOOTH:-}
@@ -47,6 +48,7 @@ install -d "$new/opt/frontend/bin" "$new/opt/frontend/data"
 install -m755 "$menus/target/aarch64-unknown-linux-gnu/release/rg-front" "$new/opt/frontend/bin/"
 install -m644 "$menus/alsa.conf" "$new/opt/frontend/data/"
 install -m755 "$menus/frontend" "$new/opt/frontend/"
+[ ! -f local/splash/splash.ivf ] || install -m644 local/splash/splash.ivf "$new/opt/frontend/"
 if [ -n "$emulators" ]; then
 	install -d "$new/opt/frontend/cores" "$new/opt/frontend/lib"
 	install -m755 "$emulators"/cores/*.so "$new/opt/frontend/cores/"; install -m755 "$emulators"/lib/* "$new/opt/frontend/lib/"

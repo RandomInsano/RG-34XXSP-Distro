@@ -1,0 +1,20 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+Subject: [PATCH] Don't fill a new 8 bit buffer from the N64's memory
+
+It was read as if it had 32 bit pixels: a wrong picture, uploaded at about 13 ms each time.
+Yoshi's Story puts its background together in such a buffer, up to every other picture while it scrolls.
+---
+diff --git a/src/BufferCopy/RDRAMtoColorBuffer.cpp b/src/BufferCopy/RDRAMtoColorBuffer.cpp
+index f54776e..2fac144 100644
+--- a/src/BufferCopy/RDRAMtoColorBuffer.cpp
++++ b/src/BufferCopy/RDRAMtoColorBuffer.cpp
+@@ -336,7 +336,8 @@ void RDRAMtoColorBuffer::copyFromRDRAM(u32 _address, bool _bCFB)
+ 
+ void RDRAMtoColorBuffer::copyFromRDRAM(FrameBuffer * _pBuffer)
+ {
+-	if (_pBuffer == nullptr)
++	// The converters below know 16 and 32 bit pixels only: an 8 bit buffer would be read as 32 bit ones.
++	if (_pBuffer == nullptr || _pBuffer->m_size < G_IM_SIZ_16b)
+ 		return;
+ 	m_pCurBuffer = _pBuffer;
+ 	const u32 height = cutHeight(m_pCurBuffer->m_startAddress,

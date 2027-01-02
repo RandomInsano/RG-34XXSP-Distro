@@ -15,14 +15,18 @@ mod bluetooth;
 mod company;
 mod copies;
 mod covers;
+#[cfg(any(target_os = "linux", test))]
+pub(crate) mod early;
 mod errands;
 #[cfg(target_os = "linux")]
 mod handheld;
 #[cfg(target_os = "linux")]
-pub(crate) use handheld::{open_screen, sleep};
+pub(crate) use handheld::{open_screen, patiently, sleep};
 mod launch;
 mod pictures;
 mod scripted;
+#[cfg(any(target_os = "linux", test))]
+pub(crate) mod splash;
 mod storage_tool;
 mod unpack;
 #[cfg(any(target_os = "linux", test))]
@@ -63,6 +67,9 @@ enum Message {
     Picture(Art, Option<Picture>),
     /// Box art that was just downloaded.
     Cover(Art, Picture),
+    /// The film at the start is over, and the screen is free.
+    #[cfg(target_os = "linux")]
+    SplashEnded,
 }
 
 /// How a game's program ended.
@@ -197,8 +204,7 @@ fn menus(setup: &Setup) -> Menus {
 }
 
 impl App {
-    fn new(setup: Setup) -> Self {
-        let (sender, messages) = std::sync::mpsc::channel();
+    fn new(setup: Setup, (sender, messages): (Sender<Message>, Receiver<Message>)) -> Self {
         let menus = menus(&setup);
         Self {
             checks: copies::start(&setup, sender.clone()),
@@ -266,7 +272,7 @@ impl App {
                 self.wifi.watch(Audience::Gone);
             }
             Some(Due::Sleep) if display.may_sleep() && !self.menus.is_unpacking() => {
-                return self.put_away(Off::Sleep, "", display);
+                return self.sleep(display);
             }
             Some(Due::Sleep) | None => {}
         }
@@ -401,16 +407,19 @@ impl App {
         self.curtain.lift();
     }
 
+    /// Everything is as it was once the handheld is awake again.
+    fn sleep(&mut self, display: &mut dyn Display) -> io::Result<()> {
+        self.look_up(None);
+        display.show(&Canvas::default())?;
+        display.sleep();
+        self.wake(display);
+        self.come_back();
+        Ok(())
+    }
+
     /// `text` is what to say while it switches off.
     fn put_away(&mut self, off: Off, text: &str, display: &mut dyn Display) -> io::Result<()> {
         self.look_up(None);
-        if off == Off::Sleep {
-            display.show(&Canvas::default())?;
-            display.sleep();
-            self.wake(display);
-            self.come_back();
-            return Ok(());
-        }
         self.canvas.farewell(off.title(), text);
         display.show(&self.canvas)?;
         self.errands.finish();

@@ -157,6 +157,7 @@ mod tests {
             version: "Trip".to_owned(),
             title: "Trip".to_owned(),
             state: None,
+            begins_paused: false,
             disc: 2,
             discs: 3,
             shape: 1333,

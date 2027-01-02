@@ -207,8 +207,9 @@ impl Emulator {
         self.finish_step();
         #[cfg(target_os = "linux")]
         if let Some(chip) = &mut self.chip {
-            chip.step();
+            let has_picture = chip.step();
             callbacks::publish();
+            callbacks::output().is_new = has_picture;
             return;
         }
         self.runner.begin();
@@ -273,6 +274,8 @@ impl Emulator {
         let load = c"retro_unserialize";
         let load = function::<extern "C" fn(*const c_void, usize) -> bool>(self.library, load)?;
         if load(state.as_ptr().cast(), state.len()) {
+            // What it showed before has nothing to do with that.
+            callbacks::output().is_new = false;
             Ok(())
         } else {
             Err(Error::StateRefused)

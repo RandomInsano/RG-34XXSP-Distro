@@ -71,6 +71,9 @@ pub const COVER_NAME_MAX_LENGTH: usize = 250;
 /// The most memory for the program that decodes a downloaded picture, in bytes.
 pub const COVER_MAX_MEMORY: u64 = 512 * 1024 * 1024;
 
+/// The largest film that is played at the start, in bytes.
+pub const SPLASH_MAX_SIZE: u64 = 4 * 1024 * 1024;
+
 /// The widest or highest picture that is read from a file, in pixels.
 pub const PICTURE_MAX_SIDE: u32 = 4096;
 

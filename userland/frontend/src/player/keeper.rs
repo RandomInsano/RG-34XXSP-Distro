@@ -80,7 +80,8 @@ fn work(place: &Place, jobs: &Receiver<Job>, messages: &Sender<Message>) {
                 Kept::Deleted(place.states())
             }
             Job::Picture(path) => {
-                let picture = picture(&path);
+                // At the size it is shown.
+                let picture = picture(&path).map(|it| it.fitted(PICTURE_SIZE.0, PICTURE_SIZE.1));
                 Kept::Picture(path, picture)
             }
         };
@@ -107,8 +108,7 @@ fn keep(place: &Place, new: NewState) -> io::Result<Vec<SaveState>> {
     Ok(place.states())
 }
 
-/// The picture of a save state at the size it is shown, if there is one that can be read.
-fn picture(path: &Path) -> Option<Picture> {
-    let picture = Picture::decode(&files::load(path).ok()??).ok()?;
-    Some(picture.fitted(PICTURE_SIZE.0, PICTURE_SIZE.1))
+/// The picture of a save state, if there is one that can be read.
+pub(super) fn picture(path: &Path) -> Option<Picture> {
+    Picture::decode(&files::load(path).ok()??).ok()
 }

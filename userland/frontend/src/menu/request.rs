@@ -106,6 +106,8 @@ pub struct Order {
     pub state: Option<PathBuf>,
     /// The path on the drive of the speedrun to watch, if the user does not play.
     pub movie: Option<String>,
+    /// It waits in the pause menu until the user goes on.
+    pub begins_paused: bool,
 }
 
 /// Something that happened outside the menus.

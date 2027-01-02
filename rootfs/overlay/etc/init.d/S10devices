@@ -4,9 +4,8 @@
 mdev -d
 mdev -s
 modprobe rocknix-singleadc-joypad 2>/dev/null
-find /sys/devices -name modalias -exec cat {} + 2>/dev/null | sort -u | while read -r m; do
-	modprobe -b "$m" 2>/dev/null
-done
+# All in one go: starting modprobe for each takes three times as long
+find /sys/devices -name modalias -exec cat {} + 2>/dev/null | sort -u | tr '\n' '\0' | xargs -0 modprobe -ab 2>/dev/null
 # RTL8821CS sometimes fails its first probe; binding again succeeds (see ROCKNIX).
 grep -qs rg34xx-sp /proc/device-tree/compatible && (
 	for try in 1 2 3; do

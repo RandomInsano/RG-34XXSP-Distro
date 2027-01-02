@@ -252,7 +252,11 @@ fn play_text(order: &Order) -> String {
     } else {
         "play"
     };
-    format!("{way} {} disc {} {emulator}{state}", order.game, order.disc)
+    let paused = if order.begins_paused { " paused" } else { "" };
+    format!(
+        "{way} {} disc {} {emulator}{state}{paused}",
+        order.game, order.disc
+    )
 }
 
 fn write_facts(text: &mut String, groups: &[(&'static str, Vec<Row>)]) {

@@ -163,7 +163,7 @@ impl Resume {
                 .and_then(|game| world.saves_of(game).next().cloned());
             // Without the save it would start from the beginning, which nobody wants to find out later.
             if let Some(save) = save {
-                world.play(&id, disc, Some(&save));
+                world.play_paused(&id, disc, &save);
             }
         }
         (!screens.is_empty()).then_some(screens)
@@ -222,7 +222,7 @@ mod tests {
     #[test]
     fn hibernating_comes_back_to_the_same_screen_once() {
         let mut menus = TryOut::new(1000, &[]);
-        let (text, off) = choose(&mut menus, "DOWN A RIGHT A POWER DOWN A");
+        let (text, off) = choose(&mut menus, "DOWN A RIGHT A POWER A");
         assert_eq!(off, Some(Off::Hibernate));
         let mut again = next_start(&text);
         again.shows(&["Beta | USA", "> Unpack"]);
@@ -234,11 +234,22 @@ mod tests {
     #[test]
     fn unpacking_goes_on_after_shutting_down_but_the_screen_does_not_come_back() {
         let mut menus = TryOut::new(1000, &[]);
-        let (text, off) = choose(&mut menus, "DOWN A A A POWER DOWN DOWN A");
+        let (text, off) = choose(&mut menus, "DOWN A A A POWER DOWN A");
         assert_eq!(off, Some(Off::ShutDown));
         let mut again = next_start(&text);
         again.shows(&["Recent |", ">Alpha;"]);
         assert_eq!(again.asked(), ["unpack snes/Alpha Alpha (U) [!] disc 1"]);
+    }
+
+    #[test]
+    fn a_game_waits_in_its_pause_menu() {
+        let mut menus = TryOut::new(1000, &[("snes/Alpha", 1, 30)]);
+        let save = "0004-d1-1798122600-snes9x2010.auto.state";
+        menus.with_saves("snes/Alpha", "Alpha (U) [!]", &[save]);
+        let mut settings = Settings::parse("resume\tplay\t1 snes/Alpha\n");
+        Resume::take(&mut settings).go_on(&mut menus.menus.world);
+        let asked = menus.press("").asked();
+        assert!(asked.concat().ends_with(" paused"), "{asked:?}");
     }
 
     #[test]

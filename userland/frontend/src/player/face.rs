@@ -11,7 +11,6 @@ use crate::draw::level::LevelBar;
 use crate::draw::motion::Pace;
 use crate::draw::panel::PowerPanel;
 use crate::draw::picture::Picture;
-#[cfg(target_os = "linux")]
 use crate::draw::pixel::Pixel;
 use crate::draw::resting::Curtain;
 use crate::draw::screens::paused::{PausePanel, PauseView};
@@ -42,13 +41,51 @@ pub(super) struct Face {
     is_covered: bool,
 }
 
-/// How many times as wide as high the picture is, if the emulator does not say: in thousandths, 0 for unknown.
-fn shape(output: &Output, usual: u32) -> f32 {
-    if output.shape > 0.0 {
-        output.shape
-    } else {
-        f32::from(u16::try_from(usual).unwrap_or_default()) / 1000.0
+/// A picture of a game, and how to show it.
+#[derive(Clone, Copy)]
+pub(super) struct GameView<'a> {
+    width: usize,
+    pixels: &'a [Pixel],
+    /// How many times as wide as high it is shown. 0 if its pixels are square.
+    shape: f32,
+}
+
+impl<'a> GameView<'a> {
+    /// The picture that was saved with a state, or else what the emulator made. `usual_shape` counts if the emulator
+    /// does not say one: in thousandths, 0 for unknown.
+    pub(super) fn of(still: Option<&'a Picture>, output: &'a Output, usual_shape: u32) -> Self {
+        let usual = f32::from(u16::try_from(usual_shape).unwrap_or_default()) / 1000.0;
+        still.map_or_else(
+            || Self {
+                width: output.width,
+                pixels: &output.pixels,
+                shape: if output.shape > 0.0 {
+                    output.shape
+                } else {
+                    usual
+                },
+            },
+            |still| Self {
+                width: still.width(),
+                pixels: still.pixels(),
+                shape: 0.0,
+            },
+        )
     }
+
+    fn size(self) -> (usize, usize) {
+        let height = self.pixels.len().checked_div(self.width);
+        (self.width, height.unwrap_or_default())
+    }
+}
+
+/// What the picture of a save state is for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum SaveSize {
+    /// It is shown beside the list of saves.
+    List,
+    /// It takes the game's place when that comes back.
+    Screen,
 }
 
 impl Face {
@@ -66,30 +103,29 @@ impl Face {
         &self.canvas
     }
 
-    fn game(&mut self, output: &Output, usual_shape: u32) {
-        let height = output.pixels.len().checked_div(output.width);
-        let size = (output.width, height.unwrap_or_default());
+    fn game(&mut self, view: GameView<'_>) {
+        let size = view.size();
         if size.0 == 0 {
             self.canvas.pixels_mut().fill([0; 4]);
             return;
         }
-        let fit = self.enlarger.fit(size, shape(output, usual_shape));
+        let fit = self.enlarger.fit(size, view.shape);
         if fit == Fit::Changed || self.is_covered {
             self.canvas.pixels_mut().fill([0; 4]);
         }
         self.is_covered = false;
-        self.enlarger.draw(&output.pixels, &mut self.canvas);
+        self.enlarger.draw(view.pixels, &mut self.canvas);
     }
 
     /// The game, with the menus that are open over it or the notices that are due.
     pub(super) fn show(
         &mut self,
-        (output, usual_shape): (&Output, u32),
+        game: GameView<'_>,
         (pause, pictures, power): (Option<PauseView>, &Shelf, Option<PowerView>),
         now: Duration,
     ) {
         self.curtain.begin(&mut self.canvas, None, now);
-        self.game(output, usual_shape);
+        self.game(game);
         let hints = match (&power, &pause) {
             (Some(_), _) => Some(POWER_HINTS.to_vec()),
             (None, Some(pause)) => Some(pause.hints()),
@@ -173,14 +209,19 @@ impl Face {
 }
 
 /// The picture for a save state, and how large to make it.
-pub(super) fn save_picture(output: &Output, usual_shape: u32) -> Option<(Picture, (usize, usize))> {
-    let picture = Picture::new(output.width, output.pixels.clone())?;
+pub(super) fn save_picture(
+    view: GameView<'_>,
+    size: SaveSize,
+) -> Option<(Picture, (usize, usize))> {
+    let picture = Picture::new(view.width, view.pixels.to_vec())?;
     let mut enlarger = Enlarger::default();
-    enlarger.fit(
-        (picture.width(), picture.height()),
-        shape(output, usual_shape),
-    );
-    Some((picture, fitted(enlarger.shown_size())))
+    enlarger.fit((picture.width(), picture.height()), view.shape);
+    let shown = enlarger.shown_size();
+    let size = match size {
+        SaveSize::List => fitted(shown),
+        SaveSize::Screen => shown,
+    };
+    Some((picture, size))
 }
 
 /// The largest size for [`SAVE_PICTURE`] with the shape of this one.

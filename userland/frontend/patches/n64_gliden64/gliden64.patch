@@ -7,7 +7,27 @@ A mistake in one is probably in the other too.
 Only here: one call of retro_run is one refresh of the N64, with a new picture or without. The threaded renderer
 used to come back only when there was a new picture, so nothing but the sound knew the time. Two threads may add to
 the queue of drawing commands. And games that need N64 depth compare get it, as with the standalone emulator.
+
+After a save state is loaded, nothing is shown until the game has drawn a picture. Before that it shows two that it drew
+before the state was saved. They are not in the state: they were blue in Conker's Bad Fur Day and black in Zelda.
+
+A new 8 bit buffer is not filled from the N64's memory, as with the standalone emulator (0006).
 ---
+diff --git a/GLideN64/src/BufferCopy/RDRAMtoColorBuffer.cpp b/GLideN64/src/BufferCopy/RDRAMtoColorBuffer.cpp
+index bb4fe0e..0866de6 100644
+--- a/GLideN64/src/BufferCopy/RDRAMtoColorBuffer.cpp
++++ b/GLideN64/src/BufferCopy/RDRAMtoColorBuffer.cpp
+@@ -320,7 +320,9 @@ void RDRAMtoColorBuffer::copyFromRDRAM(u32 _address, bool _bCFB)
+ 
+ void RDRAMtoColorBuffer::copyFromRDRAM(FrameBuffer * _pBuffer)
+ {
+-	if (_pBuffer == nullptr)
++	// The converters below know 16 and 32 bit pixels only. An 8 bit buffer would be read as 32 bit ones:
++	// a wrong picture, at the cost of a large upload each time (Yoshi's Story makes such a buffer every frame).
++	if (_pBuffer == nullptr || _pBuffer->m_size < G_IM_SIZ_16b)
+ 		return;
+ 	m_pCurBuffer = _pBuffer;
+ 	const u32 height = cutHeight(m_pCurBuffer->m_startAddress,
 diff --git a/GLideN64/src/CMakeLists.txt b/GLideN64/src/CMakeLists.txt
 index e6b6590..064757f 100644
 --- a/GLideN64/src/CMakeLists.txt
@@ -288,10 +308,18 @@ index 81508d7..52d2eab 100644
  	} video;
  
 diff --git a/GLideN64/src/FrameBuffer.cpp b/GLideN64/src/FrameBuffer.cpp
-index 68cf2bf..56c7b13 100644
+index 68cf2bf..81062b6 100644
 --- a/GLideN64/src/FrameBuffer.cpp
 +++ b/GLideN64/src/FrameBuffer.cpp
-@@ -273,13 +273,14 @@ bool FrameBuffer::isValid(bool _forceCheck) const
+@@ -18,6 +18,7 @@
+ #include "FrameBufferInfo.h"
+ #include "Log.h"
+ #include "MemoryStatus.h"
++#include <mupen64plus-next_common.h>
+ 
+ #include "BufferCopy/ColorBufferToRDRAM.h"
+ #include "BufferCopy/DepthBufferToRDRAM.h"
+@@ -273,13 +274,14 @@ bool FrameBuffer::isValid(bool _forceCheck) const
  		const u32 * dst = pData + start;
  		u32 wrongPixels = 0;
  		for (s32 y = m_clearParams.uly; y < lry; ++y) {
@@ -310,7 +338,7 @@ index 68cf2bf..56c7b13 100644
  	} else if (m_fingerprint) {
  			//check if our fingerprint is still there
  			u32 start = m_startAddress >> 2;
-@@ -293,11 +294,15 @@ bool FrameBuffer::isValid(bool _forceCheck) const
+@@ -293,11 +295,15 @@ bool FrameBuffer::isValid(bool _forceCheck) const
  		const u32 size_dwords = size >> 2;
  		u32 start = m_startAddress >> 2;
  		u32 wrongPixels = 0;
@@ -330,6 +358,26 @@ index 68cf2bf..56c7b13 100644
  	}
  	return true; // No data to decide
  }
+@@ -667,6 +673,7 @@ void FrameBufferList::setBufferChanged(f32 _maxY)
+ 			m_pCurrent->m_height = max(m_pCurrent->m_height, gDP.colorImage.height);
+ 		m_pCurrent->m_cfb = false;
+ 		m_pCurrent->m_changed = true;
++		m_pCurrent->m_drawnAfter = libretro_states_loaded;
+ 		m_pCurrent->m_copiedToRdram = false;
+ 	}
+ }
+diff --git a/GLideN64/src/FrameBuffer.h b/GLideN64/src/FrameBuffer.h
+index 6e06dae..74c6ef8 100644
+--- a/GLideN64/src/FrameBuffer.h
++++ b/GLideN64/src/FrameBuffer.h
+@@ -51,6 +51,7 @@ struct FrameBuffer
+ 	bool m_fingerprint = false;
+ 	bool m_cleared = false;
+ 	bool m_changed = false;
++	unsigned m_drawnAfter = 0; // how many save states were loaded before the last drawing into it
+ 	bool m_cfb = false;
+ 	bool m_isDepthBuffer = false;
+ 	bool m_isPauseScreen = false;
 diff --git a/GLideN64/src/Graphics/Context.cpp b/GLideN64/src/Graphics/Context.cpp
 index 9d268e9..a8c508f 100644
 --- a/GLideN64/src/Graphics/Context.cpp
@@ -763,7 +811,7 @@ index c9176f0..0d7a8f2 100644
  class CombinerProgramUniformFactoryCommon : public CombinerProgramUniformFactory
  {
 diff --git a/GLideN64/src/Graphics/OpenGLContext/GLSL/glsl_ShaderStorage.cpp b/GLideN64/src/Graphics/OpenGLContext/GLSL/glsl_ShaderStorage.cpp
-index d60050d..a22578b 100644
+index d60050d..92ed68e 100644
 --- a/GLideN64/src/Graphics/OpenGLContext/GLSL/glsl_ShaderStorage.cpp
 +++ b/GLideN64/src/Graphics/OpenGLContext/GLSL/glsl_ShaderStorage.cpp
 @@ -17,6 +17,8 @@
@@ -826,7 +874,7 @@ index d60050d..a22578b 100644
  	std::string keysFileName = getStorageFileName(m_glinfo, "keys");
  #if defined(OS_WINDOWS) && !defined(MINGW)
  	std::ifstream fin(keysFileName);
-@@ -293,7 +308,53 @@ bool ShaderStorage::_loadFromCombinerKeys(graphics::Combiners & _combiners)
+@@ -293,7 +308,48 @@ bool ShaderStorage::_loadFromCombinerKeys(graphics::Combiners & _combiners)
  	return true;
  }
  
@@ -866,12 +914,7 @@ index d60050d..a22578b 100644
 +			delete c.second;
 +		_combiners.clear();
 +	}
-+	bool added = _addMissing(_combiners, s_keysFile);
-+	if (const char * dir = std::getenv("N64_SHADERS")) {
-+		added |= _addMissing(_combiners, dir + s_keysFile.substr(s_keysFile.rfind('/')));
-+		added |= _addMissing(_combiners, std::string(dir) + "/common.keys");
-+	}
-+	if (added)
++	if (_addMissing(_combiners, s_keysFile))
 +		saveShadersStorage(_combiners);
 +	return !_combiners.empty();
 +}
@@ -1654,6 +1697,58 @@ index 9a2b8ab..e8b3050 100644
  	void activateDummy(u32 _t);
  	void activateMSDummy(u32 _t);
  	void update(u32 _t);
+diff --git a/GLideN64/src/VI.cpp b/GLideN64/src/VI.cpp
+index cc9f988..ebccdae 100644
+--- a/GLideN64/src/VI.cpp
++++ b/GLideN64/src/VI.cpp
+@@ -18,6 +18,7 @@
+ #include "TextureFilterHandler.h"
+ #include "GLideNHQ/TxFilterExport.h"
+ #include <Graphics/Context.h>
++#include <mupen64plus-next_common.h>
+ 
+ using namespace std;
+ 
+@@ -242,6 +243,29 @@ static void checkHotkeys()
+ 	*/
+ }
+ 
++// After a save state is loaded, the game first shows what it had drawn before that was saved. The state does not have
++// it, so it would be a picture of something else. Says whether to wait for one that was drawn since.
++static bool isLeftover()
++{
++	static unsigned loaded = 0;
++	static u32 waited = 0; // refreshes, 0 once there was a picture
++	if (loaded != libretro_states_loaded) {
++		loaded = libretro_states_loaded;
++		waited = 1;
++		VI.lastOrigin = 0;
++	}
++	if (waited == 0)
++		return false;
++
++	const FrameBuffer * pShown = frameBufferList().findBuffer(*REG.VI_ORIGIN & 0xffffff);
++	const FrameBuffer * pDrawn = frameBufferList().getCurrent();
++	const bool isDrawn = pShown != nullptr && pShown->m_drawnAfter == loaded;
++	// A game that draws nothing this way has its picture in memory, which the state brought back.
++	const bool isDrawing = pDrawn != nullptr && pDrawn->m_drawnAfter == loaded;
++	waited = isDrawn || waited > (isDrawing ? 60U : 15U) ? 0 : waited + 1;
++	return waited != 0;
++}
++
+ void VI_UpdateScreen()
+ {
+ 	if (VI.lastOrigin == -1) // Workaround for Mupen64Plus issue with initialization
+@@ -263,6 +287,9 @@ void VI_UpdateScreen()
+ 
+ 	checkHotkeys();
+ 
++	if (isLeftover())
++		return;
++
+ 	bool bVIUpdated = false;
+ 	if (*REG.VI_ORIGIN != VI.lastOrigin) {
+ 		VI_UpdateSize();
 diff --git a/GLideN64/src/convert.cpp b/GLideN64/src/convert.cpp
 index 137c33d..b12afad 100644
 --- a/GLideN64/src/convert.cpp

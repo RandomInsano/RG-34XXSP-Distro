@@ -26,10 +26,19 @@ index 72aef3a..dc5850b 100644
      $(VIDEODIR_GLIDEN64)/src/Graphics/OpenGLContext/GLSL/glsl_SpecialShadersFactory.cpp           \
      $(VIDEODIR_GLIDEN64)/src/Graphics/OpenGLContext/GLSL/glsl_Utils.cpp                           \
 diff --git a/custom/mupen64plus-next_common.h b/custom/mupen64plus-next_common.h
-index 1ce8b90..2e38c88 100644
+index 1ce8b90..c7e4639 100644
 --- a/custom/mupen64plus-next_common.h
 +++ b/custom/mupen64plus-next_common.h
-@@ -135,6 +135,10 @@ extern uint32_t IgnoreTLBExceptions;
+@@ -62,6 +62,8 @@ extern enum rdp_plugin_type current_rdp_type;
+ extern enum rsp_plugin_type current_rsp_type;
+ extern retro_environment_t environ_cb;
+ extern bool libretro_swap_buffer;
++// How many save states were loaded
++extern unsigned libretro_states_loaded;
+ 
+ // Misc Globals
+ extern CONTROL Controls[4];
+@@ -135,6 +137,10 @@ extern uint32_t IgnoreTLBExceptions;
  extern uint32_t EnableNativeResFactor;
  extern uint32_t EnableN64DepthCompare;
  extern uint32_t EnableThreadedRenderer;
@@ -303,7 +312,7 @@ index b3e8c60..8daa93c 100644
     gl_state.cullface.mode               = GL_BACK;
     gl_state.frontface.mode              = GL_CCW;
 diff --git a/libretro/libretro.c b/libretro/libretro.c
-index 4a9f129..796e801 100644
+index 4a9f129..ccd82d5 100644
 --- a/libretro/libretro.c
 +++ b/libretro/libretro.c
 @@ -18,9 +18,12 @@
@@ -345,7 +354,15 @@ index 4a9f129..796e801 100644
  
  static uint8_t* game_data = NULL;
  static uint32_t game_size = 0;
-@@ -202,6 +208,7 @@ uint32_t EnableTxCacheCompression = 0;
+@@ -139,6 +145,7 @@ static bool     load_game_successful = false;
+ static bool     context_setup_first_init = false;
+ 
+ bool libretro_swap_buffer;
++unsigned libretro_states_loaded;
+ 
+ uint32_t *blitter_buf = NULL;
+ uint32_t *blitter_buf_lock = NULL;
+@@ -202,6 +209,7 @@ uint32_t EnableTxCacheCompression = 0;
  uint32_t EnableNativeResFactor = 0;
  uint32_t EnableN64DepthCompare = 0;
  uint32_t EnableThreadedRenderer = 0;
@@ -353,7 +370,7 @@ index 4a9f129..796e801 100644
  uint32_t EnableCopyAuxToRDRAM = 0;
  uint32_t GLideN64IniBehaviour = 0;
  
-@@ -239,16 +246,47 @@ extern struct
+@@ -239,16 +247,47 @@ extern struct
  int pad_pak_types[4];
  int pad_present[4] = {1, 1, 1, 1};
  
@@ -402,7 +419,7 @@ index 4a9f129..796e801 100644
  static bool set_variable_visibility(void)
  {
      // For simplicity we create a prepared var per plugin, maybe create a macro for this?
-@@ -402,6 +440,75 @@ static void n64StateCallback(void *Context, m64p_core_param param_type, int new_
+@@ -402,6 +441,75 @@ static void n64StateCallback(void *Context, m64p_core_param param_type, int new_
      }
  }
  
@@ -478,7 +495,7 @@ index 4a9f129..796e801 100644
  static bool emu_step_load_data()
  {
      log_cb(RETRO_LOG_DEBUG, CORE_NAME ": [EmuThread] M64CMD_ROM_OPEN\n");
-@@ -672,7 +779,7 @@ void retro_get_system_av_info(struct retro_system_av_info *info)
+@@ -672,7 +780,7 @@ void retro_get_system_av_info(struct retro_system_av_info *info)
          parallel_get_geometry(&info->geometry);
  #endif
      info->timing.fps = vi_expected_refresh_rate_from_tv_standard(ROM_PARAMS.systemtype);
@@ -487,7 +504,7 @@ index 4a9f129..796e801 100644
  }
  
  unsigned retro_get_region (void)
-@@ -711,7 +818,7 @@ void retro_init(void)
+@@ -711,7 +819,7 @@ void retro_init(void)
      if (environ_cb(RETRO_ENVIRONMENT_GET_LOG_INTERFACE, &log))
          log_cb = log.log;
      else
@@ -496,7 +513,7 @@ index 4a9f129..796e801 100644
  
      if (environ_cb(RETRO_ENVIRONMENT_GET_PERF_INTERFACE, &perf_cb))
          perf_get_cpu_features_cb = perf_cb.get_cpu_features;
-@@ -907,6 +1014,7 @@ void update_controllers()
+@@ -907,6 +1015,7 @@ void update_controllers()
      {
          bool alternate_mapping_prev = alternate_mapping;
          alternate_mapping = !strcmp(var.value, "False") ? 0 : 1;
@@ -504,7 +521,7 @@ index 4a9f129..796e801 100644
  
          if (alternate_mapping != alternate_mapping_prev)
              inputGetKeys_default_descriptor();
-@@ -1024,6 +1132,13 @@ static void update_variables(bool startup)
+@@ -1024,6 +1133,13 @@ static void update_variables(bool startup)
         {
            EnableThreadedRenderer = !strcmp(var.value, "True") ? 1 : 0;
         }
@@ -518,7 +535,7 @@ index 4a9f129..796e801 100644
  	    
         if(current_rdp_type == RDP_PLUGIN_GLIDEN64 && EnableThreadedRenderer)
         {
-@@ -1988,6 +2103,8 @@ bool retro_load_game(const struct retro_game_info *game)
+@@ -1988,6 +2104,8 @@ bool retro_load_game(const struct retro_game_info *game)
  
      if (!emu_step_load_data())
          return false;
@@ -527,7 +544,7 @@ index 4a9f129..796e801 100644
  
      if(current_rdp_type == RDP_PLUGIN_GLIDEN64 || current_rdp_type == RDP_PLUGIN_PARALLEL)
      {
-@@ -2011,7 +2128,7 @@ void retro_unload_game(void)
+@@ -2011,7 +2129,7 @@ void retro_unload_game(void)
  {
      if(current_rdp_type == RDP_PLUGIN_GLIDEN64 && EnableThreadedRenderer)
      {
@@ -536,7 +553,7 @@ index 4a9f129..796e801 100644
      }
  
      if(current_rdp_type == RDP_PLUGIN_GLIDEN64 && EnableThreadedRenderer)
-@@ -2019,16 +2136,16 @@ void retro_unload_game(void)
+@@ -2019,16 +2137,16 @@ void retro_unload_game(void)
         CoreDoCommand(M64CMD_STOP, 0, NULL);
  
         // Run one more frame to unlock it
@@ -556,7 +573,7 @@ index 4a9f129..796e801 100644
  
         CoreDoCommand(M64CMD_ROM_CLOSE, 0, NULL);
      }
-@@ -2061,14 +2178,14 @@ void retro_run (void)
+@@ -2061,14 +2179,14 @@ void retro_run (void)
            }
         }
         
@@ -573,7 +590,7 @@ index 4a9f129..796e801 100644
      }
      
      if (libretro_swap_buffer)
-@@ -2150,9 +2267,9 @@ bool retro_serialize(void *data, size_t size)
+@@ -2150,9 +2268,9 @@ bool retro_serialize(void *data, size_t size)
        if(EnableThreadedRenderer)
        {
           // Ensure the Audio driver is on (f.e. menu sounds off)
@@ -585,7 +602,7 @@ index 4a9f129..796e801 100644
     }
  
     while (!retro_savestate_complete)
-@@ -2162,16 +2279,61 @@ bool retro_serialize(void *data, size_t size)
+@@ -2162,16 +2280,61 @@ bool retro_serialize(void *data, size_t size)
  
     if (current_rdp_type == RDP_PLUGIN_GLIDEN64)
     {
@@ -648,7 +665,7 @@ index 4a9f129..796e801 100644
  
     retro_savestate_complete = false;
     retro_savestate_result = 0;
-@@ -2183,9 +2345,9 @@ bool retro_unserialize(const void *data, size_t size)
+@@ -2183,9 +2346,9 @@ bool retro_unserialize(const void *data, size_t size)
        if(EnableThreadedRenderer)
        {
           // Ensure the Audio driver is on (f.e. menu sounds off)
@@ -660,7 +677,7 @@ index 4a9f129..796e801 100644
     }
  
     while (!retro_savestate_complete)
-@@ -2195,10 +2357,10 @@ bool retro_unserialize(const void *data, size_t size)
+@@ -2195,10 +2358,12 @@ bool retro_unserialize(const void *data, size_t size)
  
     if (current_rdp_type == RDP_PLUGIN_GLIDEN64)
     {
@@ -669,6 +686,8 @@ index 4a9f129..796e801 100644
     }
  
 -   return true;
++   if (retro_savestate_result)
++      libretro_states_loaded++;
 +   return !!retro_savestate_result;
  }
  
