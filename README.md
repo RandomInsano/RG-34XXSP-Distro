@@ -78,7 +78,7 @@ Plug USB-C into a computer. The drive `RG34GAMES` appears, with `roms/`, `saves/
 
 ### A shell on the handheld
 
-**Nobody can log in to a handheld as it comes**, over USB or Wi-Fi: it has no password and no key. To log in to yours, give it your SSH key:
+**Nobody can log in to a handheld as it comes**: it has no password and no key. To log in to yours, give it your SSH key:
 
 1. Plug USB-C into a computer. Copy your public key, such as `~/.ssh/id_ed25519.pub`, onto the games drive as a file named `authorized_keys`, next to `roms/` and with nothing after the name. It can hold several keys, one on each line.
 2. Eject the drive. The handheld moves the file to its boot partition, in place of the one before.
@@ -93,7 +93,7 @@ Commands there:
 | Command | What it does |
 |---|---|
 | `rg-wifi scan`, `rg-wifi join "NAME"`, `rg-wifi forget ["NAME"]` | Wi-Fi without the menus |
-| `rg-wifi start`, `rg-wifi stop` | Keep Wi-Fi on until a restart, for example for SSH over it; or let it go |
+| `rg-wifi start`, `rg-wifi stop` | Keep Wi-Fi on until a restart, or let it go |
 | `rg-bluetooth look`, `state`, `pair ADDRESS` | Bluetooth without the menus |
 | `rg-clock hand`, `rg-clock auto` | Who sets the clock |
 | `rg-cache share 4` | Give unpacked games 1/4 of the card (2, 4, 8 or 16) |
@@ -119,7 +119,7 @@ Write the new image to the same card, as in [Install](#install). Games, saves an
 
     Copy `rg-log.cpio.gz` to the first partition and add the line `initrd /rg-log.cpio.gz` to each entry in `extlinux/extlinux.conf`.
   - `debug/hang-log/install.sh` puts a recorder on the handheld over the cable, which keeps what led up to a hang in `/root/hang`. It needs [your SSH key on the card](#a-shell-on-the-handheld).
-- **Known limits:** USB keyboards do not work, as the port is fixed to device mode. The video decoder is kept off the IOMMU, because on 7.4 that blacks out the display. Wi-Fi power saving is off: with it on, the RTL8821CS stops passing data on 2.4 GHz after some seconds. SNES and PlayStation games for three or four players need a multitap, which is not set up yet.
+- **Known limits:** USB keyboards do not work, as the port is fixed to device mode. The video decoder is kept off the IOMMU, because on 7.4 that blacks out the display. The Wi-Fi chip's own power saving is off: one handheld stopped passing data on 2.4 GHz, perhaps because of it, and another did not. The radio is off anyway while nothing needs it. SNES and PlayStation games for three or four players need a multitap, which is not set up yet.
 
 Please report problems in the [issues](https://github.com/RandomInsano/RG-34XXSP-Distro/issues), with what the settings say under system information.
 

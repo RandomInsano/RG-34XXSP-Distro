@@ -79,8 +79,9 @@ start() {
 	write_conf
 	ip link set $IF up && wpa_supplicant -B -i $IF -D nl80211 -c $CONF >/run/log/wifi.log 2>&1 9>&- ||
 		{ echo "could not start Wi-Fi, see /run/log/wifi.log" >&2; return 1; }
-	# With power saving on, this chip stops passing data on 2.4 GHz after some
-	# seconds while still looking connected. Costs a little battery.
+	# The chip's own power saving stays off. In December 2026 an LPDDR4 handheld stopped passing data on 2.4 GHz after some
+	# seconds while still looking connected, perhaps because of it. An LPDDR3 one did not, on the same router, on 2027-01-02.
+	# On would save about 25 mA, but only while there is a network; the radio is off otherwise.
 	$CLI set ps 0 >/dev/null 2>&1
 	# Calls this script with "wlan0 CONNECTED" and "wlan0 DISCONNECTED"
 	$CLI -B -P /run/wifi-events.pid -a /usr/sbin/rg-wifi >/dev/null 2>&1 9>&-
