@@ -293,7 +293,7 @@ def names():
 
 def looking_around():
     check("starts and stops", run("shot=01-home DOWN shot=02-home-down X shot=03-storage-empty B Y shot=04-settings "
-                                  + "DOWN " * 14 + "shot=05-settings-end"))
+                                  + "DOWN " * 15 + "shot=05-settings-end"))
     library = read("/roms/.library")
     is_right = library.startswith("library 1\n") and "Test Card (U) (V1.1) [!].gb" in library
     check("the library is remembered", is_right and "read me" not in library and "._" not in library, library[:400])
@@ -422,7 +422,7 @@ def left_alone():
     run("wait=60000 wait=60000 shot=135-resting-battery-low", battery=15)
     run("A A A hold=RIGHT=200" + 3 * minute + " shot=136-played-is-not-alone MENU" + 2 * minute
         + " wait=100 shot=137-paused-rests R1 POWER shot=143-paused-still-rests DOWN shot=138-still-paused" + 10 * minute + " settle shot=139-paused-slept DOWN DOWN DOWN DOWN A")
-    run("Y DOWN DOWN DOWN DOWN LEFT LEFT shot=140-never-rests" + 9 * minute + " shot=141-never-rested RIGHT RIGHT")
+    run("Y DOWN DOWN DOWN DOWN DOWN LEFT LEFT shot=140-never-rests" + 9 * minute + " shot=141-never-rested RIGHT RIGHT")
     check("when the screen rests can be set", "setting\trest-minutes\t2\n" in settings(), settings())
 
 
@@ -533,7 +533,7 @@ def failures_to_unpack():
 def storage_and_settings():
     run("X shot=70-storage X shot=71-remove DOWN A shot=72-removed settle B shot=73-home")
     check("a removed game is gone", "snes/Evil" not in unpacked(), unpacked())
-    run("Y shot=80-settings" + " DOWN" * 8 + " A shot=86-sizes UP shot=87-size-to-clear-for A shot=88-fit-into B DOWN DOWN A shot=81-more-space settle")
+    run("Y shot=80-settings" + " DOWN" * 9 + " A shot=86-sizes UP shot=87-size-to-clear-for A shot=88-fit-into B DOWN DOWN A shot=81-more-space settle")
     with open(TOP + "/share") as file:
         check("the share of the card can be set", file.read().strip() == "4", os.listdir(TOP))
     run("DOWN DOWN A Y shot=82-languages X shot=83-all-languages B shot=84-all-games")
@@ -604,7 +604,7 @@ def bluetooth():
 def clock_and_levels():
     """The volume and the brightness, the clock, and what the handheld is."""
     os.remove(TOP + "/clock")
-    run("VOLUP wait=300 shot=170-volume wait=3000 shot=171-volume-gone Y DOWN DOWN DOWN LEFT shot=172-brightness DOWN DOWN DOWN A "
+    run("VOLUP wait=300 shot=170-volume wait=3000 shot=171-volume-gone Y DOWN DOWN DOWN DOWN LEFT shot=172-brightness DOWN DOWN DOWN A "
         "shot=173-clock-over-wifi DOWN A shot=174-time-zones DOWN DOWN DOWN A RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT shot=181-time-zone-cities A shot=175-zone-chosen UP A DOWN DOWN DOWN DOWN LEFT "
         "shot=176-clock-by-hand B settle shot=177-clock-in-settings DOWN DOWN DOWN A settle shot=178-about B", RG_SIGNAL="3")
     with open(TOP + "/clock") as file:

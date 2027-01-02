@@ -63,10 +63,11 @@ Plug USB-C into a computer. The drive `RG34GAMES` appears, with `roms/`, `saves/
 - **Menu** during a game: save state, load state, quit. Hold it for three seconds to close a game that froze.
 - **Power** opens a menu to hibernate or shut down. Both switch off; after hibernating, the next start goes back to where you were, and a game waits in its pause menu. Closing the lid sleeps, and so does leaving the handheld alone. When it is off, a short press turns it on; with the lid closed, the red LED blinks three times and it stays off.
 - **The volume keys** change the volume, which is remembered.
-- **Y** opens the settings: Wi-Fi, Bluetooth, date and time, brightness, box art, space for unpacked games.
+- **Y** opens the settings: Wi-Fi, Bluetooth, date and time, brightness, box art, sharing games over USB, space for unpacked games.
 - **Saves** are in `saves/CONSOLE/GAME/` on the games drive. The games' own saves are written every 10 seconds and when you quit. Save states only load in the emulator and version that made them. A Nintendo 64 game's saves from before it had a `.srm` file, in its folder or in `saves/n64/`, are used when you next start it; the old files stay there, and once you've checked the game you can delete them. Keep a copy of your saves on a computer.
 - **The games drive** can only be used by one side at a time:
   - The computer has it from plugging in until you eject it or unplug. To hand it over again, unplug and plug in.
+  - To keep it on the handheld while the cable is in: Y, "Share games over USB" off. The cable still charges, and [SSH](#a-shell-on-the-handheld) works. When you turn it on again, a connected computer gets the drive at once.
   - While a game runs, the handheld keeps it; it appears on the computer when the game ends.
   - While the computer has it, closing the lid does not sleep.
   - It is FAT32, so files can be up to 4 GB.
@@ -80,7 +81,7 @@ Plug USB-C into a computer. The drive `RG34GAMES` appears, with `roms/`, `saves/
 
 **Nobody can log in to a handheld as it comes**: it has no password and no key. To log in to yours, give it your SSH key:
 
-1. Plug USB-C into a computer. Copy your public key, such as `~/.ssh/id_ed25519.pub`, onto the games drive as a file named `authorized_keys`, next to `roms/` and with nothing after the name. It can hold several keys, one on each line.
+1. Plug USB-C into a computer, with "Share games over USB" on in the settings, as it is at first. Copy your public key, such as `~/.ssh/id_ed25519.pub`, onto the games drive as a file named `authorized_keys`, next to `roms/` and with nothing after the name. It can hold several keys, one on each line.
 2. Eject the drive. The handheld moves the file to its boot partition, in place of the one before.
 3. Restart the handheld. Later changes to the keys count at once.
 

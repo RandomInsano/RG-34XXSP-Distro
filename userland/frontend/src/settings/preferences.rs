@@ -137,6 +137,8 @@ pub struct Preferences {
     pub shows: Shows,
     /// Whether box art may be downloaded.
     pub downloads_covers: bool,
+    /// Whether a computer on the cable gets the games drive. `rg-games` reads it too, by its name in the file.
+    pub shares_over_usb: bool,
     /// When the screen rests.
     pub rest_after: Minutes,
     /// When the handheld goes to sleep.
@@ -162,6 +164,7 @@ impl Default for Preferences {
                 problems: false,
             },
             downloads_covers: true,
+            shares_over_usb: true,
             rest_after: USUAL_REST,
             sleep_after: USUAL_SLEEP,
             clock: ClockSetter::default(),
@@ -179,6 +182,7 @@ const TRANSLATIONS: &str = "translations";
 const MODIFIED: &str = "modified";
 const PROBLEMS: &str = "problems";
 const COVERS: &str = "covers";
+const SHARES: &str = "share-usb";
 const REST: &str = "rest-minutes";
 const SLEEP: &str = "sleep-minutes";
 const CLOCK: &str = "clock-over-wifi";
@@ -217,6 +221,7 @@ impl Preferences {
                 problems: is_on(PROBLEMS, usual.shows.problems),
             },
             downloads_covers: is_on(COVERS, usual.downloads_covers),
+            shares_over_usb: is_on(SHARES, usual.shares_over_usb),
             rest_after: minutes(text(REST), &RESTS).unwrap_or(usual.rest_after),
             sleep_after: minutes(text(SLEEP), &SLEEPS).unwrap_or(usual.sleep_after),
             clock: if is_on(CLOCK, true) {
@@ -251,6 +256,7 @@ impl Preferences {
             (MODIFIED, self.shows.modified),
             (PROBLEMS, self.shows.problems),
             (COVERS, self.downloads_covers),
+            (SHARES, self.shares_over_usb),
             (CLOCK, self.clock == ClockSetter::Wifi),
         ] {
             settings.set(Topic::Setting, name, if is_on { "1" } else { "0" });
@@ -295,6 +301,7 @@ mod tests {
                 problems: true,
             },
             downloads_covers: false,
+            shares_over_usb: false,
             rest_after: Minutes::NEVER,
             sleep_after: Minutes(60),
             clock: ClockSetter::Hand,

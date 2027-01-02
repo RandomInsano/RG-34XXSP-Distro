@@ -3,7 +3,8 @@
 # and unpacked games (see rg-cache).
 # Two systems must never use one filesystem at once, so either the handheld has it (on /games)
 # or a computer on the USB cable has it. It goes to the computer when the cable is plugged in,
-# and comes back when the computer ejects it or the cable is unplugged.
+# and comes back when the computer ejects it or the cable is unplugged. With "Share games over
+# USB" off in the menus, the handheld keeps it.
 #   rg-games prepare   make the partition if the card has none (restarts once), then mount it
 #   rg-games welcome   on the first start, say on the screen that the card is being set up
 #   rg-games watch     hand it back and forth; runs in the background
@@ -130,6 +131,8 @@ welcome() {
 	return 0
 }
 
+# The menus keep their settings on the drive itself.
+keeps() { grep -q '^setting	share-usb	0' $DIR/saves/frontend.txt 2>/dev/null; }
 usb_state() { cat "$UDC"/*/state 2>/dev/null | head -n 1; }
 # A computer that sleeps leaves the state at "suspended" and still has the drive.
 unplugged() {
@@ -153,7 +156,10 @@ watch() {
 			# The lid may have been shut meanwhile: rg-suspend does nothing while the computer has the drive
 			[ "$(rgctl lid 2>/dev/null)" = closed ] && rg-suspend lid &
 		elif unplugged; then ejected=
-		elif [ -z "$ejected" ] && [ -e "$LUN/file" ] && [ "$(usb_state)" = configured ]; then
+		elif [ -e "$LUN/file" ] && [ "$(usb_state)" = configured ]; then
+			# Once it is shared again it goes there at once, even if it was ejected before
+			if keeps; then ejected=; continue; fi
+			[ -z "$ejected" ] || continue
 			# Fails while a game or a shell uses it; tried again until that ends
 			if mountpoint -q $DIR; then umount $DIR 2>/dev/null || continue; fi
 			if echo "$part" > "$LUN/file" && on_usb; then have=computer
@@ -173,5 +179,5 @@ stop)
 	;;
 state) if on_usb; then echo computer; elif mountpoint -q $DIR; then echo handheld; else echo missing; exit 1; fi ;;
 shared) on_usb ;;
-*) sed -n '2,11s/^# \{0,1\}//p' "$0"; exit 64 ;;
+*) sed -n '2,13s/^# \{0,1\}//p' "$0"; exit 64 ;;
 esac

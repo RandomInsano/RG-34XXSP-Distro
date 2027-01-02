@@ -225,18 +225,28 @@ fn open(focus: HomeFocus, choices: &Choices) -> Step {
 }
 
 fn without_games(world: &World) -> Page {
+    let connect = if world.preferences.shares_over_usb {
+        "Connect"
+    } else {
+        "Turn on “Share games over USB” in Settings. Then connect"
+    };
     let (title, text) = match world.knowledge {
-        Knowledge::Partial => ("Looking for games", "This takes longer the first time."),
+        Knowledge::Partial => (
+            "Looking for games",
+            "This takes longer the first time.".to_owned(),
+        ),
         Knowledge::Complete => (
             "No games yet",
-            "Connect the handheld to a computer. A drive named RG34GAMES appears there, with a folder for each \
-             console. Copy your games into those, zipped or not, then eject the drive.",
+            format!(
+                "{connect} the handheld to a computer. A drive named RG34GAMES appears there, with a folder for each \
+                 console. Copy your games into those, zipped or not, then eject the drive."
+            ),
         ),
     };
     Page {
         title: title.to_owned(),
         aside: Some(String::new()),
-        body: Body::Text(text.to_owned()),
+        body: Body::Text(text),
         hints: vec![hint("Y", "Settings")],
     }
 }

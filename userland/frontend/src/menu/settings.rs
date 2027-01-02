@@ -23,6 +23,7 @@ enum Setting {
     Wifi,
     Bluetooth,
     Covers,
+    Share,
     Light,
     Rest,
     Sleep,
@@ -38,10 +39,11 @@ enum Setting {
     Problems,
 }
 
-const SETTINGS: [(Setting, &str, &str); 16] = [
+const SETTINGS: [(Setting, &str, &str); 17] = [
     (Setting::Wifi, "System", "Wi-Fi"),
     (Setting::Bluetooth, "", "Bluetooth"),
     (Setting::Covers, "", "Download box art over Wi-Fi"),
+    (Setting::Share, "", "Share games over USB"),
     (Setting::Light, "", "Brightness"),
     (Setting::Rest, "", "Rest the screen after"),
     (Setting::Sleep, "", "Sleep after"),
@@ -109,10 +111,9 @@ impl SettingsPage {
             Some(Setting::Wifi | Setting::Bluetooth | Setting::Space | Setting::About) => "Open",
             Some(_) | None => "Change",
         };
-        let aside = "MENU + volume, any time".to_owned();
         Page {
             title: "Settings".to_owned(),
-            aside: (setting == Some(Setting::Light)).then_some(aside),
+            aside: setting.and_then(|setting| aside(setting, &world.preferences)),
             body: Body::Rows(RowsView {
                 rows: SETTINGS.iter().map(row).collect(),
                 focus,
@@ -121,6 +122,20 @@ impl SettingsPage {
             hints: hints(effect),
         }
     }
+}
+
+/// What to say about a setting, at the top of the screen.
+fn aside(setting: Setting, preferences: &Preferences) -> Option<String> {
+    let text = if setting == Setting::Light {
+        "MENU + volume, any time"
+    } else if setting != Setting::Share {
+        return None;
+    } else if preferences.shares_over_usb {
+        "The games drive opens on a computer"
+    } else {
+        "The cable only charges"
+    };
+    Some(text.to_owned())
 }
 
 /// The screen that a setting has for itself.
@@ -133,6 +148,7 @@ fn screen(setting: Setting) -> Option<fn(&mut World) -> Screen> {
         Setting::Clock => |_| Screen::Clock(ClockPage::default()),
         Setting::About => |world| Screen::About(AboutPage::new(world)),
         Setting::Covers
+        | Setting::Share
         | Setting::Light
         | Setting::Rest
         | Setting::Sleep
@@ -149,6 +165,7 @@ fn screen(setting: Setting) -> Option<fn(&mut World) -> Screen> {
 const fn is_on(setting: Setting, preferences: &Preferences) -> Option<bool> {
     Some(match setting {
         Setting::Covers => preferences.downloads_covers,
+        Setting::Share => preferences.shares_over_usb,
         Setting::Asks => preferences.asks_for_version,
         Setting::Translations => preferences.shows.translations,
         Setting::Modified => preferences.shows.modified,
@@ -179,12 +196,11 @@ fn value(setting: Setting, world: &World) -> String {
         Setting::Languages => language_names(&preferences.languages, ", "),
         Setting::Space => {
             let share = world.storage.space.share;
-            let limit = space_text(world, share);
-            format!("{limit}, 1/{share} of the card")
+            format!("{}, 1/{share} of the card", space_text(world, share))
         }
         Setting::Light => {
-            let percent = world.light.map(|level| level.saturating_mul(10));
-            percent.map_or_else(String::new, |percent| format!("{percent}%"))
+            let text = |level: u8| format!("{}%", level.saturating_mul(10));
+            world.light.map_or_else(String::new, text)
         }
         Setting::Rest => preferences.rest_after.text(),
         Setting::Sleep => preferences.sleep_after.text(),
@@ -193,6 +209,7 @@ fn value(setting: Setting, world: &World) -> String {
         Setting::Revision => preferences.revision.name().to_owned(),
         Setting::About
         | Setting::Covers
+        | Setting::Share
         | Setting::Asks
         | Setting::Translations
         | Setting::Modified
@@ -205,6 +222,7 @@ fn change(setting: Setting, turn: Turn, world: &mut World) {
         let shows = &mut preferences.shows;
         let switch = match setting {
             Setting::Covers => &mut preferences.downloads_covers,
+            Setting::Share => &mut preferences.shares_over_usb,
             Setting::Asks => &mut preferences.asks_for_version,
             Setting::Translations => &mut shows.translations,
             Setting::Modified => &mut shows.modified,
@@ -281,6 +299,18 @@ mod tests {
         assert!(menus.press("RIGHT").asked().is_empty());
         assert_eq!(menus.press("A").asked(), ["light 1"]);
         assert!(menus.press("LEFT").asked().is_empty());
+    }
+
+    #[test]
+    fn the_games_drive_can_stay_on_the_handheld() {
+        let mut menus = TryOut::new(1000, &[]);
+        menus.at_setting("Share games over USB");
+        menus.shows(&[
+            "> Share games over USB | On",
+            "| The games drive opens on a computer",
+        ]);
+        menus.press("A");
+        menus.shows(&["> Share games over USB | Off", "| The cable only charges"]);
     }
 
     #[test]

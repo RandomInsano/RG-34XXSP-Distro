@@ -3,6 +3,7 @@
 The menus follow the mockups in the owner's design "Emulator Front End" on claude.ai, of which [`design/`](../design/README.md) has a copy. They were last compared with its
 version 1798403077-8327, of 2026-12-27, all 72 mockups. This page holds what still differs, and why. The copy
 in `design/` is newer, 1798484225-cc03 with 73 mockups, and was not compared yet.
+"Share games over USB" (`ShareUsb`) follows a newer one still, 1798868514-443a, which has yet to be exported to `design/`.
 
 When the design or the menus change: compare them, bring the menus up to date or add the difference here, and change the
 version above, all in the commit that changes the menus.
@@ -53,6 +54,7 @@ The mockups are in `design/source/`, a file for each; ours are the numbers in `a
 | Paused, LoadState, LoadStateOther | 210, 211, 218 |
 | ReadyNotice, UnpackFailed | 209, 61 |
 | VersionSettings, Clock, ClockByHand, TimeZone | 05, 173, 176, 174 |
+| ShareUsb | 04, the row only |
 | SystemInfo, SystemInfoOther | 178 |
 | PowerMenu, PowerElsewhere, SwitchingOff | 116, 110, 120 |
 | Resting, LowBattery, Volume | 132, 102, 179 |
