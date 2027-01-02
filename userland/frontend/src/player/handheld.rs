@@ -160,6 +160,7 @@ impl Player {
             Message::Button(..)
             | Message::Sticks(..)
             | Message::Bluetooth(_)
+            | Message::Unplugged
             | Message::Battery(_)
             | Message::Signal(_)
             | Message::Level(_)
@@ -392,6 +393,7 @@ fn listen(link: UnixStream, messages: Sender<Message>) {
                 Ok(Signal::Button(player, key, action)) => Message::Button(player, key, action),
                 Ok(Signal::Sticks(player, sticks)) => Message::Sticks(player, sticks),
                 Ok(Signal::Level(level)) => Message::Level(level),
+                Ok(Signal::Unplugged) => Message::Unplugged,
                 Ok(Signal::AreYouThere) => Message::AreYouThere,
                 // Without the menus there are no buttons any more, so save and leave.
                 Err(_) => Message::SwitchOff,

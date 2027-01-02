@@ -13,13 +13,13 @@ use super::company::{self, News};
 use super::early::{self, Notes};
 use super::splash::{self, Cue};
 use super::{App, Display, Ending, Light, Message, SharedSeats, lock, pictures};
-use crate::bluetooth::Address;
 use crate::draw::canvas::Canvas;
 use crate::draw::shelf::Art;
 use crate::drive::Drive;
 use crate::key::{Action, Key};
 use crate::levels::{Dial, Turn};
 use crate::menu::request::{DriveState, Event};
+use crate::pad::PadId;
 use crate::player::link::Signal;
 use crate::seats::Player;
 use crate::setup::Setup;
@@ -498,7 +498,7 @@ const fn has_something_to_show(event: &Event) -> bool {
 }
 
 /// A controller, or none for the handheld's own buttons.
-type Source = Option<Address>;
+type Source = Option<PadId>;
 
 /// Where the buttons and sticks go.
 struct ButtonsPost {
@@ -524,17 +524,20 @@ impl ButtonsPost {
                     self.change(None, change)?;
                 }
             }
-            for (address, what) in pads.changes() {
+            for (pad, what) in pads.changes() {
                 match what {
                     Happening::Came => {
-                        lock(&self.seats).sit(address);
+                        lock(&self.seats).sit(pad);
                         self.tell_seats()?;
                     }
-                    Happening::Changed(change) => self.change(Some(address), change)?,
+                    Happening::Changed(change) => self.change(Some(pad), change)?,
                     Happening::Gone => {
-                        self.sticks.retain(|(source, _)| *source != Some(address));
-                        lock(&self.seats).leave(address);
+                        self.sticks.retain(|(source, _)| *source != Some(pad));
+                        lock(&self.seats).leave(pad);
                         self.tell_seats()?;
+                        if matches!(pad, PadId::Usb(_)) {
+                            pass_to_game(&self.listener, Signal::Unplugged);
+                        }
                     }
                 }
             }
@@ -549,7 +552,7 @@ impl ButtonsPost {
     }
 
     fn player(&self, source: Source) -> Player {
-        let of = |address| lock(&self.seats).of(address);
+        let of = |pad| lock(&self.seats).of(pad);
         source.and_then(of).unwrap_or_default()
     }
 

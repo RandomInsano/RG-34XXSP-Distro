@@ -37,12 +37,13 @@ try:
     if ok:
         time.sleep(1)
         for name, cmd in [
-            ("kernel is 7.4", "uname -r | grep -x 7.4.0-rg34xxsp-2"),
+            ("kernel is 7.4", "uname -r | grep -x 7.4.0-rg34xxsp-3"),
             ("root is ext4, read-write", "grep -E '^/dev/[^ ]+ / ext4 rw' /proc/mounts && touch /root/t"),
             ("mounts", "mountpoint -q /run && mountpoint -q /tmp && mountpoint -q /dev/pts && mountpoint -q /sys/kernel/config"),
             ("PID 1 is busybox init", "readlink /proc/1/exe | grep busybox"),
             ("hostname", "[ $(hostname) = rg34xxsp ]"),
             ("mdev daemon running", "pidof mdev"),
+            ("the driver for Xbox controllers is there", "modprobe xpad && lsmod | grep xpad"),
             ("gamepad driver loads", "modprobe rocknix-singleadc-joypad && lsmod | grep rocknix"),
             ("bluetooth module loads", "modprobe hci_uart && lsmod | grep hci_uart"),
             ("modules load by hardware ID", "modprobe -r hci_uart; modprobe -b 'of:NbluetoothT(null)Crealtek,rtl8821cs-btCrealtek,rtl8723bs-bt' && lsmod | grep hci_uart"),
@@ -95,7 +96,7 @@ try:
             ("system files can be updated and put back", "export RG_UPDATE_ROOT=/tmp/ut; n=/tmp/ut/.update/new; mkdir -p /tmp/ut/etc $n/etc; echo old > /tmp/ut/etc/a; echo new > $n/etc/a; echo new > $n/etc/b; ! rg-update apply && grep old /tmp/ut/etc/a && touch $n/.complete && rg-update apply && grep new /tmp/ut/etc/a && [ -e /tmp/ut/etc/b ] && rg-update undo && grep old /tmp/ut/etc/a && [ ! -e /tmp/ut/etc/b ]; r=$?; unset RG_UPDATE_ROOT; rm -rf /tmp/ut; [ $r = 0 ]"),
             ("the clock is set by the network or by hand", "rg-clock hand && [ -e /etc/rg-clock-by-hand ] && rg-clock connected && ! pidof ntpd && rg-clock auto && [ ! -e /etc/rg-clock-by-hand ] && rg-clock keep && ! rg-clock x"),
             ("ntpd and timeout are there", "ntpd --help 2>&1 | grep -e -q && timeout 1 true && flock -n /run/x true && which devmem hwclock"),
-            ("the handheld is described", "rg-about > /tmp/a; cat /tmp/a; grep -E '^memory [0-9]+$' /tmp/a && grep -E '^card [0-9]{9,}$' /tmp/a && grep -E '^free [0-9]{7,}$' /tmp/a && grep -x 'linux 7.4.0-rg34xxsp-2' /tmp/a && grep -x 'system rg34xxsp-linux' /tmp/a && ! grep -E '^(processor|memory-kind|screen)' /tmp/a"),
+            ("the handheld is described", "rg-about > /tmp/a; cat /tmp/a; grep -E '^memory [0-9]+$' /tmp/a && grep -E '^card [0-9]{9,}$' /tmp/a && grep -E '^free [0-9]{7,}$' /tmp/a && grep -x 'linux 7.4.0-rg34xxsp-3' /tmp/a && grep -x 'system rg34xxsp-linux' /tmp/a && ! grep -E '^(processor|memory-kind|screen)' /tmp/a"),
             ("root login by password locked", "grep '^root:!' /etc/shadow"),
             ("missing hardware is handled", "! rgctl lid && ! rgctl rumble 10 && ! rg-brightness get"),
             ("no kernel oops", "! dmesg | grep -E 'Oops|BUG:|Call trace|WARNING:'"),

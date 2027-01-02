@@ -432,6 +432,8 @@ impl Game {
                 self.hold(player);
             }
             Message::Bluetooth(status) => self.note_links(status),
+            #[cfg(target_os = "linux")]
+            Message::Unplugged => self.lose("Controller".to_owned()),
             // Whoever runs the game answers, as only it knows when everything before is done.
             #[cfg(target_os = "linux")]
             Message::AreYouThere => {}
@@ -451,15 +453,21 @@ impl Game {
         }
     }
 
-    /// A controller or headphones that suddenly are not there any more pause the game.
     fn note_links(&mut self, status: Status) {
         self.face.notices.set_links(&status);
-        let has_slept = |at| self.now.saturating_sub(at) < WAKING;
         let lost = self.links.as_ref().and_then(|links| links.lost_in(&status));
         let lost = lost.map(|device| device.name.clone());
         self.links = Some(status);
-        if self.moves() && !self.woken_at.is_some_and(has_slept) && lost.is_some() {
-            self.lost = lost;
+        if let Some(name) = lost {
+            self.lose(name);
+        }
+    }
+
+    /// A controller or headphones that suddenly are not there any more pause the game.
+    fn lose(&mut self, name: String) {
+        let has_slept = |at| self.now.saturating_sub(at) < WAKING;
+        if self.moves() && !self.woken_at.is_some_and(has_slept) {
+            self.lost = Some(name);
             self.pause();
         }
     }

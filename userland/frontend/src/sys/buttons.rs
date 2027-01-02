@@ -7,7 +7,7 @@ use evdev::{AbsoluteAxisCode, Device, EventSummary, KeyCode};
 use rustix::event::{PollFd, PollFlags, poll};
 use rustix::io::retry_on_intr;
 
-use super::pads::{Pads, is_gamepad, is_wireless};
+use super::pads::{Pads, is_built_in, is_gamepad};
 use crate::key::Key;
 pub use crate::key::{Action, Change};
 use crate::pad::Axis;
@@ -63,7 +63,7 @@ impl Buttons {
     /// When there is no gamepad.
     pub fn open() -> io::Result<Self> {
         let (_, device) = evdev::enumerate()
-            .find(|(_, device)| is_gamepad(device) && !is_wireless(device))
+            .find(|(_, device)| is_gamepad(device) && is_built_in(device))
             .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "there are no buttons"))?;
         device.set_nonblocking(true)?;
         let sticks = sticks(&device);

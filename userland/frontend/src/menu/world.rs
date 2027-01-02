@@ -18,6 +18,7 @@ use crate::consoles::{CONSOLES, Console, Emulator};
 use crate::copies::Finding;
 use crate::library::{Game, GameId, Initial, Library, Source, Version};
 use crate::limits::DISC_MAX_NUMBER;
+use crate::pad::PadId;
 use crate::power::Off;
 use crate::saves::{SaveState, Saves};
 use crate::seats::{Player, Seats};
@@ -148,8 +149,8 @@ impl World {
         self.settings = settings.unwrap_or_default();
         self.preferences = Preferences::from_settings(&self.settings);
         let kept = self.settings.all(Topic::Player);
-        let kept =
-            kept.filter_map(|(id, player)| Some((Address::parse(id)?, Player::named(player)?)));
+        let kept = kept
+            .filter_map(|(id, player)| Some((Address::parse(id)?.into(), Player::named(player)?)));
         self.seats.remember(kept);
         self.requests.push(Request::SetSeats(self.seats.clone()));
     }
@@ -157,7 +158,10 @@ impl World {
     /// Controllers got other players.
     pub(crate) fn seats_seen(&mut self, seats: Seats) {
         self.settings.clear(Topic::Player);
-        for (address, player) in seats.kept() {
+        for (pad, player) in seats.kept() {
+            let PadId::Bluetooth(address) = pad else {
+                continue;
+            };
             let number = player.number().to_string();
             self.settings
                 .set(Topic::Player, &address.to_string(), &number);

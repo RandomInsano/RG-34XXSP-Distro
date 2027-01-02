@@ -1,5 +1,5 @@
 # Its number goes up when modules move: two kernels on one card must not share a folder in /lib/modules
-CONFIG_LOCALVERSION="-rg34xxsp-2"
+CONFIG_LOCALVERSION="-rg34xxsp-3"
 CONFIG_INITRAMFS_SOURCE=""
 CONFIG_EXTRA_FIRMWARE="panels/anbernic,rg34xx-sp-panel.panel panels/anbernic,rg34xx-sp-v2-panel.panel rtw88/rtw8821c_fw.bin rtl_bt/rtl8821cs_fw.bin rtl_bt/rtl8821cs_config.bin regulatory.db regulatory.db.p7s"
 CONFIG_EXTRA_FIRMWARE_DIR="external-firmware"
@@ -37,6 +37,8 @@ CONFIG_HID_NINTENDO=m
 CONFIG_HID_MICROSOFT=m
 CONFIG_HID_GOOGLE_STADIA_FF=m
 CONFIG_HID_WIIMOTE=m
+# Controllers on the USB cable that are made for an Xbox, or pass for one as those of 8BitDo do
+CONFIG_JOYSTICK_XPAD=m
 # Radios and controllers made of software, used only by tests
 CONFIG_BT_HCIVHCI=m
 CONFIG_INPUT_UINPUT=y

@@ -1,7 +1,7 @@
 //! Who plays with which controller. Player 1 also has the handheld's own buttons.
 
-use crate::bluetooth::Address;
 use crate::limits::DEVICES_MAX;
+use crate::pad::PadId;
 
 /// One of the people who play.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -56,38 +56,40 @@ impl Player {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Seats {
     /// Also those of controllers that are not there. The one that came last is last.
-    kept: Vec<(Address, Player)>,
-    present: Vec<Address>,
+    kept: Vec<(PadId, Player)>,
+    present: Vec<PadId>,
 }
 
 impl Seats {
     /// The players of controllers that were here before.
-    pub fn remember(&mut self, kept: impl IntoIterator<Item = (Address, Player)>) {
-        self.kept = kept.into_iter().take(DEVICES_MAX).collect();
-        for address in std::mem::take(&mut self.present) {
-            self.sit(address);
+    pub fn remember(&mut self, kept: impl IntoIterator<Item = (PadId, Player)>) {
+        let kept = kept.into_iter();
+        let kept = kept.filter(|(pad, _)| pad.is_lasting() || self.present.contains(pad));
+        self.kept = kept.take(DEVICES_MAX).collect();
+        for pad in std::mem::take(&mut self.present) {
+            self.sit(pad);
         }
     }
 
     /// What to remember.
     #[must_use]
-    pub fn kept(&self) -> &[(Address, Player)] {
+    pub fn kept(&self) -> &[(PadId, Player)] {
         &self.kept
     }
 
     /// The player of a controller, if it was ever here.
     #[must_use]
-    pub fn of(&self, address: Address) -> Option<Player> {
+    pub fn of(&self, pad: PadId) -> Option<Player> {
         let mut kept = self.kept.iter();
-        let (_, player) = kept.find(|(other, _)| *other == address)?;
+        let (_, player) = kept.find(|(other, _)| *other == pad)?;
         Some(*player)
     }
 
     /// Who has a controller that is here.
     #[must_use]
-    fn holder(&self, player: Player) -> Option<Address> {
+    fn holder(&self, player: Player) -> Option<PadId> {
         let mut present = self.present.iter().copied();
-        present.find(|address| self.of(*address) == Some(player))
+        present.find(|pad| self.of(*pad) == Some(player))
     }
 
     /// Everyone with something to play with.
@@ -98,55 +100,60 @@ impl Seats {
         all
     }
 
-    fn give(&mut self, address: Address, player: Player) {
-        self.kept.retain(|(other, _)| *other != address);
+    fn give(&mut self, pad: PadId, player: Player) {
+        self.kept.retain(|(other, _)| *other != pad);
         if self.kept.len() >= DEVICES_MAX {
             self.kept.remove(0);
         }
-        self.kept.push((address, player));
+        self.kept.push((pad, player));
     }
 
     /// A controller is here. It gets the player it had, or the first without one.
-    pub fn sit(&mut self, address: Address) -> Player {
-        if !self.present.contains(&address) {
-            let had = self.of(address);
+    pub fn sit(&mut self, pad: PadId) -> Player {
+        if !self.present.contains(&pad) {
+            let had = self.of(pad);
             let had = had.filter(|player| self.holder(*player).is_none());
             let mut all = Player::ALL.into_iter();
             let free = had.or_else(|| all.find(|player| self.holder(*player).is_none()));
-            self.give(address, free.unwrap_or_default());
-            self.present.push(address);
+            self.give(pad, free.unwrap_or_default());
+            self.present.push(pad);
         }
-        self.of(address).unwrap_or_default()
+        self.of(pad).unwrap_or_default()
     }
 
-    /// A controller is gone. Its player waits for it.
-    pub fn leave(&mut self, address: Address) {
-        self.present.retain(|other| *other != address);
+    /// A controller is gone. Its player waits for it, unless nobody could tell that it is the same one.
+    pub fn leave(&mut self, pad: PadId) {
+        self.present.retain(|other| *other != pad);
+        if !pad.is_lasting() {
+            self.kept.retain(|(other, _)| *other != pad);
+        }
     }
 
     /// Gives a controller to the next player. Whoever has another one gives theirs in return.
-    pub fn move_on(&mut self, address: Address) {
-        let before = self.sit(address);
+    pub fn move_on(&mut self, pad: PadId) {
+        let before = self.sit(pad);
         let after = before.next();
         if let Some(other) = self.holder(after) {
             self.give(other, before);
         }
-        self.give(address, after);
+        self.give(pad, after);
     }
 
     /// A controller will not come back.
-    pub fn forget(&mut self, address: Address) {
-        self.leave(address);
-        self.kept.retain(|(other, _)| *other != address);
+    pub fn forget(&mut self, pad: PadId) {
+        self.leave(pad);
+        self.kept.retain(|(other, _)| *other != pad);
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::bluetooth::Address;
 
-    fn address(number: u8) -> Address {
-        Address::parse(&format!("00:00:00:00:00:{number:02}")).unwrap()
+    fn address(number: u8) -> PadId {
+        let address = Address::parse(&format!("00:00:00:00:00:{number:02}"));
+        address.unwrap().into()
     }
 
     #[test]
@@ -191,6 +198,23 @@ mod tests {
         assert_eq!(seats.kept(), [(address(2), Player::One)]);
         let five = (10..15).map(|number| seats.sit(address(number)));
         assert_eq!(five.last(), Some(Player::One));
+    }
+
+    #[test]
+    fn a_controller_on_the_cable_gets_the_first_free_player_every_time() {
+        let mut seats = Seats::default();
+        let cable = PadId::Usb(1);
+        seats.sit(address(1));
+        assert_eq!(seats.sit(cable), Player::Two);
+        seats.remember(seats.kept().to_vec());
+        assert_eq!(seats.of(cable), Some(Player::Two));
+        seats.leave(cable);
+        seats.leave(address(1));
+        assert_eq!(seats.of(cable), None);
+        assert_eq!(seats.sit(cable), Player::One);
+        seats.leave(cable);
+        seats.remember([(cable, Player::Four)]);
+        assert_eq!(seats.kept(), []);
     }
 
     #[test]

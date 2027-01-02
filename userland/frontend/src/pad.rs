@@ -1,6 +1,7 @@
 //! What the buttons and sticks of a controller mean. The kernel numbers them, and not every maker's in the same way.
 //! These numbers are those of Linux: `input-event-codes.h`, and `gamepad.rst` in its documentation.
 
+use crate::bluetooth::Address;
 use crate::key::{Action, Change, Key};
 
 /// The usual numbers of the buttons. X is above B here, and Y to the left, as on the handheld.
@@ -46,13 +47,45 @@ const HATS: [(u16, [Key; 2]); 2] = [
 
 const SONY: u16 = 0x054c;
 const NINTENDO: u16 = 0x057e;
-/// Only in its own mode: its controllers can also pass for one of Sony, Nintendo or Microsoft.
+/// Its controllers can also pass for one of Sony, Nintendo or Microsoft, and then number their buttons as those do.
 const EIGHT_BIT_DO: u16 = 0x2dc8;
 
 /// A stick this close to the middle has not been touched, of [`i16::MAX`].
 const DEAD_ZONE: i16 = 4000;
 /// A trigger that is pulled this far counts as pressed: one part in so many.
 const TRIGGER: i64 = 4;
+
+/// A controller, as opposed to all others.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PadId {
+    /// Connected over the air. It is the same one whenever it comes back.
+    Bluetooth(Address),
+    /// On the USB cable. Most do not say which one they are, so they are numbered while they are here.
+    Usb(u8),
+}
+
+impl PadId {
+    /// Whether this says anything once the controller was away.
+    #[must_use]
+    pub const fn is_lasting(self) -> bool {
+        matches!(self, Self::Bluetooth(_))
+    }
+}
+
+impl From<Address> for PadId {
+    fn from(address: Address) -> Self {
+        Self::Bluetooth(address)
+    }
+}
+
+/// What in the kernel gave the buttons their numbers.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Driver {
+    /// One for that kind of controller, which knows what each button is.
+    Special,
+    /// The one for everything, which counts them in the order of the maker.
+    General,
+}
 
 /// Something that moves in a line, with its lowest and highest number.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -138,11 +171,11 @@ enum Numbering {
 }
 
 impl Numbering {
-    fn of(maker: u16) -> Self {
-        match maker {
+    fn of(maker: u16, driver: Driver) -> Self {
+        match (maker, driver) {
             // The kernel has drivers of its own for these, which number everything by its place.
-            SONY | NINTENDO => Self::Place,
-            EIGHT_BIT_DO => Self::Letters,
+            (SONY | NINTENDO, _) => Self::Place,
+            (EIGHT_BIT_DO, Driver::General) => Self::Letters,
             _ => Self::XboxLetters,
         }
     }
@@ -170,8 +203,8 @@ pub struct Pad {
 impl Pad {
     /// A controller of a maker, with the axes the kernel says it has.
     #[must_use]
-    pub fn new(maker: u16, axes: &[Axis]) -> Self {
-        let numbering = Numbering::of(maker);
+    pub fn new(maker: u16, driver: Driver, axes: &[Axis]) -> Self {
+        let numbering = Numbering::of(maker, driver);
         let has = |code: u16| axes.iter().any(|axis| axis.code == code);
         let right = if has(GAS) || !has(FOURTH) {
             Right::ThirdAndSixth
@@ -286,7 +319,7 @@ mod tests {
     fn a_playstation_controller_is_numbered_by_place() {
         let axes =
             [LEFT_ACROSS, LEFT_DOWN, THIRD, FOURTH, FIFTH, SIXTH].map(|code| axis(code, 0, 255));
-        let mut pad = Pad::new(SONY, &axes);
+        let mut pad = Pad::new(SONY, Driver::Special, &axes);
         assert_eq!(pressed(&mut pad, 0x133), [press(Key::X)]);
         assert_eq!(pressed(&mut pad, 0x138), [press(Key::L2)]);
         assert_eq!(pressed(&mut pad, 0x138), []);
@@ -300,7 +333,7 @@ mod tests {
     fn an_xbox_controller_is_numbered_by_letter() {
         let axes =
             [LEFT_ACROSS, LEFT_DOWN, THIRD, SIXTH, GAS, BRAKE].map(|code| axis(code, 0, 1023));
-        let mut pad = Pad::new(0x045e, &axes);
+        let mut pad = Pad::new(0x045e, Driver::General, &axes);
         assert_eq!(pressed(&mut pad, 0x133), [press(Key::Y)]);
         assert_eq!(pressed(&mut pad, 0x134), [press(Key::X)]);
         assert_eq!(moved(&mut pad, THIRD, 0), [Change::Stick(2, -i16::MAX)]);
@@ -312,7 +345,7 @@ mod tests {
 
     #[test]
     fn an_8bitdo_controller_does_what_its_letters_say() {
-        let mut pad = Pad::new(EIGHT_BIT_DO, &[]);
+        let mut pad = Pad::new(EIGHT_BIT_DO, Driver::General, &[]);
         assert_eq!(pressed(&mut pad, 0x130), [press(Key::A)]);
         assert_eq!(pressed(&mut pad, 0x131), [press(Key::B)]);
         assert_eq!(pressed(&mut pad, 0x133), [press(Key::X)]);
@@ -320,8 +353,32 @@ mod tests {
     }
 
     #[test]
+    fn an_8bitdo_controller_that_passes_for_an_xbox_one_goes_by_place() {
+        // What the kernel's `xpad` says of an Xbox 360 controller.
+        let axes = [LEFT_ACROSS, LEFT_DOWN, FOURTH, FIFTH].map(|code| axis(code, -32768, 32767));
+        let triggers = [THIRD, SIXTH].map(|code| axis(code, 0, 255));
+        let axes = [&axes[..], &triggers].concat();
+        let mut pad = Pad::new(EIGHT_BIT_DO, Driver::Special, &axes);
+        // The button on the right, which has an A on it here and a B on an Xbox controller.
+        assert_eq!(pressed(&mut pad, 0x131), [press(Key::A)]);
+        assert_eq!(pressed(&mut pad, 0x130), [press(Key::B)]);
+        assert_eq!(pressed(&mut pad, 0x133), [press(Key::Y)]);
+        assert_eq!(pressed(&mut pad, 0x134), [press(Key::X)]);
+        assert_eq!(moved(&mut pad, THIRD, 255), [press(Key::L2)]);
+        assert_eq!(moved(&mut pad, SIXTH, 255), [press(Key::R2)]);
+        assert_eq!(
+            moved(&mut pad, FIFTH, -32768),
+            [Change::Stick(3, -i16::MAX)]
+        );
+    }
+
+    #[test]
     fn a_direction_pad_goes_from_one_side_to_the_other() {
-        let mut pad = Pad::new(NINTENDO, &[axis(0x10, -1, 1), axis(0x11, -1, 1)]);
+        let mut pad = Pad::new(
+            NINTENDO,
+            Driver::Special,
+            &[axis(0x10, -1, 1), axis(0x11, -1, 1)],
+        );
         assert_eq!(moved(&mut pad, 0x10, -1), [press(Key::Left)]);
         let turned = [release(Key::Left), press(Key::Right)];
         assert_eq!(moved(&mut pad, 0x10, 1), turned);

@@ -38,6 +38,9 @@ enum Message {
     Sticks(Player, [i16; 4]),
     /// What is connected over Bluetooth.
     Bluetooth(Status),
+    /// A controller on the cable is not there any more.
+    #[cfg(target_os = "linux")]
+    Unplugged,
     /// The menus want to know whether the game still works.
     #[cfg(target_os = "linux")]
     AreYouThere,

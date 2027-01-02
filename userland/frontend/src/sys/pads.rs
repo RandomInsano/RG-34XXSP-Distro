@@ -1,4 +1,4 @@
-//! Controllers that are connected over Bluetooth, from the kernel's input events. They come and go at any time.
+//! Controllers that are connected over Bluetooth or on the USB cable, from the kernel's input events. They come and go at any time.
 
 use std::io;
 use std::os::fd::{AsFd, BorrowedFd};
@@ -9,7 +9,7 @@ use evdev::{BusType, Device, EventSummary, KeyCode};
 use super::folder::Folder;
 use crate::bluetooth::Address;
 use crate::key::Change;
-use crate::pad::{Axis, Pad};
+use crate::pad::{Axis, Driver, Pad, PadId};
 
 const FOLDER: &str = "/dev/input";
 
@@ -26,7 +26,7 @@ pub enum Happening {
 
 #[derive(Debug)]
 struct Controller {
-    address: Address,
+    id: PadId,
     path: PathBuf,
     device: Device,
     pad: Pad,
@@ -41,9 +41,27 @@ pub struct Pads {
     is_new: bool,
 }
 
-/// Whether the handheld got this over the air.
-pub(super) fn is_wireless(device: &Device) -> bool {
-    device.input_id().bus_type() == BusType::BUS_BLUETOOTH
+/// How something got to the handheld.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Way {
+    Bluetooth,
+    Usb,
+}
+
+impl Way {
+    /// None for what is built in.
+    fn of(device: &Device) -> Option<Self> {
+        match device.input_id().bus_type() {
+            BusType::BUS_BLUETOOTH => Some(Self::Bluetooth),
+            BusType::BUS_USB => Some(Self::Usb),
+            _ => None,
+        }
+    }
+}
+
+/// Whether this is a part of the handheld.
+pub(super) fn is_built_in(device: &Device) -> bool {
+    Way::of(device).is_none()
 }
 
 /// Whether it has the buttons of a gamepad. A controller may also have a touchpad and a sensor for its movements, which
@@ -53,12 +71,29 @@ pub(super) fn is_gamepad(device: &Device) -> bool {
     keys.is_some_and(|keys| keys.contains(KeyCode::BTN_SOUTH))
 }
 
+/// What numbered its buttons. Counting does not leave out the third, which none of the controllers in question has:
+/// the kernel's `xpad` knows that.
+fn driver(way: Way, device: &Device) -> Driver {
+    let keys = device.supported_keys();
+    let has_third = keys.is_some_and(|keys| keys.contains(KeyCode::BTN_C));
+    if way == Way::Bluetooth || has_third {
+        Driver::General
+    } else {
+        Driver::Special
+    }
+}
+
 impl Controller {
-    fn open(path: PathBuf, device: Device) -> Option<Self> {
-        if !is_wireless(&device) || !is_gamepad(&device) {
+    /// The number is for one on the cable.
+    fn open(path: PathBuf, device: Device, number: u8) -> Option<Self> {
+        let way = Way::of(&device)?;
+        if !is_gamepad(&device) {
             return None;
         }
-        let address = Address::parse(device.unique_name()?)?;
+        let id = match way {
+            Way::Bluetooth => Address::parse(device.unique_name()?)?.into(),
+            Way::Usb => PadId::Usb(number),
+        };
         device.set_nonblocking(true).ok()?;
         let axes = device.get_absinfo().into_iter().flatten();
         let axes = axes.map(|(axis, info)| Axis {
@@ -66,9 +101,13 @@ impl Controller {
             low: info.minimum(),
             high: info.maximum(),
         });
-        let pad = Pad::new(device.input_id().vendor(), &axes.collect::<Vec<_>>());
+        let pad = Pad::new(
+            device.input_id().vendor(),
+            driver(way, &device),
+            &axes.collect::<Vec<_>>(),
+        );
         Some(Self {
-            address,
+            id,
             path,
             device,
             pad,
@@ -116,13 +155,13 @@ impl Pads {
     }
 
     /// What happened since the last call, oldest first for each. Does not wait.
-    pub fn changes(&mut self) -> Vec<(Address, Happening)> {
+    pub fn changes(&mut self) -> Vec<(PadId, Happening)> {
         let mut all = Vec::new();
         if self.folder.has_changed() || std::mem::take(&mut self.is_new) {
             self.find(&mut all);
         }
         self.controllers.retain_mut(|controller| {
-            let address = controller.address;
+            let id = controller.id;
             let result = controller.changes();
             let is_here = result.is_ok();
             let changes = result.unwrap_or_else(|_| {
@@ -132,22 +171,32 @@ impl Pads {
             });
             let changes = changes.into_iter().map(Happening::Changed);
             let gone = (!is_here).then_some(Happening::Gone);
-            all.extend(changes.chain(gone).map(|what| (address, what)));
+            all.extend(changes.chain(gone).map(|what| (id, what)));
             is_here
         });
         all
     }
 
-    fn find(&mut self, all: &mut Vec<(Address, Happening)>) {
+    fn find(&mut self, all: &mut Vec<(PadId, Happening)>) {
         for (path, device) in evdev::enumerate() {
             let mut known = self.controllers.iter();
             if known.any(|known| known.path == path) {
                 continue;
             }
-            if let Some(controller) = Controller::open(path, device) {
-                all.push((controller.address, Happening::Came));
+            let Some(number) = self.free_number() else {
+                return;
+            };
+            if let Some(controller) = Controller::open(path, device, number) {
+                all.push((controller.id, Happening::Came));
                 self.controllers.push(controller);
             }
         }
+    }
+    /// The lowest that no controller on the cable has.
+    fn free_number(&self) -> Option<u8> {
+        (1..=u8::MAX).find(|number| {
+            let mut controllers = self.controllers.iter();
+            controllers.all(|controller| controller.id != PadId::Usb(*number))
+        })
     }
 }

@@ -20,6 +20,8 @@ pub(crate) enum Signal {
     Sticks(Player, [i16; 4]),
     /// The volume or the brightness was changed to this.
     Level(Level),
+    /// A controller on the cable is not there any more. Those on Bluetooth are seen in its status.
+    Unplugged,
     /// The answer is [`Answer::Here`].
     AreYouThere,
 }
@@ -66,6 +68,7 @@ impl Signal {
                 };
                 content[0] = step;
             }
+            Self::Unplugged => *kind = 7,
         }
         bytes
     }
@@ -93,6 +96,7 @@ impl Signal {
                 let step = content[0];
                 (step <= HIGHEST).then_some(Self::Level(Level { dial, step }))
             }
+            7 => Some(Self::Unplugged),
             _ => None,
         }
     }
@@ -157,6 +161,7 @@ mod tests {
                 dial: Dial::Headphones,
                 step: 4,
             }),
+            Signal::Unplugged,
         ];
         for signal in signals {
             signal.send(&menus).unwrap();
@@ -176,7 +181,7 @@ mod tests {
             Signal::from_bytes(bytes)
         };
         assert!(start([4, 0, 10]).is_some());
-        for wrong in [[7, 0, 0], [4, 0, 11], [1, 0, 20], [1, 4, 0]] {
+        for wrong in [[8, 0, 0], [4, 0, 11], [1, 0, 20], [1, 4, 0]] {
             assert_eq!(start(wrong), None, "{wrong:?}");
         }
         let (menus, game) = UnixStream::pair().unwrap();

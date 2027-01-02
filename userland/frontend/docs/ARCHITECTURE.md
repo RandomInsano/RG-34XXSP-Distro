@@ -33,7 +33,7 @@ from their design.
 | `draw/` | Shapes, text, pictures and enlarging a game's picture, into memory. Holds the fonts and the pictures of the consoles (`draw/consoles/`, with their sources and the script that made them). `draw/screens/` paints the menus' views | done |
 | `wifi` | Wi-Fi networks, and reading what `rg-wifi` says about them | done; joining one was never tried on the handheld |
 | `bluetooth` | Bluetooth devices, and reading what `rg-bluetooth` says about them | done |
-| `seats`, `pad` | Which player has which controller, and what a controller's buttons and sticks mean | done; tried with one real controller, never with several |
+| `seats`, `pad` | Which player has which controller, and what a controller's buttons and sticks mean | done; tried with one real controller on Bluetooth and one on the cable, never with several |
 | `sound/` | Resampling the emulators' sound, and a test tone | done |
 | `sys/` | The screen, the buttons, the sound card and libretro (`sys/emulator/`, with `chip/` for emulators that draw with the graphics chip). The only place for `unsafe`. Only libretro and being told to stop work on a Mac too | works; the sticks were never tried |
 
@@ -195,9 +195,10 @@ checks, and that `menu/` stays away from the device.
   - The kernel makes an input device of each controller (`sys/pads`), which the menus and a game open themselves. The first
     controller is for player 1, along with the handheld's own buttons, and each one after that for the next free player.
     Who has which is kept in `frontend.txt`, so a controller
-    gets its player back.
+    gets its player back. One on the USB cable has no address of its own, so it gets the first free player every time.
   - A game stops at the pause menu when a controller in use is gone, and says which. After sleep it waits a moment
-    first, as controllers take a while to come back.
+    first, as controllers take a while to come back. Those on Bluetooth are seen in its status; of one on the cable the
+    menus tell the game (`Signal::Unplugged`).
 - The processor's clock follows the work there is, for the battery (`S20hardware`, the kernel's `conservative` governor).
   1416 MHz needs 1.10 V and up to 1008 MHz 0.90 V is enough. Measured on the handheld with the Nintendo 64, 300 pictures
   at the game's speed: the mean clock was 501 MHz in Harvest Moon 64, 544 in Perfect Dark, 601 in Zelda and 978 in Conker's Bad

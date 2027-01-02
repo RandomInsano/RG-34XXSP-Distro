@@ -6,6 +6,7 @@ A small Linux distribution for the Anbernic RG34XX SP that starts straight into 
 - Sleeps when you close the lid, and goes back to where you were after switching off
 - Games and saves are on a USB drive that appears when you plug the handheld into a computer
 - Wi-Fi, and Bluetooth for headphones and up to four controllers
+- Controllers on a USB-C cable too
 - One image for every RG34XX SP, whichever memory and LCD it has
 
 Inside: Linux 7.4, U-Boot 2026.01, TF-A 2.12 and a static BusyBox 1.38 userland. The original card is never touched: take ours out and the handheld is as it was.
@@ -73,6 +74,7 @@ Plug USB-C into a computer. The drive `RG34GAMES` appears, with `roms/`, `saves/
   - It is FAT32, so files can be up to 4 GB.
 - **Unpacked games** go in `cache/`, which may use 1/8 of the card; the settings can change that. When it is full, the least useful ones are removed, and favourites outlast games played once. For PlayStation and Sega CD, discs are unpacked one at a time.
 - **Box art** comes from [libretro-thumbnails](https://github.com/libretro-thumbnails) on GitHub when Wi-Fi is on. That tells GitHub which games you have, and the connection's certificate is not checked (BusyBox cannot). To turn it off: Y, "Download box art over Wi-Fi".
+- **A controller on the cable:** plug it into the USB-C port. It gets power from the handheld after about a second, and the first free player. Tried with an 8BitDo SN30 Pro and a USB-C to C cable, also across sleep. While the port has a controller, a computer cannot see the handheld. When changing from a computer or charger to a controller, unplug the cable at the handheld too: with a cable left in, the port stays ready for the computer.
 - **Bluetooth:** what is paired connects again when it is turned on. Tried on the handheld with a JBL Flip 6 speaker and an 8BitDo SN30 Pro controller; the rest was only tested between two emulated handhelds.
 - **Wi-Fi** takes WPA2 and WPA3 passwords, not business (802.1X) networks. Passwords are kept in plain text in `/etc/wifi`, readable by root only. To save the battery, the radio only runs while something needs it: missing box art, the clock once a day, or the open settings. So the signal in the corner is mostly gone, also while you play.
 - **Clock:** set once a day over Wi-Fi from `pool.ntp.org`, or by hand in the settings.
@@ -120,7 +122,7 @@ Write the new image to the same card, as in [Install](#install). Games, saves an
 
     Copy `rg-log.cpio.gz` to the first partition and add the line `initrd /rg-log.cpio.gz` to each entry in `extlinux/extlinux.conf`.
   - `debug/hang-log/install.sh` puts a recorder on the handheld over the cable, which keeps what led up to a hang in `/root/hang`. It needs [your SSH key on the card](#a-shell-on-the-handheld).
-- **Known limits:** USB keyboards do not work, as the port is fixed to device mode. The video decoder is kept off the IOMMU, because on 7.4 that blacks out the display. The Wi-Fi chip's own power saving is off: one handheld stopped passing data on 2.4 GHz, perhaps because of it, and another did not. The radio is off anyway while nothing needs it. SNES and PlayStation games for three or four players need a multitap, which is not set up yet.
+- **Known limits:** The menus and games do not take USB keyboards. The video decoder is kept off the IOMMU, because on 7.4 that blacks out the display. The Wi-Fi chip's own power saving is off: one handheld stopped passing data on 2.4 GHz, perhaps because of it, and another did not. The radio is off anyway while nothing needs it. SNES and PlayStation games for three or four players need a multitap, which is not set up yet.
 
 Please report problems in the [issues](https://github.com/RandomInsano/RG-34XXSP-Distro/issues), with what the settings say under system information.
 
@@ -255,7 +257,7 @@ From [ROCKNIX](https://github.com/ROCKNIX/distribution) at commit [6e1b1bf4](htt
 |---|---|
 | `kernel/patches/` 0001 to 0035 | ROCKNIX's patches, carried to Linux 7.4. Only 0127 and 0161 needed rebasing |
 | `kernel/patches/` 0036 | Two ROCKNIX device trees, plus our Makefile entries, video decoder and USB changes |
-| `kernel/patches/` from 0037 | Ours: the voltage LPDDR3 needs, X and Y on their own pins, and the Wi-Fi driver's hang on waking |
+| `kernel/patches/` from 0037 | Ours: the voltage LPDDR3 needs, X and Y on their own pins, the Wi-Fi driver's hang on waking, and controllers on the USB-C port |
 | `kernel/configs/linux-rocknix-h700.config` | Unmodified; our changes are in `linux.fragment` |
 | `kernel/firmware/panels/` | Unmodified panel data. We have not found a stated licence for these two files |
 | `bootloader/uboot/`, `bootloader/atf/patches/` | Unmodified, except for U-Boot patch 0002, which we reworked, and what is ours: U-Boot patches from 0003 and `anbernic_rg35xx_h700_defconfig`, which adds finding out the memory and the LCD, a faster start, and staying off with the lid closed |

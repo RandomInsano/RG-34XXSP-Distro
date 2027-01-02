@@ -162,10 +162,10 @@ impl App {
         };
         let mut seats = lock(&self.seats);
         for device in &status.devices {
-            seats.leave(device.address);
+            seats.leave(device.address.into());
         }
         for device in controllers(status) {
-            seats.sit(device);
+            seats.sit(device.into());
         }
         let seats = seats.clone();
         self.menus.handle(Event::Seats(seats));

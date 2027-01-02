@@ -91,7 +91,11 @@ fn note(signal: Signal, watch: &mut Watch, now: Duration) {
     match signal {
         Signal::Button(_, Key::Menu, action) => watch.note_menu(action, now),
         Signal::Button(_, Key::Power, Action::Pressed) => watch.note_power(now),
-        Signal::Button(..) | Signal::Sticks(..) | Signal::Level(_) | Signal::AreYouThere => {}
+        Signal::Button(..)
+        | Signal::Sticks(..)
+        | Signal::Level(_)
+        | Signal::Unplugged
+        | Signal::AreYouThere => {}
     }
 }
 

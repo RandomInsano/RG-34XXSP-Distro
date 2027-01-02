@@ -519,7 +519,10 @@ impl DevicePage {
     }
 
     fn player(&self, world: &World) -> Player {
-        world.seats.of(self.device.address).unwrap_or_default()
+        world
+            .seats
+            .of(self.device.address.into())
+            .unwrap_or_default()
     }
 
     pub(crate) fn press(&mut self, key: Key, world: &mut World) -> Step {
@@ -532,7 +535,7 @@ impl DevicePage {
         };
         match deeds.get(place) {
             Some(Deed::MoveOn) => {
-                world.change_seats(|seats| seats.move_on(address));
+                world.change_seats(|seats| seats.move_on(address.into()));
                 Step::Stay
             }
             Some(Deed::Disconnect) => {
@@ -591,7 +594,7 @@ impl ForgetPage {
         match self.cursor.press(key, 2) {
             Pressed::Chosen(1) => {
                 world.bluetooth.forget(address);
-                world.change_seats(|seats| seats.forget(address));
+                world.change_seats(|seats| seats.forget(address.into()));
                 Step::ToBluetooth
             }
             Pressed::Back | Pressed::Chosen(_) => Step::Back,
@@ -836,8 +839,8 @@ mod tests {
     fn controllers_change_places() {
         let mut menus = opened(&[(PAD, "connected"), (OTHER, "connected")]);
         let mut seats = Seats::default();
-        seats.sit(address(PAD));
-        seats.sit(address(OTHER));
+        seats.sit(address(PAD).into());
+        seats.sit(address(OTHER).into());
         menus.menus.handle(Event::Seats(seats));
         menus
             .press("A")
